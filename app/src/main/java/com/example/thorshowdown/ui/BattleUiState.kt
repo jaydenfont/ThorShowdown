@@ -34,6 +34,8 @@ data class BattleUiState(
     val timer: BattleTimer?,
     val result: BattleResult?,
     val error: String?,
+    /** What has happened so far, by turn; empty before anything has. */
+    val log: List<LogTurnUi>,
 ) {
     companion object {
         /** Builds the menu from the session's latest `|request|`; the server's request is the source of truth. */
@@ -62,6 +64,7 @@ data class BattleUiState(
                     },
                 result = session.result,
                 error = session.lastError,
+                log = BattleLogUi.from(session),
             )
         }
 

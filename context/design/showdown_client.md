@@ -19,7 +19,7 @@ about Android, the UI or battle state.
 | Dependencies | OkHttp (WebSocket + login POST), kotlinx.serialization JSON, kotlinx.coroutines. |
 | Scope | Connect/disconnect, frame splitting + parsing, command building, login. **Not** reconnect/backoff (#12), credential storage (#5, see [login.md](login.md)), battle state (#6). |
 | Events | Hot `SharedFlow<ShowdownEvent>`, 1024-event buffer, suspends when full. Contract: **collect before `connect()`**. |
-| Typed events | `Connected`, `Disconnected`, `ChallStr`, `UpdateUser`, `NameTaken`, `UpdateSearch`, `Popup`, `PrivateMessage`, `RoomInit`, `RoomDeinit`, `Title`, `Request`, `Turn`, `Win`, `Tie`, `BattleError`, `Inactive`, `InactiveOff`. Everything else: `Unparsed(roomId, type, args, tags)`. Nothing is dropped. |
+| Typed events | `Connected`, `Disconnected`, `ChallStr`, `UpdateUser`, `NameTaken`, `UpdateSearch`, `Popup`, `PrivateMessage`, `RoomInit`, `RoomDeinit`, `Title`, `Request`, `Turn`, `Win`, `Tie`, `BattleError`, `Inactive`, `InactiveOff`, and the battle lines the log needs: `Switched` (switch/drag), `MoveUsed`, `Damaged`, `Healed`, `Fainted`, `StatusInflicted`, `StatusCured`, `StatChanged` (`-boost` / `-unboost`), `WeatherChanged`, `CouldntMove` (`cant`), `Terastallized`. Pokémon in those lines are `PokemonRef(side, position, name)` (`p1a: Gengar`); a malformed battle line stays `Unparsed`. Everything else: `Unparsed(roomId, type, args, tags)`. Nothing is dropped. |
 | Login | `suspend login(name, password): LoginResult`. Waits for this connection's challstr, 20 s timeout. `;;`-prefixed or empty assertion = `WrongPassword`. `Success` carries the `sid` session cookie from `/api/login` (for the WebView, #4); it is never logged. |
 | Commands | Return `Unit`; throw `NotConnectedException` with no open socket. Server rejections arrive as events (`BattleError`, `Popup`, `PrivateMessage` from `~`). |
 | Choices | `Choice.Move(slot, terastallize)`, `Choice.Switch(slot)`, `Choice.Default`, `Choice.Undo` (singles, gen9randombattle P0). |
@@ -143,7 +143,7 @@ sequenceDiagram
     C->>S: battle-...-123|/choose move 1 terastallize|7
     Note over S: waits for opponent, runs the turn
     S-->>C: |move|... |-damage|... |turn|8
-    C-->>R: Unparsed(move), Unparsed(-damage), Turn(8)
+    C-->>R: MoveUsed, Damaged, Turn(8)
     alt invalid choice
         S-->>C: |error|[Invalid choice] ...
         C-->>R: BattleError(roomId, message)
@@ -237,12 +237,12 @@ sealed interface Choice {
 ### Parsing a raw frame
 
 ```kotlin
-val raw = ">battle-gen9randombattle-123\n|turn|8\n|-damage|p2a: Gengar|50/100\n"
+val raw = ">battle-gen9randombattle-123\n|turn|8\n|-fail|p2a: Gengar|50/100\n"
 
 ProtocolParser.parse(raw)
 // [
 //   Turn(roomId = "battle-gen9randombattle-123", number = 8),
-//   Unparsed(roomId = "battle-gen9randombattle-123", type = "-damage",
+//   Unparsed(roomId = "battle-gen9randombattle-123", type = "-fail",
 //            args = ["p2a: Gengar", "50/100"], tags = {}),
 // ]
 ```

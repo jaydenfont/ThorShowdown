@@ -62,6 +62,7 @@ fun BattleScreen(
     onAction: (UserAction) -> Unit,
 ) {
     var showingParty by rememberSaveable(state.roomId) { mutableStateOf(false) }
+    var showingLog by rememberSaveable(state.roomId) { mutableStateOf(false) }
     var confirmingForfeit by rememberSaveable(state.roomId) { mutableStateOf(false) }
     var describedSlot by rememberSaveable(state.roomId) { mutableStateOf<Int?>(null) }
 
@@ -70,10 +71,11 @@ fun BattleScreen(
             modifier = Modifier.fillMaxSize().padding(SCREEN_PADDING),
             verticalArrangement = Arrangement.spacedBy(ITEM_SPACING),
         ) {
-            Header(state, onStartTimer = { onAction(UserAction.StartTimer) })
+            Header(state, onStartTimer = { onAction(UserAction.StartTimer) }, onShowLog = { showingLog = true })
             state.timer?.let { TimerCountdown(it, turn = state.turn) }
             state.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             when {
+                showingLog -> LogPanel(state.log, onBack = { showingLog = false })
                 state.phase == BattlePhase.Finished -> Finished(state, onAction)
                 state.phase == BattlePhase.MustSwitch -> MustSwitch(state, onAction)
                 showingParty ->
@@ -114,6 +116,7 @@ fun BattleScreen(
 private fun Header(
     state: BattleUiState,
     onStartTimer: () -> Unit,
+    onShowLog: () -> Unit,
 ) {
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(
@@ -123,6 +126,7 @@ private fun Header(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+        TextButton(onClick = onShowLog, modifier = Modifier.testTag(TestTags.BATTLE_LOG)) { Text(stringResource(R.string.battle_log)) }
         if (state.canStartTimer) {
             TextButton(onClick = onStartTimer) { Text(stringResource(R.string.battle_start_timer)) }
         }
@@ -405,7 +409,7 @@ private fun resultText(result: BattleResult): String =
     }
 
 @Composable
-private fun statusText(status: Status): String =
+internal fun statusText(status: Status): String =
     when (status) {
         Status.Burn -> stringResource(R.string.status_brn)
         Status.Paralysis -> stringResource(R.string.status_par)

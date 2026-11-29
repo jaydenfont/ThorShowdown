@@ -37,6 +37,17 @@ class BattleRobot(
         compose.awaitTag(TestTags.partyMember(1))
     }
 
+    /** Opens the battle log panel and waits for it. */
+    fun openLog() {
+        compose.onNodeWithTag(TestTags.BATTLE_LOG).performClick()
+        compose.awaitTag(TestTags.BATTLE_LOG_PANEL)
+    }
+
+    /** Closes the log or party panel and waits for the move tiles to return. */
+    fun back() {
+        compose.onNodeWithTag(TestTags.BATTLE_BACK).performClick()
+    }
+
     /** Expands party slot [slot] and waits for its Switch in button. */
     fun expandMember(slot: Int) {
         compose.onNodeWithTag(TestTags.partyMember(slot)).performClick()

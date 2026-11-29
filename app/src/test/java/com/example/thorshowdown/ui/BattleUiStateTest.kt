@@ -3,6 +3,7 @@ package com.example.thorshowdown.ui
 import com.example.thorshowdown.data.BattleResult
 import com.example.thorshowdown.data.BattleSession
 import com.example.thorshowdown.data.SessionManager
+import com.example.thorshowdown.data.log.BattleLog
 import com.example.thorshowdown.data.moves.MoveInfo
 import com.example.thorshowdown.fakes.FakeShowdownClient
 import com.example.thorshowdown.showdown.ActivePokemon
@@ -10,6 +11,7 @@ import com.example.thorshowdown.showdown.BattleRequest
 import com.example.thorshowdown.showdown.Gender
 import com.example.thorshowdown.showdown.MoveDisabled
 import com.example.thorshowdown.showdown.MoveSlot
+import com.example.thorshowdown.showdown.PokemonRef
 import com.example.thorshowdown.showdown.ProtocolParser
 import com.example.thorshowdown.showdown.RoomType
 import com.example.thorshowdown.showdown.ShowdownEvent
@@ -179,6 +181,22 @@ class BattleUiStateTest {
 
         assertEquals("leftovers", state.party[1].item)
         assertEquals("prankster", state.party[1].ability)
+    }
+
+    @Test
+    fun BattleUiState_SessionWithLog_ShowsTheLogByTurn() {
+        val log = BattleLog().handle(ShowdownEvent.Turn(ROOM, 1)).handle(ShowdownEvent.Fainted(ROOM, PokemonRef("p2", "a", "Garchomp")))
+
+        val state = BattleUiState.from(session(chooseRequest()).copy(log = log))
+
+        assertEquals(listOf(LogTurnUi(1, listOf(LogLine.Fainted(LogActor(Owner.Opponent, "Garchomp"))))), state.log)
+    }
+
+    @Test
+    fun BattleUiState_NothingLoggedYet_HasEmptyLog() {
+        val state = BattleUiState.from(session(chooseRequest()))
+
+        assertEquals(emptyList<LogTurnUi>(), state.log)
     }
 
     @Test

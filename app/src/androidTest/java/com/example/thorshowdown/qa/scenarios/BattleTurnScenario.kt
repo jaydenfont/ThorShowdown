@@ -10,7 +10,7 @@ import org.junit.runner.RunWith
 
 /**
  * One turn of a battle: choose a move and undo it, switch to Lucario, which faints, then the
- * forced switch to Landorus-Therian. Spec: qa/scenarios/BattleTurn.md.
+ * forced switch to Landorus-Therian, then opens the battle log. Spec: qa/scenarios/BattleTurn.md.
  */
 @RunWith(AndroidJUnit4::class)
 class BattleTurnScenario {
@@ -49,6 +49,11 @@ class BattleTurnScenario {
             Fixture.TurnTwo.pushTo(qa.server)
             qa.battle.assertMovesShown(count = MOVE_COUNT)
             qa.checkpoint(BattleTurnCheckpoint.TurnTwo)
+
+            qa.battle.openLog()
+            qa.checkpoint(BattleTurnCheckpoint.LogOpen)
+            qa.battle.back()
+            qa.battle.assertMovesShown(count = MOVE_COUNT)
         }
 
     private companion object {
@@ -65,4 +70,4 @@ class BattleTurnScenario {
 }
 
 /** Screenshot points; each has a heading in qa/scenarios/BattleTurn.md. */
-enum class BattleTurnCheckpoint { MovesShown, ChoiceSent, PartyOpen, ForcedSwitch, TurnTwo }
+enum class BattleTurnCheckpoint { MovesShown, ChoiceSent, PartyOpen, ForcedSwitch, TurnTwo, LogOpen }

@@ -5,7 +5,7 @@ which faints, then the forced switch to Landorus-Therian and the start of turn 2
 Test: `app/src/androidTest/.../qa/scenarios/BattleTurnScenario.kt`.
 
 ## MovesShown
-- Bottom: header "qa-player vs. qa-opponent" with "Turn 1" and a Timer button; a "Terastallize (Ghost)" chip; four enabled move tiles (Shadow Ball 24/24 PP, Sludge Wave 16/16, Focus Blast 8/8, Nasty Plot 32/32) in a 2×2 grid; Party and Forfeit buttons below. Nothing clipped or overlapping.
+- Bottom: header "qa-player vs. qa-opponent" with "Turn 1", a Log button and a Timer button; a "Terastallize (Ghost)" chip; four enabled move tiles, each with its name, type and power (e.g. Shadow Ball, Ghost · 80) and PP (24/24, 16/16, 8/8, 32/32 in order) in a 2×2 grid; Party and Forfeit buttons below. Nothing clipped or overlapping.
 - Top: the battle WebView for the room. The room is fake, so Showdown may show that it doesn't exist; it must not show Showdown's own move or switch buttons, header, chat or ads.
 
 ## ChoiceSent
@@ -22,4 +22,8 @@ Test: `app/src/androidTest/.../qa/scenarios/BattleTurnScenario.kt`.
 
 ## TurnTwo
 - Bottom: "Turn 2" in the header, a "Terastallize (Ground)" chip and Landorus-Therian's four moves (Earthquake, U-turn, Stealth Rock, Stone Edge), all enabled.
+- Top: as in MovesShown.
+
+## LogOpen
+- Bottom: the battle log under the header (which keeps the Log and Timer buttons), newest at the bottom and scrolled to the end. It starts with a "Start of battle" heading (the lead Pokémon switching in), then a "Turn 1" heading; a turn with no lines has no heading. Lines are readable sentences, such as "The opposing Dragapult used Draco Meteor." and "Lucario fainted!". Opposing Pokémon carry "The opposing" and ours don't. A Back button at the bottom; no move tiles.
 - Top: as in MovesShown.

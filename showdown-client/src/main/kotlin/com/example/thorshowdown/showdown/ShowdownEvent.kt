@@ -142,4 +142,87 @@ public sealed interface ShowdownEvent {
         override val roomId: String,
         val number: Int,
     ) : ShowdownEvent
+
+    /** A Pokémon entered the field; [dragged] when the opponent's move forced it (`|drag|`). */
+    public data class Switched(
+        override val roomId: String,
+        val pokemon: PokemonRef,
+        val details: PokemonDetails,
+        val condition: PokemonCondition,
+        val dragged: Boolean,
+    ) : ShowdownEvent
+
+    /** [pokemon] used [move]; [target] is null for moves without one. */
+    public data class MoveUsed(
+        override val roomId: String,
+        val pokemon: PokemonRef,
+        val move: String,
+        val target: PokemonRef?,
+    ) : ShowdownEvent
+
+    /** [pokemon] lost HP and now has [condition]; [source] is the `[from]` reason (e.g. `Stealth Rock`), if any. */
+    public data class Damaged(
+        override val roomId: String,
+        val pokemon: PokemonRef,
+        val condition: PokemonCondition,
+        val source: String?,
+    ) : ShowdownEvent
+
+    /** [pokemon] recovered HP and now has [condition]; [source] is the `[from]` reason, if any. */
+    public data class Healed(
+        override val roomId: String,
+        val pokemon: PokemonRef,
+        val condition: PokemonCondition,
+        val source: String?,
+    ) : ShowdownEvent
+
+    /** [pokemon] fainted. */
+    public data class Fainted(
+        override val roomId: String,
+        val pokemon: PokemonRef,
+    ) : ShowdownEvent
+
+    /** [pokemon] got the non-volatile [status]. */
+    public data class StatusInflicted(
+        override val roomId: String,
+        val pokemon: PokemonRef,
+        val status: Status,
+    ) : ShowdownEvent
+
+    /** [pokemon] lost its [status] (null if the server didn't say which). */
+    public data class StatusCured(
+        override val roomId: String,
+        val pokemon: PokemonRef,
+        val status: Status?,
+    ) : ShowdownEvent
+
+    /** [pokemon]'s [stat] (`atk`, `spa`, ...) rose by [stages], or fell if negative. */
+    public data class StatChanged(
+        override val roomId: String,
+        val pokemon: PokemonRef,
+        val stat: String,
+        val stages: Int,
+    ) : ShowdownEvent
+
+    /** The field's [weather] changed; null when it ended. [upkeep] marks the per-turn reminder of a running weather. */
+    public data class WeatherChanged(
+        override val roomId: String,
+        val weather: String?,
+        val upkeep: Boolean,
+    ) : ShowdownEvent
+
+    /** [pokemon] couldn't move because of [reason] (a status code or effect name), optionally when using [move]. */
+    public data class CouldntMove(
+        override val roomId: String,
+        val pokemon: PokemonRef,
+        val reason: String,
+        val move: String?,
+    ) : ShowdownEvent
+
+    /** [pokemon] Terastallized into [type]. */
+    public data class Terastallized(
+        override val roomId: String,
+        val pokemon: PokemonRef,
+        val type: String,
+    ) : ShowdownEvent
 }

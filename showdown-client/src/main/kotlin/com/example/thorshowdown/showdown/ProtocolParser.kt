@@ -74,11 +74,20 @@ public object ProtocolParser {
                 Protocol.MessageType.INACTIVE_OFF -> ShowdownEvent.InactiveOff(roomId, fields.first())
                 Protocol.MessageType.UPDATE_SEARCH -> updateSearch(fields.first())
                 Protocol.MessageType.REQUEST -> request(roomId, fields.first())
-                else -> return null
+                else -> return if (BattleLineParser.handles(type)) battleLine(roomId, type, fields) else null
             }
         if (event == null) logger.warning("Malformed |$type| line in room '$roomId'; keeping it as Unparsed")
         return event
     }
+
+    private fun battleLine(
+        roomId: String,
+        type: String,
+        fields: List<String>,
+    ): ShowdownEvent? =
+        BattleLineParser.parse(roomId, type, fields).also {
+            if (it == null) logger.warning("Malformed |$type| line in room '$roomId'; keeping it as Unparsed")
+        }
 
     private fun updateUser(fields: List<String>): ShowdownEvent.UpdateUser? {
         if (fields.size < 3) return null

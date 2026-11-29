@@ -4,7 +4,9 @@ import com.example.thorshowdown.data.BattleResult
 import com.example.thorshowdown.data.ShowdownRepository
 import com.example.thorshowdown.data.local.LocalDataSource
 import com.example.thorshowdown.data.moves.MoveInfo
+import com.example.thorshowdown.fakes.FakeAbilityDex
 import com.example.thorshowdown.fakes.FakeCredentialStore
+import com.example.thorshowdown.fakes.FakeItemDex
 import com.example.thorshowdown.fakes.FakeMoveDex
 import com.example.thorshowdown.fakes.FakeShowdownClient
 import com.example.thorshowdown.fakes.FakeShowdownClient.RoomCommand
@@ -180,6 +182,8 @@ class GameViewModelBattleTest {
         GameViewModel(
             ShowdownRepository(client, LocalDataSource(FakeCredentialStore()), FakeWebSession(), eventScope),
             FakeMoveDex(MOVE_DATA),
+            FakeItemDex(),
+            FakeAbilityDex(),
         ).also { it.onAction(UserAction.LogIn(FakeShowdownClient.USERNAME, PASSWORD)) }
 
     private companion object {

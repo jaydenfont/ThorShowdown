@@ -4,7 +4,9 @@ import com.example.thorshowdown.data.BattleFormat
 import com.example.thorshowdown.data.SearchState
 import com.example.thorshowdown.data.ShowdownRepository
 import com.example.thorshowdown.data.local.LocalDataSource
+import com.example.thorshowdown.fakes.FakeAbilityDex
 import com.example.thorshowdown.fakes.FakeCredentialStore
+import com.example.thorshowdown.fakes.FakeItemDex
 import com.example.thorshowdown.fakes.FakeMoveDex
 import com.example.thorshowdown.fakes.FakeShowdownClient
 import com.example.thorshowdown.fakes.FakeShowdownClient.RoomCommand
@@ -97,7 +99,12 @@ class GameViewModelLobbyTest {
     }
 
     private fun newViewModel(): GameViewModel =
-        GameViewModel(ShowdownRepository(client, LocalDataSource(FakeCredentialStore()), FakeWebSession(), eventScope), FakeMoveDex())
+        GameViewModel(
+            ShowdownRepository(client, LocalDataSource(FakeCredentialStore()), FakeWebSession(), eventScope),
+            FakeMoveDex(),
+            FakeItemDex(),
+            FakeAbilityDex(),
+        )
 
     private fun loggedInViewModel(): GameViewModel =
         newViewModel().also { it.onAction(UserAction.LogIn(FakeShowdownClient.USERNAME, PASSWORD)) }

@@ -229,6 +229,10 @@ private fun MoveTile(
     ) {
         Column(verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
             Text(move.name, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            move.info?.let { info ->
+                val power = info.basePower.takeIf { it > 0 }?.toString() ?: stringResource(R.string.move_no_value)
+                Text(stringResource(R.string.move_tile_type_power, info.type, power), style = MaterialTheme.typography.bodySmall)
+            }
             Text(stringResource(R.string.battle_move_pp, move.pp, move.maxPp), style = MaterialTheme.typography.bodySmall)
         }
     }

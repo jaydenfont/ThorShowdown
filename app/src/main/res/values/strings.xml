@@ -54,6 +54,7 @@
     <string name="battle_forfeit_dismiss">Keep playing</string>
 
     <!-- Move description (long press) -->
+    <string name="move_tile_type_power">%1$s · %2$s</string>
     <string name="move_summary">%1$s · %2$s · Power %3$s · Accuracy %4$s</string>
     <string name="move_accuracy_percent">%1$d%%</string>
     <string name="move_no_value">—</string>

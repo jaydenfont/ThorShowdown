@@ -161,6 +161,27 @@ class BattleUiStateTest {
     }
 
     @Test
+    fun BattleUiState_WithItemAndAbilityNames_PartyShowsDisplayNames() {
+        val state =
+            BattleUiState.from(
+                session(chooseRequest()),
+                itemNames = mapOf("leftovers" to "Leftovers"),
+                abilityNames = mapOf("prankster" to "Prankster"),
+            )
+
+        assertEquals("Leftovers", state.party[1].item)
+        assertEquals("Prankster", state.party[1].ability)
+    }
+
+    @Test
+    fun BattleUiState_ItemAndAbilityNotInData_ShowsTheRawId() {
+        val state = BattleUiState.from(session(chooseRequest()), itemNames = mapOf("choicescarf" to "Choice Scarf"))
+
+        assertEquals("leftovers", state.party[1].item)
+        assertEquals("prankster", state.party[1].ability)
+    }
+
+    @Test
     fun BattleUiState_DisabledWithReason_CarriesReason() {
         val request =
             chooseRequest().let {

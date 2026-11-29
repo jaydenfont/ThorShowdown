@@ -12,6 +12,7 @@ import com.example.thorshowdown.showdown.SidePokemon
 import com.example.thorshowdown.showdown.Stats
 import com.example.thorshowdown.showdown.Status
 import com.example.thorshowdown.showdown.TimeLeft
+import java.util.logging.Logger
 
 /** What the battle menu lets the player do right now. */
 enum class BattlePhase { Choose, MustSwitch, Waiting, Finished }
@@ -39,6 +40,8 @@ data class BattleUiState(
         fun from(
             session: BattleSession,
             moveData: Map<String, MoveInfo> = emptyMap(),
+            itemNames: Map<String, String> = emptyMap(),
+            abilityNames: Map<String, String> = emptyMap(),
         ): BattleUiState {
             val phase = phaseOf(session)
             val active = session.request?.active?.firstOrNull()
@@ -49,7 +52,7 @@ data class BattleUiState(
                 phase = phase,
                 moves = movesOf(active, phase, moveData),
                 teraType = active?.canTerastallize.takeIf { phase == BattlePhase.Choose },
-                party = partyOf(session, phase, trapped = active?.trapped == true, moveData),
+                party = partyOf(session, phase, trapped = active?.trapped == true, moveData, itemNames, abilityNames),
                 canUndo = session.canUndo,
                 canStartTimer = !session.timerOn && phase != BattlePhase.Finished,
                 timer =
@@ -94,10 +97,12 @@ data class BattleUiState(
             phase: BattlePhase,
             trapped: Boolean,
             moveData: Map<String, MoveInfo>,
+            itemNames: Map<String, String>,
+            abilityNames: Map<String, String>,
         ): List<PartyMember> {
             val switchingAllowed = phase == BattlePhase.MustSwitch || (phase == BattlePhase.Choose && !trapped)
             return session.request?.side?.pokemon.orEmpty().mapIndexed { index, pokemon ->
-                memberOf(index + 1, pokemon, switchingAllowed, moveData)
+                memberOf(index + 1, pokemon, switchingAllowed, moveData, itemNames, abilityNames)
             }
         }
 
@@ -106,6 +111,8 @@ data class BattleUiState(
             pokemon: SidePokemon,
             switchingAllowed: Boolean,
             moveData: Map<String, MoveInfo>,
+            itemNames: Map<String, String>,
+            abilityNames: Map<String, String>,
         ): PartyMember {
             val details = PokemonDetails.parse(pokemon.details)
             val condition = PokemonCondition.parse(pokemon.condition)
@@ -119,8 +126,8 @@ data class BattleUiState(
                 status = condition.status,
                 fainted = condition.fainted,
                 active = pokemon.active,
-                item = pokemon.item,
-                ability = pokemon.ability,
+                item = displayName(itemNames, pokemon.item),
+                ability = displayName(abilityNames, pokemon.ability),
                 teraType = pokemon.teraType,
                 stats = pokemon.stats,
                 moves = pokemon.moves.map { id -> moveData[id]?.name ?: id },
@@ -129,6 +136,17 @@ data class BattleUiState(
         }
     }
 }
+
+/** The display name for a Showdown [id], or the id itself (logged) when the bundled data doesn't know it. */
+private fun displayName(
+    names: Map<String, String>,
+    id: String,
+): String =
+    names[id] ?: id.also {
+        if (names.isNotEmpty() && it.isNotEmpty()) logger.warning { "No display name for $it" }
+    }
+
+private val logger: Logger = Logger.getLogger("BattleUiState")
 
 /**
  * The running battle timer. [timeLeft] is the server's latest reading (null until one arrives);

@@ -21,15 +21,15 @@ application {
 }
 
 /**
- * Regenerates the app's bundled move data from Showdown's published data (needs network).
+ * Regenerates the app's bundled move, item and ability data from Showdown's published data (needs network).
  * Run by hand after new moves are released; never part of the build or CI.
  */
 tasks.register<JavaExec>("generateMoveData") {
-    description = "Downloads Showdown's move data and writes app/src/main/assets/data/moves.json."
+    description = "Downloads Showdown's data and writes moves.json, items.json and abilities.json to app/src/main/assets/data."
     group = "tools"
     classpath = sourceSets.main.get().runtimeClasspath
     mainClass.set(application.mainClass)
-    args(rootProject.file("app/src/main/assets/data/moves.json").absolutePath)
+    args(rootProject.file("app/src/main/assets/data").absolutePath)
 }
 
 /** The Android SDK's adb: `sdk.dir` from local.properties, else ANDROID_HOME. */

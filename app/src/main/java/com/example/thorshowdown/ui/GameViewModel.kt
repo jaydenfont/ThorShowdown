@@ -12,6 +12,9 @@ import com.example.thorshowdown.data.LoginState
 import com.example.thorshowdown.data.SessionsState
 import com.example.thorshowdown.data.ShowdownRepository
 import com.example.thorshowdown.data.moves.MoveDex
+import com.example.thorshowdown.data.moves.MoveInfo
+import com.example.thorshowdown.data.names.AbilityDex
+import com.example.thorshowdown.data.names.ItemDex
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -81,10 +84,25 @@ sealed interface UserAction {
     data object StartTimer : UserAction
 }
 
+/** The bundled lookup tables, as of their latest loads. */
+private data class DexNames(
+    val moves: Map<String, MoveInfo>,
+    val items: Map<String, String>,
+    val abilities: Map<String, String>,
+)
+
+private fun dexNames(
+    moveDex: MoveDex,
+    itemDex: ItemDex,
+    abilityDex: AbilityDex,
+) = combine(moveDex.moves, itemDex.names, abilityDex.names, ::DexNames)
+
 /** Shared by both displays. Turns repository state into per-screen UI state. */
 class GameViewModel(
     private val repository: ShowdownRepository,
     moveDex: MoveDex,
+    itemDex: ItemDex,
+    abilityDex: AbilityDex,
 ) : ViewModel() {
     /** Set once the user declines the saved login; UI-only, so it lives here and not in the repository. */
     private val useDifferentAccount = MutableStateFlow(false)
@@ -101,12 +119,22 @@ class GameViewModel(
             useDifferentAccount,
             repository.searchState,
             repository.sessions,
-            moveDex.moves,
-        ) { state, declined, search, sessions, moves ->
+            dexNames(moveDex, itemDex, abilityDex),
+        ) { state, declined, search, sessions, dex ->
             BottomUiState(
                 login = LoginUiState.from(state, declined),
                 lobby = if (state is LoginState.LoggedIn) LobbyUiState(search) else null,
-                battle = sessions.current()?.let { BattleUiState.from(it, moves) }.takeIf { state is LoginState.LoggedIn },
+                battle =
+                    sessions
+                        .current()
+                        ?.let {
+                            BattleUiState.from(
+                                it,
+                                dex.moves,
+                                dex.items,
+                                dex.abilities,
+                            )
+                        }.takeIf { state is LoginState.LoggedIn },
             )
         }.stateIn(viewModelScope, SharingStarted.Eagerly, BottomUiState())
 
@@ -149,7 +177,7 @@ class GameViewModel(
             viewModelFactory {
                 initializer {
                     val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as ThorShowdownApp
-                    GameViewModel(app.repository, app.moveDex)
+                    GameViewModel(app.repository, app.moveDex, app.itemDex, app.abilityDex)
                 }
             }
     }

@@ -17,6 +17,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.thorshowdown.R
+import com.example.thorshowdown.showdown.Status
 import kotlin.math.abs
 
 private val ITEM_SPACING = 4.dp
@@ -79,9 +80,14 @@ private fun lineText(line: LogLine): String =
         is LogLine.Damaged -> hpLine(line.actor, line.hp, line.source, R.string.log_damaged, R.string.log_damaged_from)
         is LogLine.Healed -> hpLine(line.actor, line.hp, line.source, R.string.log_healed, R.string.log_healed_from)
         is LogLine.Fainted -> stringResource(R.string.log_fainted, actorText(line.actor))
-        is LogLine.StatusInflicted -> stringResource(R.string.log_status_inflicted, actorText(line.actor), statusText(line.status))
+        is LogLine.StatusInflicted ->
+            stringResource(
+                R.string.log_status_inflicted,
+                actorText(line.actor),
+                conditionText(line.status.code()),
+            )
         is LogLine.StatusCured ->
-            line.status?.let { stringResource(R.string.log_status_cured, actorText(line.actor), statusText(it)) }
+            line.status?.let { stringResource(R.string.log_status_cured, actorText(line.actor), conditionText(it.code())) }
                 ?: stringResource(R.string.log_status_cured_unknown, actorText(line.actor))
         is LogLine.StatChanged ->
             stringResource(
@@ -91,8 +97,9 @@ private fun lineText(line: LogLine): String =
                 abs(line.stages),
             )
         is LogLine.WeatherChanged ->
-            line.weather?.let { stringResource(R.string.log_weather_started, it) } ?: stringResource(R.string.log_weather_ended)
-        is LogLine.CouldntMove -> stringResource(R.string.log_couldnt_move, actorText(line.actor), line.reason)
+            line.weather?.let { stringResource(R.string.log_weather_started, weatherText(it)) }
+                ?: stringResource(R.string.log_weather_ended)
+        is LogLine.CouldntMove -> stringResource(R.string.log_couldnt_move, actorText(line.actor), conditionText(line.reason))
         is LogLine.Terastallized -> stringResource(R.string.log_terastallized, actorText(line.actor), line.type)
     }
 
@@ -114,7 +121,7 @@ private fun hpLine(
     if (source == null) {
         stringResource(withoutSource, actorText(actor), hpText(hp))
     } else {
-        stringResource(withSource, actorText(actor), hpText(hp), source)
+        stringResource(withSource, actorText(actor), hpText(hp), conditionText(source))
     }
 
 @Composable
@@ -137,4 +144,22 @@ private fun statName(code: String): String =
         STAT_ACCURACY -> stringResource(R.string.log_stat_accuracy)
         STAT_EVASION -> stringResource(R.string.log_stat_evasion)
         else -> code
+    }
+
+/** A weather's display name; one we don't know is shown as sent. */
+@Composable
+private fun weatherText(code: String): String = LogWords.weatherNameRes(code)?.let { stringResource(it) } ?: code
+
+/** A status, or a reason for not moving, by its display name; anything else (a move, an item) is shown as sent. */
+@Composable
+private fun conditionText(code: String): String = LogWords.conditionNameRes(code)?.let { stringResource(it) } ?: code
+
+private fun Status.code(): String =
+    when (this) {
+        Status.Burn -> "brn"
+        Status.Paralysis -> "par"
+        Status.Sleep -> "slp"
+        Status.Freeze -> "frz"
+        Status.Poison -> "psn"
+        Status.Toxic -> "tox"
     }

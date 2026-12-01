@@ -119,8 +119,18 @@ object BattleLogUi {
         return when (entry) {
             is BattleLogEntry.SwitchedIn -> LogLine.SwitchedIn(actor(entry.pokemon), entry.species, entry.dragged)
             is BattleLogEntry.UsedMove -> LogLine.UsedMove(actor(entry.pokemon), entry.move)
-            is BattleLogEntry.Damaged -> LogLine.Damaged(actor(entry.pokemon), hp(entry.pokemon, entry.hp, entry.maxHp), entry.source)
-            is BattleLogEntry.Healed -> LogLine.Healed(actor(entry.pokemon), hp(entry.pokemon, entry.hp, entry.maxHp), entry.source)
+            is BattleLogEntry.Damaged ->
+                LogLine.Damaged(
+                    actor(entry.pokemon),
+                    hp(entry.pokemon, entry.hp, entry.maxHp),
+                    entry.source?.let(LogWords::source),
+                )
+            is BattleLogEntry.Healed ->
+                LogLine.Healed(
+                    actor(entry.pokemon),
+                    hp(entry.pokemon, entry.hp, entry.maxHp),
+                    entry.source?.let(LogWords::source),
+                )
             is BattleLogEntry.Fainted -> LogLine.Fainted(actor(entry.pokemon))
             is BattleLogEntry.StatusInflicted -> LogLine.StatusInflicted(actor(entry.pokemon), entry.status)
             is BattleLogEntry.StatusCured -> LogLine.StatusCured(actor(entry.pokemon), entry.status)

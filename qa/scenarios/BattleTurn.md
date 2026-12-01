@@ -13,7 +13,7 @@ Test: `app/src/androidTest/.../qa/scenarios/BattleTurnScenario.kt`.
 - Top: as in MovesShown.
 
 ## PartyOpen
-- Bottom: the party list with six Pokémon in request order (Gengar "In battle" first, then Lucario, Landorus-Therian, Ting-Lu, Rotom-Wash, Iron Valiant), each with level and HP. Lucario's card is expanded with item, ability, stats, moves and a "Switch in" button. A Back button at the bottom.
+- Bottom: the party list with six Pokémon in request order (Gengar "In battle" first, then Lucario, Landorus-Therian, Ting-Lu, Rotom-Wash, Iron Valiant), each with level and HP. Lucario's card is expanded with item and ability shown as display names ("Life Orb", "Inner Focus", not `lifeorb`), stats, moves and a "Switch in" button. A Back button at the bottom.
 - Top: as in MovesShown.
 
 ## ForcedSwitch
@@ -25,5 +25,5 @@ Test: `app/src/androidTest/.../qa/scenarios/BattleTurnScenario.kt`.
 - Top: as in MovesShown.
 
 ## LogOpen
-- Bottom: the battle log under the header (which keeps the Log and Timer buttons), newest at the bottom and scrolled to the end. It starts with a "Start of battle" heading (the lead Pokémon switching in), then a "Turn 1" heading; a turn with no lines has no heading. Lines are readable sentences, such as "The opposing Dragapult used Draco Meteor." and "Lucario fainted!". Opposing Pokémon carry "The opposing" and ours don't. A Back button at the bottom; no move tiles.
+- Bottom: the battle log under the header (which keeps the Log and Timer buttons), newest at the bottom and scrolled to the end. It starts with a "Start of battle" heading (the lead Pokémon switching in), then a "Turn 1" heading; a turn with no lines has no heading. Lines are readable sentences, such as "The opposing Dragapult used Draco Meteor." and "Lucario fainted!". Opposing Pokémon carry "The opposing" and ours don't. A Back button at the bottom; no move tiles. Every line type reads as a full sentence with no raw `%` placeholders or protocol IDs: Terastallize ("The opposing Dragapult Terastallized into the Ghost type!"), weather ("The weather is now rain."), a stat boost ("Lucario's Attack rose by 2."), a status ("The opposing Dragapult is afflicted by burn."), damage and heal with sources by name ("hurt by burn", "recovered HP from Leftovers"), a cure ("cured of burn"), and "couldn't move (paralysis)". HP: ours is exact ("100/252 HP"), the opponent's is a percent ("60%"). The panel may need scrolling to see the earliest lines; the end is visible. Pressing Back returns to the move tiles.
 - Top: as in MovesShown.

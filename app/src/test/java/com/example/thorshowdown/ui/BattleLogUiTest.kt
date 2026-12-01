@@ -72,6 +72,16 @@ class BattleLogUiTest {
     }
 
     @Test
+    fun BattleLogUi_PrefixedSource_ShowsJustTheName() {
+        val log = ui(ShowdownEvent.Healed(ROOM, THEIRS, PokemonCondition(55, 100, null, false), source = "item: Leftovers"))
+
+        assertEquals(
+            listOf(LogLine.Healed(LogActor(Owner.Opponent, "Garchomp"), HpReading.Percent(55), source = "Leftovers")),
+            log.single().lines,
+        )
+    }
+
+    @Test
     fun BattleLogUi_FaintedCondition_ShowsZeroHp() {
         val log = ui(ShowdownEvent.Damaged(ROOM, MINE, PokemonCondition(0, null, null, fainted = true), source = null))
 

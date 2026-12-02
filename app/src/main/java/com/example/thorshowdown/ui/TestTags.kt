@@ -16,6 +16,8 @@ object TestTags {
     const val BATTLE_UNDO = "battle.undo"
     const val BATTLE_PARTY = "battle.party"
     const val BATTLE_BACK = "battle.back"
+    const val BATTLE_LOG = "battle.log"
+    const val BATTLE_LOG_PANEL = "battle.logPanel"
     const val BATTLE_FORFEIT = "battle.forfeit"
     const val BATTLE_FORFEIT_CONFIRM = "battle.forfeitConfirm"
     const val BATTLE_MUST_SWITCH = "battle.mustSwitch"

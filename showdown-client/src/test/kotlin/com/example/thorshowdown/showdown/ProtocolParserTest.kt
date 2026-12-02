@@ -24,14 +24,14 @@ class ProtocolParserTest {
 
     @Test
     fun ProtocolParser_UnknownTypeWithTags_ReturnsUnparsedWithArgsAndTags() {
-        val raw = ">$BATTLE_ROOM\n|-damage|p2a: Gengar|50/100|[from] item: Life Orb|[still]"
+        val raw = ">$BATTLE_ROOM\n|-fail|p2a: Gengar|50/100|[from] item: Life Orb|[still]"
 
         val events = ProtocolParser.parse(raw)
 
         val expected =
             ShowdownEvent.Unparsed(
                 roomId = BATTLE_ROOM,
-                type = "-damage",
+                type = "-fail",
                 args = listOf("p2a: Gengar", "50/100"),
                 tags = mapOf("from" to "item: Life Orb", "still" to ""),
             )

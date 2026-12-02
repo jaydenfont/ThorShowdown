@@ -54,5 +54,18 @@ internal object Protocol {
         const val INACTIVE_OFF = "inactiveoff"
         const val UPDATE_SEARCH = "updatesearch"
         const val REQUEST = "request"
+        const val SWITCH = "switch"
+        const val DRAG = "drag"
+        const val MOVE = "move"
+        const val DAMAGE = "-damage"
+        const val HEAL = "-heal"
+        const val FAINT = "faint"
+        const val STATUS = "-status"
+        const val CURE_STATUS = "-curestatus"
+        const val BOOST = "-boost"
+        const val UNBOOST = "-unboost"
+        const val WEATHER = "-weather"
+        const val CANT = "cant"
+        const val TERASTALLIZE = "-terastallize"
     }
 }

@@ -1,0 +1,214 @@
+package com.example.thorshowdown.showdown
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class BattleLineParserTest {
+    @Test
+    fun PokemonRef_ActiveSlot_SplitsSidePositionAndName() {
+        val ref = PokemonRef.parse("p1a: Gengar")
+
+        assertEquals(PokemonRef(side = "p1", position = "a", name = "Gengar"), ref)
+    }
+
+    @Test
+    fun PokemonRef_BenchedPokemon_HasNoPosition() {
+        val ref = PokemonRef.parse("p2: Garchomp")
+
+        assertEquals(PokemonRef(side = "p2", position = null, name = "Garchomp"), ref)
+    }
+
+    @Test
+    fun PokemonRef_NameContainingColon_KeepsWholeName() {
+        val ref = PokemonRef.parse("p2a: Type: Null")
+
+        assertEquals("Type: Null", ref.name)
+    }
+
+    @Test
+    fun ProtocolParser_SwitchLine_BecomesSwitched() {
+        val events = parse("|switch|p1a: Landorus-Therian|Landorus-Therian, L78, M|300/300")
+
+        assertEquals(
+            listOf(
+                ShowdownEvent.Switched(
+                    ROOM,
+                    PokemonRef("p1", "a", "Landorus-Therian"),
+                    PokemonDetails("Landorus-Therian", 78, Gender.Male),
+                    PokemonCondition(300, 300, null, fainted = false),
+                    dragged = false,
+                ),
+            ),
+            events,
+        )
+    }
+
+    @Test
+    fun ProtocolParser_DragLine_BecomesDraggedSwitch() {
+        val events = parse("|drag|p2a: Garchomp|Garchomp, L80, M|100/100")
+
+        assertEquals(true, (events.single() as ShowdownEvent.Switched).dragged)
+    }
+
+    @Test
+    fun ProtocolParser_MoveLine_BecomesMoveUsedWithTarget() {
+        val events = parse("|move|p1a: Gengar|Shadow Ball|p2a: Dragapult")
+
+        assertEquals(
+            listOf(ShowdownEvent.MoveUsed(ROOM, PokemonRef("p1", "a", "Gengar"), "Shadow Ball", PokemonRef("p2", "a", "Dragapult"))),
+            events,
+        )
+    }
+
+    @Test
+    fun ProtocolParser_MoveLineWithoutTarget_HasNoTarget() {
+        val events = parse("|move|p1a: Gengar|Haze|")
+
+        assertEquals(null, (events.single() as ShowdownEvent.MoveUsed).target)
+    }
+
+    @Test
+    fun ProtocolParser_MoveLineWithTrailingTags_IgnoresTags() {
+        val events = parse("|move|p1a: Gengar|Shadow Ball|p2a: Dragapult|[miss]")
+
+        assertEquals("Shadow Ball", (events.single() as ShowdownEvent.MoveUsed).move)
+    }
+
+    @Test
+    fun ProtocolParser_DamageLine_BecomesDamagedWithoutSource() {
+        val events = parse("|-damage|p2a: Garchomp|55/100")
+
+        assertEquals(
+            listOf(ShowdownEvent.Damaged(ROOM, PokemonRef("p2", "a", "Garchomp"), PokemonCondition(55, 100, null, false), source = null)),
+            events,
+        )
+    }
+
+    @Test
+    fun ProtocolParser_DamageFromStealthRock_KeepsSource() {
+        val events = parse("|-damage|p1a: Landorus-Therian|263/300|[from] Stealth Rock")
+
+        assertEquals("Stealth Rock", (events.single() as ShowdownEvent.Damaged).source)
+    }
+
+    @Test
+    fun ProtocolParser_DamageToZero_IsFainted() {
+        val events = parse("|-damage|p2a: Garchomp|0 fnt")
+
+        assertEquals(true, (events.single() as ShowdownEvent.Damaged).condition.fainted)
+    }
+
+    @Test
+    fun ProtocolParser_HealLine_BecomesHealed() {
+        val events = parse("|-heal|p1a: Landorus-Therian|280/300|[from] item: Leftovers")
+
+        assertEquals(
+            listOf(
+                ShowdownEvent.Healed(
+                    ROOM,
+                    PokemonRef("p1", "a", "Landorus-Therian"),
+                    PokemonCondition(280, 300, null, false),
+                    source = "item: Leftovers",
+                ),
+            ),
+            events,
+        )
+    }
+
+    @Test
+    fun ProtocolParser_FaintLine_BecomesFainted() {
+        val events = parse("|faint|p2a: Kingambit")
+
+        assertEquals(listOf(ShowdownEvent.Fainted(ROOM, PokemonRef("p2", "a", "Kingambit"))), events)
+    }
+
+    @Test
+    fun ProtocolParser_StatusLine_BecomesStatusInflicted() {
+        val events = parse("|-status|p1a: Landorus-Therian|tox")
+
+        assertEquals(listOf(ShowdownEvent.StatusInflicted(ROOM, PokemonRef("p1", "a", "Landorus-Therian"), Status.Toxic)), events)
+    }
+
+    @Test
+    fun ProtocolParser_StatusLineWithUnknownCode_StaysUnparsed() {
+        val events = parse("|-status|p1a: Gengar|zzz")
+
+        assertEquals(listOf(ShowdownEvent.Unparsed(ROOM, "-status", listOf("p1a: Gengar", "zzz"), emptyMap())), events)
+    }
+
+    @Test
+    fun ProtocolParser_CureStatusLine_BecomesStatusCured() {
+        val events = parse("|-curestatus|p1a: Gengar|par|[msg]")
+
+        assertEquals(listOf(ShowdownEvent.StatusCured(ROOM, PokemonRef("p1", "a", "Gengar"), Status.Paralysis)), events)
+    }
+
+    @Test
+    fun ProtocolParser_BoostLine_BecomesPositiveStatChange() {
+        val events = parse("|-boost|p1a: Gengar|spa|2")
+
+        assertEquals(listOf(ShowdownEvent.StatChanged(ROOM, PokemonRef("p1", "a", "Gengar"), "spa", 2)), events)
+    }
+
+    @Test
+    fun ProtocolParser_UnboostLine_BecomesNegativeStatChange() {
+        val events = parse("|-unboost|p2a: Garchomp|atk|1")
+
+        assertEquals(listOf(ShowdownEvent.StatChanged(ROOM, PokemonRef("p2", "a", "Garchomp"), "atk", -1)), events)
+    }
+
+    @Test
+    fun ProtocolParser_WeatherLine_BecomesWeatherChanged() {
+        val events = parse("|-weather|Sandstorm")
+
+        assertEquals(listOf(ShowdownEvent.WeatherChanged(ROOM, "Sandstorm", upkeep = false)), events)
+    }
+
+    @Test
+    fun ProtocolParser_WeatherNone_EndsTheWeather() {
+        val events = parse("|-weather|none")
+
+        assertEquals(listOf(ShowdownEvent.WeatherChanged(ROOM, weather = null, upkeep = false)), events)
+    }
+
+    @Test
+    fun ProtocolParser_WeatherUpkeep_IsMarkedAsUpkeep() {
+        val events = parse("|-weather|Sandstorm|[upkeep]")
+
+        assertEquals(listOf(ShowdownEvent.WeatherChanged(ROOM, "Sandstorm", upkeep = true)), events)
+    }
+
+    @Test
+    fun ProtocolParser_CantLine_BecomesCouldntMove() {
+        val events = parse("|cant|p1a: Gengar|par")
+
+        assertEquals(listOf(ShowdownEvent.CouldntMove(ROOM, PokemonRef("p1", "a", "Gengar"), "par", move = null)), events)
+    }
+
+    @Test
+    fun ProtocolParser_CantLineWithMove_KeepsTheMove() {
+        val events = parse("|cant|p1a: Gengar|Disable|Shadow Ball")
+
+        assertEquals("Shadow Ball", (events.single() as ShowdownEvent.CouldntMove).move)
+    }
+
+    @Test
+    fun ProtocolParser_TerastallizeLine_BecomesTerastallized() {
+        val events = parse("|-terastallize|p1a: Landorus-Therian|Ground")
+
+        assertEquals(listOf(ShowdownEvent.Terastallized(ROOM, PokemonRef("p1", "a", "Landorus-Therian"), "Ground")), events)
+    }
+
+    @Test
+    fun ProtocolParser_MalformedSwitchLine_StaysUnparsed() {
+        val events = parse("|switch|p1a: Gengar")
+
+        assertEquals(listOf(ShowdownEvent.Unparsed(ROOM, "switch", listOf("p1a: Gengar"), emptyMap())), events)
+    }
+
+    private fun parse(line: String): List<ShowdownEvent> = ProtocolParser.parse(">$ROOM\n$line")
+
+    private companion object {
+        const val ROOM = "battle-gen9randombattle-1"
+    }
+}

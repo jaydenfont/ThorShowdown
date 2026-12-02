@@ -21,6 +21,10 @@ Kotlin + Jetpack Compose. Modules:
 2. **/grilling**: stress-test the task and its design against the architecture before writing code.
 3. **/tdd**: write failing tests first, then make them pass (red → green → refactor).
 4. **/implement**: implement the agreed design.
+5. **After every change, ask the user whether more QA (workflow) tests are needed** to cover the new or
+   changed behavior, before committing or opening a PR. Look first at what `qa/scenarios/*.md` and the fake
+   server transcripts already assert, name the gaps (and what unit tests already cover), and recommend
+   extending an existing scenario over adding a new one. Don't add QA tests until the user agrees.
 
 ## Architecture guardrails
 - **Call out design violations and changes.** If a task, request or code change

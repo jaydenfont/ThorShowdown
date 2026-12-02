@@ -4,6 +4,8 @@ import android.app.Application
 import com.example.thorshowdown.data.ShowdownRepository
 import com.example.thorshowdown.data.local.LocalDataSource
 import com.example.thorshowdown.data.moves.AssetMoveDex
+import com.example.thorshowdown.data.names.AssetAbilityDex
+import com.example.thorshowdown.data.names.AssetItemDex
 import com.example.thorshowdown.showdown.DefaultShowdownClient
 import com.example.thorshowdown.showdown.ShowdownConfig
 import kotlinx.coroutines.CoroutineScope
@@ -21,6 +23,10 @@ class ThorShowdownApp : Application() {
 
     /** Bundled move data, loaded in the background at first use. */
     val moveDex by lazy { AssetMoveDex(assets, applicationScope) }
+
+    /** Bundled item and ability names, loaded in the background at first use. */
+    val itemDex by lazy { AssetItemDex(assets, applicationScope) }
+    val abilityDex by lazy { AssetAbilityDex(assets, applicationScope) }
 
     val repository by lazy {
         val container = graph.container

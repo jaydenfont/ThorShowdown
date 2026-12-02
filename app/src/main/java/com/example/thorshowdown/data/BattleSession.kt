@@ -1,5 +1,6 @@
 package com.example.thorshowdown.data
 
+import com.example.thorshowdown.data.log.BattleLog
 import com.example.thorshowdown.showdown.BattleRequest
 import com.example.thorshowdown.showdown.TimeLeft
 
@@ -21,6 +22,8 @@ data class BattleSession(
     val timerOn: Boolean = false,
     /** Our clock from the latest `Time left` message; null until one arrives and while the timer is off. */
     val timeLeft: TimeLeft? = null,
+    /** What has happened in the battle so far, from the server's battle lines. */
+    val log: BattleLog = BattleLog(),
 ) {
     /** Whether the player has a choice to make right now. */
     val awaitingChoice: Boolean

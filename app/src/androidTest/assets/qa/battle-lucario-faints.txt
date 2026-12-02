@@ -4,7 +4,17 @@
 >battle-gen9randombattle-qa1
 |
 |switch|p1a: Lucario|Lucario, L81, M|252/252
+|-terastallize|p2a: Dragapult|Ghost
+|-weather|RainDance
+|move|p1a: Lucario|Swords Dance|p1a: Lucario
+|-boost|p1a: Lucario|atk|2
+|-status|p2a: Dragapult|brn
+|-damage|p2a: Dragapult|60/100|[from] brn
+|-heal|p2a: Dragapult|70/100|[from] item: Leftovers
+|-curestatus|p2a: Dragapult|brn
+|cant|p2a: Dragapult|par
 |move|p2a: Dragapult|Draco Meteor|p1a: Lucario
+|-damage|p1a: Lucario|100/252
 |-damage|p1a: Lucario|0 fnt
 |faint|p1a: Lucario
 |upkeep

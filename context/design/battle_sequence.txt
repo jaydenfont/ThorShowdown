@@ -51,8 +51,8 @@ SessionManager->ShowdownClient: send("roomId|/choose move 1|rqid")
 ShowdownClient->Server: roomId|/choose move 1|rqid
 note over Server: waits for opponent, then runs the turn
 Server-->ShowdownClient: turn events (|move|, |-damage|, |turn|)
-ShowdownClient-->Repository: messages flow
-Repository->SessionManager: handle(events)
+ShowdownClient-->Repository: typed events (MoveUsed, Damaged, Turn)
+Repository->SessionManager: handle(events): appended to the session's BattleLog
 Server-->WebView: same turn events (animates)
 end
 

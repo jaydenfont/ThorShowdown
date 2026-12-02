@@ -12,18 +12,35 @@ private const val MOVES_URL = "https://raw.githubusercontent.com/smogon/pokemon-
 
 /** Showdown's move descriptions (MIT, smogon/pokemon-showdown). */
 private const val MOVES_TEXT_URL = "https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/text/moves.ts"
+
+/** Showdown's item and ability tables (MIT, smogon/pokemon-showdown); only their display names are used. */
+private const val ITEMS_URL = "https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/items.ts"
+private const val ABILITIES_URL = "https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/abilities.ts"
+private const val MOVES_FILE = "moves.json"
+private const val ITEMS_FILE = "items.json"
+private const val ABILITIES_FILE = "abilities.json"
 private const val HTTP_OK = 200
 
 private val logger: Logger = Logger.getLogger("GenerateMoveData")
 
-/** Downloads Showdown's move data and writes the app's bundled `moves.json` to the path in [args]. */
+/** Downloads Showdown's data and writes the app's bundled `moves.json`, `items.json` and `abilities.json` to the directory in [args]. */
 fun main(args: Array<String>) {
-    val output = File(requireNotNull(args.firstOrNull()) { "Usage: GenerateMoveData <output moves.json>" })
+    val outputDir = File(requireNotNull(args.firstOrNull()) { "Usage: GenerateMoveData <output data directory>" })
     val http = HttpClient.newHttpClient()
-    val generated = MoveDataGenerator.generate(http.download(MOVES_URL), http.download(MOVES_TEXT_URL))
-    output.parentFile.mkdirs()
-    output.writeText(generated)
-    logger.info("Wrote ${output.length()} bytes to $output")
+    outputDir.mkdirs()
+    write(outputDir, MOVES_FILE, MoveDataGenerator.generate(http.download(MOVES_URL), http.download(MOVES_TEXT_URL)))
+    write(outputDir, ITEMS_FILE, NameDataGenerator.generate(http.download(ITEMS_URL)))
+    write(outputDir, ABILITIES_FILE, NameDataGenerator.generate(http.download(ABILITIES_URL)))
+}
+
+private fun write(
+    dir: File,
+    name: String,
+    content: String,
+) {
+    val file = File(dir, name)
+    file.writeText(content)
+    logger.info("Wrote ${file.length()} bytes to $file")
 }
 
 private fun HttpClient.download(url: String): String {

@@ -32,14 +32,23 @@ class SessionManager(
             is ShowdownEvent.RoomDeinit -> endSession(event.roomId)
             is ShowdownEvent.Title -> updateSession(event.roomId) { it.copy(title = event.title) }
             is ShowdownEvent.Request -> updateSession(event.roomId) { it.withRequest(event.request) }
-            is ShowdownEvent.Turn -> updateSession(event.roomId) { it.copy(turn = event.number) }
+            is ShowdownEvent.Turn -> updateSession(event.roomId) { it.copy(turn = event.number, log = it.log.handle(event)) }
             is ShowdownEvent.BattleError ->
                 updateSession(event.roomId) { it.copy(lastError = event.message, waitingForOpponent = false) }
             is ShowdownEvent.Win -> updateSession(event.roomId) { it.copy(result = resultFor(it, event.winner)) }
             is ShowdownEvent.Tie -> updateSession(event.roomId) { it.copy(result = BattleResult.Tied) }
             is ShowdownEvent.Inactive -> updateSession(event.roomId) { it.withTimerMessage(event.message) }
             is ShowdownEvent.InactiveOff -> updateSession(event.roomId) { it.copy(timerOn = false, timeLeft = null) }
-            else -> Unit
+            else -> addToLog(event)
+        }
+    }
+
+    /** Adds a battle line to its room's log; lines for unknown rooms and lines that aren't part of the story are dropped quietly. */
+    private fun addToLog(event: ShowdownEvent) {
+        mutableState.update { state ->
+            val session = state.sessions[event.roomId] ?: return@update state
+            val log = session.log.handle(event)
+            if (log === session.log) state else state.copy(sessions = state.sessions + (event.roomId to session.copy(log = log)))
         }
     }
 

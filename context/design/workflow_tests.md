@@ -36,7 +36,7 @@ report, but the report is complete without it.
 | Agent review | The QA skill writes `review.json` (verdict `Pass` / `Fail` / `NeedsHuman`, reason, per scenario/checkpoint/screen) and re-runs `qaReport`, which merges it. The agent never edits HTML, tests or specs. |
 | Publishing | The QA skill publishes `report.page.html` with the screenshots and test-runner outputs as a private multi-file artifact and replies with the link. Logcat files and videos stay local: they are large and the agent publishes only what it has read. |
 | QA skill | `.claude/skills/qa/SKILL.md` in the repo: run → read report and specs → review screenshots and logs → `review.json` → re-render → publish → summary. Exploratory adb-driven runs are later. |
-| First scenarios | `Login`, `SearchAndCancel`, `BattleTurn` (moves, choose + undo, switch, forced switch after a faint), `ForfeitAndLeave`. Timer, long-press descriptions and network loss follow. |
+| First scenarios | `Login`, `SearchAndCancel`, `BattleTurn` (moves, choose + undo, switch, forced switch after a faint, the battle log), `ForfeitAndLeave`. Timer, long-press descriptions and network loss follow. |
 | CI | Unchanged: `:tools` unit tests run in `test`. Scenarios and `qaRun` are local only. |
 
 ## Architecture

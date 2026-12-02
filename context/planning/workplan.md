@@ -27,7 +27,7 @@ a WebView, and survive a dropped connection.
 | [x] | [#5 Implement Login](https://github.com/jaydenfont/ThorShowdown/issues/5) | #1 | Native login + saved credentials (Keystore-encrypted). Design: [login.md](../design/login.md). WebView login moved to #4 (hand over the `sid` cookie). |
 | [x] | [#6 Implement Showdown Session Manager](https://github.com/jaydenfont/ThorShowdown/issues/6) | #1 | One session per room ID; room commands, leave (forfeits if unfinished), room switching. Design: [session_manager.md](../design/session_manager.md). |
 | [x] | [#10 Implement start of battle flow](https://github.com/jaydenfont/ThorShowdown/issues/10) | #1, #5, #6 | Matchmaker: search / cancel / refusal / timeout; temporary bottom-screen lobby. Design: [battle_start.md](../design/battle_start.md). Manual end-to-end battle done with #4. |
-| [ ] | [#7 Bottom Screen Battle Functionality](https://github.com/jaydenfont/ThorShowdown/issues/7) | #6 | **First pass done:** moves, Tera, party, switching, undo, forfeit, timer. Design: [battle_menu.md](../design/battle_menu.md). **Still to do:** battle log, DS styling, display names, move type/power. |
+| [x] | [#7 Bottom Screen Battle Functionality](https://github.com/jaydenfont/ThorShowdown/issues/7) | #6 | Moves (with type and power), Tera, party (with display names), switching, undo, forfeit, timer, battle log. Design: [battle_menu.md](../design/battle_menu.md). **Split out:** [#22 DS styling](https://github.com/jaydenfont/ThorShowdown/issues/22), [#23 Opponent's team](https://github.com/jaydenfont/ThorShowdown/issues/23) (needs the battle-line parsing from #7). |
 | [x] | [#4 WebView viewer for top screen](https://github.com/jaydenfont/ThorShowdown/issues/4) (**full**) | #5, #6, spike | Follows the current room; sid cookie via WebSession; document-start CSS/JS. Design: [webview.md](../design/webview.md). |
 
 ## Phase 3: App shell and resilience
@@ -44,6 +44,13 @@ a WebView, and survive a dropped connection.
 | Status | Issue | Depends on | Notes |
 |---|---|---|---|
 | [ ] | [#16 Emulator workflow tests and QA reports](https://github.com/jaydenfont/ThorShowdown/issues/16) | #7 (first pass) | Hermetic scenarios on the emulator against a fake server, `:tools:qaRun` captures both screens, video and logs into an HTML report, and the `qa` skill reviews and publishes it. Design: [workflow_tests.md](../design/workflow_tests.md). **Done:** framework and four scenarios (Login, SearchAndCancel, BattleTurn, ForfeitAndLeave). **Found and fixed in #7:** party panel stayed open after a switch; bottom-screen dialogs opened on the top screen (now `InlineDialog`). **Later:** timer, long-press description and network-loss scenarios; live smoke tests with a guest bot. |
+
+## Later bottom-screen work
+
+| Status | Issue | Depends on | Notes |
+|---|---|---|---|
+| [ ] | [#22 Bottom screen DS styling](https://github.com/jaydenfont/ThorShowdown/issues/22) | #7 | Visuals still to be decided. No Nintendo or Game Freak art, fonts or sprites. |
+| [ ] | [#23 Opponent's team](https://github.com/jaydenfont/ThorShowdown/issues/23) | #7 | Built from revealed battle lines. |
 
 ## Phase 4: Release
 

@@ -1,0 +1,163 @@
+package com.example.thorshowdown.showdown
+
+import java.util.logging.Logger
+
+/** Parses the battle lines the battle log needs (`|move|`, `|switch|`, `|-damage|`, ...) into typed events. */
+internal object BattleLineParser {
+    private val logger = Logger.getLogger(BattleLineParser::class.java.name)
+    private val TAG = Regex("""^\[([a-z-]+)]\s?(.*)$""")
+    private const val FROM_TAG = "from"
+
+    /** Whether [type] is a battle line this parser turns into an event. */
+    fun handles(type: String): Boolean = type in PARSERS
+
+    /** Null when [type] isn't handled or its fields are malformed (the caller then keeps the line as `Unparsed`). */
+    fun parse(
+        roomId: String,
+        type: String,
+        fields: List<String>,
+    ): ShowdownEvent? = PARSERS[type]?.invoke(roomId, type, fields)
+
+    private val PARSERS: Map<String, (String, String, List<String>) -> ShowdownEvent?> =
+        mapOf(
+            Protocol.MessageType.SWITCH to { room, type, fields -> switched(room, fields, dragged = false) },
+            Protocol.MessageType.DRAG to { room, type, fields -> switched(room, fields, dragged = true) },
+            Protocol.MessageType.MOVE to { room, type, fields -> moveUsed(room, fields) },
+            Protocol.MessageType.DAMAGE to
+                { room, type, fields -> hpChange(room, fields) { r, p, c, s -> ShowdownEvent.Damaged(r, p, c, s) } },
+            Protocol.MessageType.HEAL to {
+                room,
+                type,
+                fields,
+                ->
+                hpChange(room, fields) { r, p, c, s -> ShowdownEvent.Healed(r, p, c, s) }
+            },
+            Protocol.MessageType.STATUS to { room, type, fields -> statusInflicted(room, fields) },
+            Protocol.MessageType.CURE_STATUS to { room, type, fields -> statusCured(room, fields) },
+            Protocol.MessageType.BOOST to { room, type, fields -> statChanged(room, fields, sign = 1) },
+            Protocol.MessageType.UNBOOST to { room, type, fields -> statChanged(room, fields, sign = -1) },
+            Protocol.MessageType.WEATHER to { room, type, fields -> weatherChanged(room, fields) },
+            Protocol.MessageType.CANT to { room, type, fields -> couldntMove(room, fields) },
+            Protocol.MessageType.TERASTALLIZE to { room, type, fields -> terastallized(room, fields) },
+            Protocol.MessageType.FAINT to
+                { room, type, fields -> fields.firstOrNull()?.let { ShowdownEvent.Fainted(room, PokemonRef.parse(it)) } },
+        )
+
+    private fun switched(
+        roomId: String,
+        fields: List<String>,
+        dragged: Boolean,
+    ): ShowdownEvent.Switched? {
+        if (fields.size < SWITCH_FIELDS) return null
+        return ShowdownEvent.Switched(
+            roomId,
+            PokemonRef.parse(fields[0]),
+            PokemonDetails.parse(fields[1]),
+            PokemonCondition.parse(fields[2]),
+            dragged,
+        )
+    }
+
+    private fun moveUsed(
+        roomId: String,
+        fields: List<String>,
+    ): ShowdownEvent.MoveUsed? {
+        if (fields.size < MOVE_FIELDS) return null
+        return ShowdownEvent.MoveUsed(
+            roomId,
+            PokemonRef.parse(fields[0]),
+            fields[1],
+            fields.getOrNull(2)?.takeIf(::isTarget)?.let(PokemonRef::parse),
+        )
+    }
+
+    private fun hpChange(
+        roomId: String,
+        fields: List<String>,
+        build: (String, PokemonRef, PokemonCondition, String?) -> ShowdownEvent,
+    ): ShowdownEvent? {
+        if (fields.size < HP_CHANGE_FIELDS) return null
+        return build(roomId, PokemonRef.parse(fields[0]), PokemonCondition.parse(fields[1]), tag(fields, FROM_TAG))
+    }
+
+    private fun statusInflicted(
+        roomId: String,
+        fields: List<String>,
+    ): ShowdownEvent.StatusInflicted? {
+        if (fields.size < STATUS_FIELDS) return null
+        val status = statusOf(fields[1]) ?: return null
+        return ShowdownEvent.StatusInflicted(roomId, PokemonRef.parse(fields[0]), status)
+    }
+
+    private fun statusCured(
+        roomId: String,
+        fields: List<String>,
+    ): ShowdownEvent.StatusCured? {
+        if (fields.size < STATUS_FIELDS) return null
+        return ShowdownEvent.StatusCured(roomId, PokemonRef.parse(fields[0]), statusOf(fields[1]))
+    }
+
+    private fun statChanged(
+        roomId: String,
+        fields: List<String>,
+        sign: Int,
+    ): ShowdownEvent.StatChanged? {
+        if (fields.size < STAT_FIELDS) return null
+        val stages = fields[2].toIntOrNull() ?: return null
+        return ShowdownEvent.StatChanged(roomId, PokemonRef.parse(fields[0]), fields[1], sign * stages)
+    }
+
+    private fun weatherChanged(
+        roomId: String,
+        fields: List<String>,
+    ): ShowdownEvent.WeatherChanged? {
+        val weather = fields.firstOrNull() ?: return null
+        return ShowdownEvent.WeatherChanged(
+            roomId,
+            weather.takeIf { it != NO_WEATHER },
+            upkeep = fields.drop(1).any { TAG.matchEntire(it)?.groupValues?.get(1) == UPKEEP_TAG },
+        )
+    }
+
+    private fun couldntMove(
+        roomId: String,
+        fields: List<String>,
+    ): ShowdownEvent.CouldntMove? {
+        if (fields.size < CANT_FIELDS) return null
+        return ShowdownEvent.CouldntMove(roomId, PokemonRef.parse(fields[0]), fields[1], fields.getOrNull(2)?.takeIf(::isTarget))
+    }
+
+    private fun terastallized(
+        roomId: String,
+        fields: List<String>,
+    ): ShowdownEvent.Terastallized? {
+        if (fields.size < TERA_FIELDS) return null
+        return ShowdownEvent.Terastallized(roomId, PokemonRef.parse(fields[0]), fields[1])
+    }
+
+    private fun statusOf(code: String): Status? = Status.entries.firstOrNull { it.code == code }
+
+    private fun isTarget(field: String): Boolean = field.isNotEmpty() && !TAG.matches(field)
+
+    private fun tag(
+        fields: List<String>,
+        name: String,
+    ): String? =
+        fields.firstNotNullOfOrNull { field ->
+            TAG
+                .matchEntire(field)
+                ?.takeIf { it.groupValues[1] == name }
+                ?.groupValues
+                ?.get(2)
+        }
+
+    private const val NO_WEATHER = "none"
+    private const val UPKEEP_TAG = "upkeep"
+    private const val STATUS_FIELDS = 2
+    private const val STAT_FIELDS = 3
+    private const val CANT_FIELDS = 2
+    private const val TERA_FIELDS = 2
+    private const val SWITCH_FIELDS = 3
+    private const val MOVE_FIELDS = 2
+    private const val HP_CHANGE_FIELDS = 2
+}

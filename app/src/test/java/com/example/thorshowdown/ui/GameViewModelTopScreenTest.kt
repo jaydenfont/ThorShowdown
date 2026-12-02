@@ -2,7 +2,9 @@ package com.example.thorshowdown.ui
 
 import com.example.thorshowdown.data.ShowdownRepository
 import com.example.thorshowdown.data.local.LocalDataSource
+import com.example.thorshowdown.fakes.FakeAbilityDex
 import com.example.thorshowdown.fakes.FakeCredentialStore
+import com.example.thorshowdown.fakes.FakeItemDex
 import com.example.thorshowdown.fakes.FakeMoveDex
 import com.example.thorshowdown.fakes.FakeShowdownClient
 import com.example.thorshowdown.fakes.FakeWebSession
@@ -76,7 +78,7 @@ class GameViewModelTopScreenTest {
     @Test
     fun GameViewModel_BattleRoomWhileLoggedOut_TopScreenShowsNothing() =
         runTest {
-            val viewModel = GameViewModel(repository, FakeMoveDex())
+            val viewModel = GameViewModel(repository, FakeMoveDex(), FakeItemDex(), FakeAbilityDex())
 
             client.emit(ShowdownEvent.RoomInit(BATTLE_1, RoomType.BATTLE))
 
@@ -86,7 +88,9 @@ class GameViewModelTopScreenTest {
     private val repository = ShowdownRepository(client, LocalDataSource(FakeCredentialStore()), FakeWebSession(), eventScope)
 
     private fun loggedInViewModel(): GameViewModel =
-        GameViewModel(repository, FakeMoveDex()).also { it.onAction(UserAction.LogIn(FakeShowdownClient.USERNAME, PASSWORD)) }
+        GameViewModel(repository, FakeMoveDex(), FakeItemDex(), FakeAbilityDex()).also {
+            it.onAction(UserAction.LogIn(FakeShowdownClient.USERNAME, PASSWORD))
+        }
 
     private companion object {
         const val BATTLE_1 = "battle-gen9randombattle-1"

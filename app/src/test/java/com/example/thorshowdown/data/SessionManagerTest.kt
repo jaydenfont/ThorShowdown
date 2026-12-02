@@ -1,10 +1,13 @@
 package com.example.thorshowdown.data
 
+import com.example.thorshowdown.data.log.BattleLog
+import com.example.thorshowdown.data.log.BattleLogEntry
 import com.example.thorshowdown.fakes.FakeShowdownClient
 import com.example.thorshowdown.fakes.FakeShowdownClient.RoomCommand
 import com.example.thorshowdown.showdown.BattleRequest
 import com.example.thorshowdown.showdown.Choice
 import com.example.thorshowdown.showdown.NotConnectedException
+import com.example.thorshowdown.showdown.PokemonRef
 import com.example.thorshowdown.showdown.RoomType
 import com.example.thorshowdown.showdown.ShowdownEvent
 import com.example.thorshowdown.showdown.Side
@@ -51,6 +54,45 @@ class SessionManagerTest {
                 .toList(),
         )
         assertEquals(BATTLE_2, sessions.state.value.currentRoomId)
+    }
+
+    @Test
+    fun SessionManager_BattleLine_IsAddedToThatSessionsLog() {
+        sessions.handle(ShowdownEvent.RoomInit(BATTLE_1, RoomType.BATTLE))
+        sessions.handle(ShowdownEvent.RoomInit(BATTLE_2, RoomType.BATTLE))
+
+        sessions.handle(ShowdownEvent.Fainted(BATTLE_1, PokemonRef("p2", "a", "Garchomp")))
+
+        val sessionsByRoom = sessions.state.value.sessions
+        assertEquals(
+            listOf(BattleLogEntry.Fainted(PokemonRef("p2", "a", "Garchomp"))),
+            sessionsByRoom
+                .getValue(BATTLE_1)
+                .log.turns
+                .single()
+                .entries,
+        )
+        assertEquals(BattleLog(), sessionsByRoom.getValue(BATTLE_2).log)
+    }
+
+    @Test
+    fun SessionManager_TurnEvent_StartsANewLogSectionAndStillSetsTheTurn() {
+        sessions.handle(ShowdownEvent.RoomInit(BATTLE_1, RoomType.BATTLE))
+
+        sessions.handle(ShowdownEvent.Turn(BATTLE_1, 3))
+
+        val session =
+            sessions.state.value.sessions
+                .getValue(BATTLE_1)
+        assertEquals(3, session.turn)
+        assertEquals(listOf(0, 3), session.log.turns.map { it.number })
+    }
+
+    @Test
+    fun SessionManager_BattleLineForUnknownRoom_IsIgnored() {
+        sessions.handle(ShowdownEvent.Fainted(BATTLE_1, PokemonRef("p2", "a", "Garchomp")))
+
+        assertEquals(SessionsState(), sessions.state.value)
     }
 
     @Test

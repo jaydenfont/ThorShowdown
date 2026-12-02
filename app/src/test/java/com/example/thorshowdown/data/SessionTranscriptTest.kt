@@ -1,6 +1,8 @@
 package com.example.thorshowdown.data
 
+import com.example.thorshowdown.data.log.BattleLogEntry
 import com.example.thorshowdown.fakes.FakeShowdownClient
+import com.example.thorshowdown.showdown.PokemonRef
 import com.example.thorshowdown.showdown.ProtocolParser
 import com.example.thorshowdown.showdown.RoomType
 import com.example.thorshowdown.showdown.ShowdownEvent
@@ -42,6 +44,29 @@ class SessionTranscriptTest {
                 .getValue(BATTLE_ROOM)
         assertEquals(1, session.turn)
         assertTrue(session.awaitingChoice)
+    }
+
+    @Test
+    fun SessionManager_ReplayGen9SinglesWin_LogHasEverySectionAndTheKeyMoments() {
+        sessions.handle(ShowdownEvent.RoomInit(BATTLE_ROOM, RoomType.BATTLE))
+
+        ProtocolParser.parse(transcript()).forEach(sessions::handle)
+
+        val log =
+            sessions.state.value.sessions
+                .getValue(BATTLE_ROOM)
+                .log
+        val entries = log.turns.flatMap { it.entries }
+        assertEquals((0..FINAL_TURN).toList(), log.turns.map { it.number })
+        assertEquals(
+            listOf(PokemonRef("p1", "a", "Gengar"), PokemonRef("p2", "a", "Dragapult")),
+            log.turns.first().entries.map {
+                (it as BattleLogEntry.SwitchedIn).pokemon
+            },
+        )
+        assertTrue(BattleLogEntry.Terastallized(PokemonRef("p1", "a", "Landorus-Therian"), "Ground") in entries)
+        assertTrue(BattleLogEntry.WeatherChanged("Sandstorm") in entries)
+        assertEquals(3, entries.count { it is BattleLogEntry.Fainted })
     }
 
     private fun transcript(): String = checkNotNull(javaClass.getResource(TRANSCRIPT_PATH)) { "Missing $TRANSCRIPT_PATH" }.readText()

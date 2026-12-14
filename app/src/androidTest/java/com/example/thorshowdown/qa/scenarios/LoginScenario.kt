@@ -20,9 +20,9 @@ class LoginScenario {
         qa.login.logIn(Canaries.USERNAME, Canaries.PASSWORD)
 
         qa.menu.assertShownFor(Canaries.USERNAME)
-        qa.checkpoint(LoginCheckpoint.LobbyShown)
+        qa.checkpoint(LoginCheckpoint.MenuShown)
     }
 }
 
 /** Screenshot points; each has a heading in qa/scenarios/Login.md. */
-enum class LoginCheckpoint { FormShown, LobbyShown }
+enum class LoginCheckpoint { FormShown, MenuShown }

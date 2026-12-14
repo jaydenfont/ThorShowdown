@@ -34,7 +34,7 @@ class ForfeitAndLeaveScenario {
             qa.server.awaitSent(LEAVE)
             Fixture.Deinit.pushTo(qa.server)
             qa.menu.assertShownFor(Canaries.USERNAME)
-            qa.checkpoint(ForfeitAndLeaveCheckpoint.BackInLobby)
+            qa.checkpoint(ForfeitAndLeaveCheckpoint.BackInMenu)
         }
 
     private companion object {
@@ -45,4 +45,4 @@ class ForfeitAndLeaveScenario {
 }
 
 /** Screenshot points; each has a heading in qa/scenarios/ForfeitAndLeave.md. */
-enum class ForfeitAndLeaveCheckpoint { ConfirmForfeit, Lost, BackInLobby }
+enum class ForfeitAndLeaveCheckpoint { ConfirmForfeit, Lost, BackInMenu }

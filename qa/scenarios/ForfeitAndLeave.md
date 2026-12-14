@@ -11,6 +11,6 @@ Test: `app/src/androidTest/.../qa/scenarios/ForfeitAndLeaveScenario.kt`.
 - Bottom: "You lost." and a "Leave battle" button. No move tiles, no Timer button.
 - Top: as in ConfirmForfeit.
 
-## BackInLobby
+## BackInMenu
 - Bottom: the main menu again: "Logged in as qa-player" and "Start battle (Random Battle)".
 - Top: the idle status line (no battle).

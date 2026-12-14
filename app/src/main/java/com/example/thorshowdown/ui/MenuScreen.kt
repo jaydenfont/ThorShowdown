@@ -1,0 +1,136 @@
+package com.example.thorshowdown.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.example.thorshowdown.R
+import com.example.thorshowdown.data.BattleFormat
+import com.example.thorshowdown.data.SearchError
+import com.example.thorshowdown.data.SearchState
+
+private val SCREEN_PADDING = 24.dp
+private val ITEM_SPACING = 12.dp
+
+/** The main menu (#8): start a battle, see active rooms, log out; the rest is not built yet. */
+@Composable
+fun MenuScreen(
+    username: String,
+    state: MenuUiState,
+    onAction: (UserAction) -> Unit,
+) {
+    var confirmingLogout by rememberSaveable { mutableStateOf(false) }
+    DialogHost {
+        Column(
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(SCREEN_PADDING),
+            verticalArrangement = Arrangement.spacedBy(ITEM_SPACING, Alignment.CenterVertically),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                stringResource(R.string.login_logged_in_as, username),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.testTag(TestTags.MENU_USERNAME),
+            )
+            SearchControl(state.search, onAction)
+            OutlinedButton(
+                onClick = { onAction(UserAction.OpenActiveRooms) },
+                modifier = Modifier.fillMaxWidth().testTag(TestTags.MENU_ACTIVE_ROOMS),
+            ) {
+                Text(stringResource(R.string.menu_active_rooms))
+            }
+            ComingSoon(R.string.menu_ladder)
+            ComingSoon(R.string.menu_teambuilder)
+            ComingSoon(R.string.menu_settings)
+            TextButton(
+                onClick = { if (state.hasUnfinishedBattle) confirmingLogout = true else onAction(UserAction.LogOut) },
+                modifier = Modifier.testTag(TestTags.MENU_LOGOUT),
+            ) {
+                Text(stringResource(R.string.menu_logout))
+            }
+        }
+        if (confirmingLogout) {
+            InlineDialog(
+                onDismissRequest = { confirmingLogout = false },
+                title = { Text(stringResource(R.string.menu_logout_title)) },
+                text = { Text(stringResource(R.string.menu_logout_text)) },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            confirmingLogout = false
+                            onAction(UserAction.LogOut)
+                        },
+                        modifier = Modifier.testTag(TestTags.MENU_LOGOUT_CONFIRM),
+                    ) {
+                        Text(stringResource(R.string.menu_logout_confirm))
+                    }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = { confirmingLogout = false },
+                    ) { Text(stringResource(R.string.menu_logout_dismiss)) }
+                },
+            )
+        }
+    }
+}
+
+/** An entry for something that isn't built yet: visible, disabled, labelled. */
+@Composable
+private fun ComingSoon(label: Int) {
+    OutlinedButton(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.menu_coming_soon, stringResource(label)))
+    }
+}
+
+@Composable
+private fun SearchControl(
+    search: SearchState,
+    onAction: (UserAction) -> Unit,
+) {
+    when (search) {
+        is SearchState.Idle -> {
+            search.error?.let { Text(searchErrorText(it), color = MaterialTheme.colorScheme.error) }
+            Button(
+                onClick = { onAction(UserAction.FindBattle(BattleFormat.Gen9RandomBattle)) },
+                modifier = Modifier.fillMaxWidth().testTag(TestTags.MENU_FIND_BATTLE),
+            ) {
+                Text(stringResource(R.string.menu_start_battle))
+            }
+        }
+        is SearchState.Requested, is SearchState.Searching -> {
+            CircularProgressIndicator()
+            Text(stringResource(R.string.menu_searching), modifier = Modifier.testTag(TestTags.MENU_SEARCHING))
+            TextButton(onClick = { onAction(UserAction.CancelSearch) }, modifier = Modifier.testTag(TestTags.MENU_CANCEL_SEARCH)) {
+                Text(stringResource(R.string.menu_cancel_search))
+            }
+        }
+    }
+}
+
+@Composable
+private fun searchErrorText(error: SearchError): String =
+    when (error) {
+        is SearchError.Refused -> stringResource(R.string.lobby_error_refused, error.message)
+        is SearchError.Interrupted -> stringResource(R.string.lobby_error_interrupted, error.message)
+        SearchError.NoResponse -> stringResource(R.string.lobby_error_no_response)
+        SearchError.SendFailed -> stringResource(R.string.lobby_error_send_failed)
+    }

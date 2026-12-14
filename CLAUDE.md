@@ -48,7 +48,7 @@ Kotlin + Jetpack Compose. Modules:
   `.\gradlew.bat :app:connectedDebugAndroidTest`
 - Regenerate bundled move data (manual, needs network): `.\gradlew.bat :tools:generateMoveData`
 - Workflow tests (manual, emulator only, never in CI): `.\gradlew.bat :tools:qaRun`
-  (one scenario: `-Pscenarios=Login`). Runs `qa/scenarios/*` against a fake server, captures
+  (one scenario: `-Pscenarios=Login`; the Thor itself: `-Pserial=<serial> -PallowDevice=true`, screens awake and no PIN). Runs `qa/scenarios/*` against a fake server, captures
   both screens, video and logcat, and writes `qa-runs/<timestamp>/report.html`. Re-render after a
   review: `.\gradlew.bat :tools:qaReport -PrunDir=qa-runs/<timestamp>`.
   The `qa` skill (`.claude/skills/qa`) runs, reviews and publishes a run. Design: `context/design/workflow_tests.md`.

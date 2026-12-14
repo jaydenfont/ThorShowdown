@@ -62,9 +62,17 @@ class QaRun(
         private const val REPORT_HTML = "report.html"
         private const val REPORT_PAGE_HTML = "report.page.html"
 
-        /** Workflow tests only ever run on the emulator, never on a plugged-in Thor. */
+        /** Workflow tests run on the emulator unless the caller opts in to a real device (see [requireAllowed]). */
         fun requireEmulator(serial: String) {
             require(serial.startsWith(EMULATOR_PREFIX)) { "QA runs only target the emulator, not $serial" }
+        }
+
+        /** The emulator is always allowed; a real device only when the caller opted in with [allowDevice]. */
+        fun requireAllowed(
+            serial: String,
+            allowDevice: Boolean,
+        ) {
+            if (!allowDevice) requireEmulator(serial)
         }
 
         /** Renders `report.html` and `report.page.html` from the run's JSON, merging `review.json` if present. */

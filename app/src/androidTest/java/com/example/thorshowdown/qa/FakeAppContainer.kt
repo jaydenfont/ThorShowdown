@@ -44,4 +44,11 @@ class RecordingWebSession : WebSession {
     override suspend fun signIn(sid: String) {
         signInCount++
     }
+
+    @Volatile var signOutCount = 0
+        private set
+
+    override suspend fun signOut() {
+        signOutCount++
+    }
 }

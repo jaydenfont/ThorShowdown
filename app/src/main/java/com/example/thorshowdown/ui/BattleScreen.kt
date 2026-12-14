@@ -71,7 +71,12 @@ fun BattleScreen(
             modifier = Modifier.fillMaxSize().padding(SCREEN_PADDING),
             verticalArrangement = Arrangement.spacedBy(ITEM_SPACING),
         ) {
-            Header(state, onStartTimer = { onAction(UserAction.StartTimer) }, onShowLog = { showingLog = true })
+            Header(
+                state,
+                onStartTimer = { onAction(UserAction.StartTimer) },
+                onShowLog = { showingLog = true },
+                onShowMenu = { onAction(UserAction.OpenMenu) },
+            )
             state.timer?.let { TimerCountdown(it, turn = state.turn) }
             state.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             when {
@@ -117,6 +122,7 @@ private fun Header(
     state: BattleUiState,
     onStartTimer: () -> Unit,
     onShowLog: () -> Unit,
+    onShowMenu: () -> Unit,
 ) {
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(
@@ -126,6 +132,7 @@ private fun Header(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+        TextButton(onClick = onShowMenu, modifier = Modifier.testTag(TestTags.BATTLE_MENU)) { Text(stringResource(R.string.battle_menu)) }
         TextButton(onClick = onShowLog, modifier = Modifier.testTag(TestTags.BATTLE_LOG)) { Text(stringResource(R.string.battle_log)) }
         if (state.canStartTimer) {
             TextButton(onClick = onStartTimer) { Text(stringResource(R.string.battle_start_timer)) }
@@ -401,7 +408,7 @@ private fun hpText(member: PartyMember): String =
         ?: stringResource(R.string.party_hp_unknown_max, member.hp)
 
 @Composable
-private fun resultText(result: BattleResult): String =
+internal fun resultText(result: BattleResult): String =
     when (result) {
         BattleResult.Won -> stringResource(R.string.battle_result_won)
         BattleResult.Lost -> stringResource(R.string.battle_result_lost)

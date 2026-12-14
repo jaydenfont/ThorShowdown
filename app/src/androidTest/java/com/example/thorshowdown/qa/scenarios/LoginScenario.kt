@@ -7,7 +7,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** A first-time login with the form, landing in the lobby. Spec: qa/scenarios/Login.md. */
+/** A first-time login with the form, landing in the menu. Spec: qa/scenarios/Login.md. */
 @RunWith(AndroidJUnit4::class)
 class LoginScenario {
     @get:Rule val qa = QaRule()
@@ -19,7 +19,7 @@ class LoginScenario {
 
         qa.login.logIn(Canaries.USERNAME, Canaries.PASSWORD)
 
-        qa.lobby.assertShownFor(Canaries.USERNAME)
+        qa.menu.assertShownFor(Canaries.USERNAME)
         qa.checkpoint(LoginCheckpoint.LobbyShown)
     }
 }

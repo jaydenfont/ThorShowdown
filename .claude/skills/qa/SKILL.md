@@ -5,11 +5,12 @@ description: Run ThorShowdown's emulator workflow tests, review the screenshots 
 
 # QA: emulator workflow tests
 
-Runs the scenarios in `qa/scenarios/` on the emulator, judges what code can't (layout, rendering,
+Runs the scenarios in `qa/scenarios/` on the emulator (or the Thor when asked), judges what code can't (layout, rendering,
 log health), and publishes the report. Design: `context/design/workflow_tests.md`.
 
 ## Rules
-- **Emulator only** (`emulator-5554`). Never target the Thor; the runner refuses non-emulator serials.
+- **Emulator by default** (`emulator-5554`). Target the Thor only when the user asks for it, with
+  `-Pserial=<serial> -PallowDevice=true` (screens awake, no PIN); otherwise the runner refuses non-emulator serials.
 - **Never edit a test, spec, fixture or robot to make something pass.** Report the mismatch and say
   whether you think the app, the test or the spec is wrong, and why. The user decides.
 - Code assertions and the runner's log checks are final. You add judgement; you don't overrule them.
@@ -17,7 +18,7 @@ log health), and publishes the report. Design: `context/design/workflow_tests.md
 
 ## Steps
 
-1. **Check the emulator** is running with its secondary display:
+1. **Check the target** (the emulator, or the Thor when asked) is running with its secondary display:
    `adb -s emulator-5554 shell cmd display get-displays` lists two displays (the runner adds the second if missing).
 2. **Run** (all scenarios, or the ones asked for):
    `.\gradlew.bat :tools:qaRun` or `.\gradlew.bat :tools:qaRun -Pscenarios=Login,BattleTurn`.

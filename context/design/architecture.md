@@ -8,6 +8,7 @@ Status: high-level design plus stub scaffolding in `app/`. Component designs:
 - [battle_start.md](battle_start.md): ladder search and the start of a battle (#10).
 - [webview.md](webview.md): the top-screen WebView (#4).
 - [battle_menu.md](battle_menu.md): the bottom-screen battle menu (#7).
+- [main_menu.md](main_menu.md): the bottom-screen main menu, active rooms and logout (#8).
 - [workflow_tests.md](workflow_tests.md): emulator workflow tests, the QA runner and reports (#16).
 - [format_picker.md](format_picker.md): the server's format catalogue and the ladder format picker (#30).
 
@@ -180,10 +181,9 @@ sequenceDiagram
 - Stateless composable: move buttons (name, type, power, PP), switch menu, forfeit, timer, and a Log panel (opened from the header).
 - Built entirely from `|request|` data held in the SessionManager.
 - Reports user actions via `onAction(UserAction)`. Never talks to the WebView.
-- **Until a main menu exists (#10, #30):** after login it shows a temporary lobby: "Format: <name>"
-  (opens the format picker), "Find a battle" / "Searching…" + Cancel, and a card for the current
-  battle with "Leave battle" (an unfinished battle asks "Forfeit and leave?" first).
-  See [battle_start.md](battle_start.md) and [format_picker.md](format_picker.md).
+- **Main menu (#8):** once logged in and not in a battle it shows the main menu: "Format: <name>" (opens the
+  format picker, #30), Start battle, Active rooms, Log out. A Menu button in the battle header gets back to it
+  without leaving the battle. See [main_menu.md](main_menu.md) and [format_picker.md](format_picker.md).
 
 ### GameViewModel (one, shared)
 - Single source of UI truth for both displays, so they can't drift apart.
@@ -209,7 +209,7 @@ sequenceDiagram
 - Coordinates login between `ShowdownClient` and `LocalDataSource` and exposes
   `loginState`. Connects (idempotently) at the start of each login. See [login.md](login.md).
 - Exposes `StateFlow`s (`loginState`, `formats`, `searchState`, `sessions`); offers suspend functions
-  for commands (`selectFormat`, `startSearch`, `cancelSearch`, `chooseMove`, `switchTo`, `forfeit`, `leave`).
+  for commands (`selectFormat`, `startSearch`, `cancelSearch`, `chooseMove`, `switchTo`, `forfeit`, `leave`, `logout`).
 - Sends login to the ShowdownClient itself; search commands (`useTeam`, `search`,
   `cancelSearch`) go through the Matchmaker (#10), room commands (`choose`, `forfeit`,
   `leave`) through the SessionManager (#6). `startSearch` is ignored unless logged in.
@@ -221,7 +221,7 @@ sequenceDiagram
 ### WebSession (data-layer port)
 - `signIn(sid)` hands the native login's `sid` cookie to the WebView. `CookieManagerWebSession`
   sets it on `.pokemonshowdown.com` (Secure) and flushes; `CookieManager` persists it.
-- The `sid` never enters UI state. Clearing it on sign-out comes with logout (#8).
+- The `sid` never enters UI state. `signOut()` expires the cookie on logout (#8).
 
 ### FormatCatalog (owned by Repository, #30)
 - Keeps the server's `|formats|` catalogue (searchable formats only, server order) and the user's
@@ -299,6 +299,11 @@ sealed interface UserAction {
     data class ChooseMove(val slot: Int, val terastallize: Boolean = false) : UserAction
     data class SwitchTo(val slot: Int) : UserAction
     data object Forfeit : UserAction
+    data object OpenMenu : UserAction
+    data object OpenActiveRooms : UserAction
+    data class ShowRoom(val roomId: String) : UserAction
+    data object Back : UserAction
+    data object LogOut : UserAction
 }
 
 /** SessionManager → ViewModel: state of one battle room. */

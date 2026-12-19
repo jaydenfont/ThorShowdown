@@ -43,6 +43,12 @@ class BattleRobot(
         compose.awaitTag(TestTags.BATTLE_LOG_PANEL)
     }
 
+    /** Opens the main menu from the battle header and waits for it. */
+    fun openMenu() {
+        compose.onNodeWithTag(TestTags.BATTLE_MENU).performClick()
+        compose.awaitTag(TestTags.MENU_FIND_BATTLE)
+    }
+
     /** Closes the log or party panel and waits for the move tiles to return. */
     fun back() {
         compose.onNodeWithTag(TestTags.BATTLE_BACK).performClick()

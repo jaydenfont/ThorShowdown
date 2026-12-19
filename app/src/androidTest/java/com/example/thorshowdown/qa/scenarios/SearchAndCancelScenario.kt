@@ -15,32 +15,32 @@ class SearchAndCancelScenario {
     @Test
     fun SearchAndCancel_PickFormatFindThenCancel_SearchesPickedFormatAndRemembersIt() =
         runBlocking {
-            qa.logInToLobby()
-            qa.lobby.assertFormatPicked(RANDOM_BATTLE_NAME)
+            qa.logInToMenu()
+            qa.menu.assertFormatPicked(RANDOM_BATTLE_NAME)
 
-            qa.lobby.openFormatPicker()
+            qa.menu.openFormatPicker()
             qa.checkpoint(SearchAndCancelCheckpoint.Picker)
-            qa.lobby.assertFormatPlayable(RANDOM_BATTLE_ID)
-            qa.lobby.assertFormatDisabled(OU_ID)
-            qa.lobby.assertFormatDisabled(VGC_ID)
+            qa.menu.assertFormatPlayable(RANDOM_BATTLE_ID)
+            qa.menu.assertFormatDisabled(OU_ID)
+            qa.menu.assertFormatDisabled(VGC_ID)
 
-            qa.lobby.pickFormat(BLITZ_ID)
-            qa.lobby.assertFormatPicked(BLITZ_NAME)
-            qa.lobby.findBattle()
+            qa.menu.pickFormat(BLITZ_ID)
+            qa.menu.assertFormatPicked(BLITZ_NAME)
+            qa.menu.findBattle()
             qa.server.awaitSent(SEARCH_BLITZ)
             qa.server.push(SEARCHING_BLITZ)
-            qa.lobby.assertSearching()
+            qa.menu.assertSearching()
             qa.checkpoint(SearchAndCancelCheckpoint.Searching)
 
-            qa.lobby.cancelSearch()
+            qa.menu.cancelSearch()
             qa.server.awaitSent(CANCEL)
             qa.server.push(NOT_SEARCHING)
-            qa.lobby.assertIdle()
-            qa.lobby.assertFormatPicked(BLITZ_NAME)
+            qa.menu.assertIdle()
+            qa.menu.assertFormatPicked(BLITZ_NAME)
             qa.checkpoint(SearchAndCancelCheckpoint.Cancelled)
 
-            qa.lobby.openFormatPicker()
-            qa.lobby.assertRecent(BLITZ_ID)
+            qa.menu.openFormatPicker()
+            qa.menu.assertRecent(BLITZ_ID)
             qa.checkpoint(SearchAndCancelCheckpoint.RecentPick)
         }
 

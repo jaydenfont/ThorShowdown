@@ -23,9 +23,18 @@ class CookieManagerWebSession(
             cookies.flush()
         }
 
-    private suspend fun setSidCookie(sid: String): Boolean =
+    /** Expires the cookie: a cookie set with a past `Max-Age` is deleted by the browser. */
+    override suspend fun signOut() =
+        withContext(Dispatchers.Main) {
+            setCookie("$SID_NAME=; $DOMAIN_ATTRIBUTE; $PATH_ATTRIBUTE; $SECURE_ATTRIBUTE; $EXPIRED_ATTRIBUTE")
+            cookies.flush()
+        }
+
+    private suspend fun setSidCookie(sid: String): Boolean = setCookie(sidCookie(sid))
+
+    private suspend fun setCookie(cookie: String): Boolean =
         suspendCancellableCoroutine { done ->
-            cookies.setCookie(COOKIE_URL, sidCookie(sid)) { accepted -> done.resume(accepted) }
+            cookies.setCookie(COOKIE_URL, cookie) { accepted -> done.resume(accepted) }
         }
 
     private fun sidCookie(sid: String): String = "$SID_NAME=$sid; $DOMAIN_ATTRIBUTE; $PATH_ATTRIBUTE; $SECURE_ATTRIBUTE"
@@ -37,5 +46,6 @@ class CookieManagerWebSession(
         const val DOMAIN_ATTRIBUTE = "Domain=.pokemonshowdown.com"
         const val PATH_ATTRIBUTE = "Path=/"
         const val SECURE_ATTRIBUTE = "Secure"
+        const val EXPIRED_ATTRIBUTE = "Max-Age=0"
     }
 }

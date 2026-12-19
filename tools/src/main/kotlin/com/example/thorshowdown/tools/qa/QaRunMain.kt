@@ -11,6 +11,7 @@ private enum class RunArg(
 ) {
     Adb("adb"),
     Serial("serial"),
+    AllowDevice("allowDevice"),
     Specs("specs"),
     Runs("runs"),
     Canaries("canaries"),
@@ -25,15 +26,18 @@ private const val ARG_SEPARATOR = "="
 private const val LIST_SEPARATOR = ","
 private const val REPORT_HTML = "report.html"
 
-/** `:tools:qaRun`: runs the workflow scenarios on the emulator and writes the report. */
+/** `:tools:qaRun`: runs the workflow scenarios on the emulator (or an opted-in device) and writes the report. */
 fun main(args: Array<String>) {
     val parsed = args.associate { it.substringBefore(ARG_SEPARATOR) to it.substringAfter(ARG_SEPARATOR) }
 
     fun arg(name: RunArg): String = requireNotNull(parsed[name.key]) { "Missing ${name.key}=" }
     val serial = arg(RunArg.Serial)
+    val allowDevice = parsed[RunArg.AllowDevice.key].toBoolean()
+    QaRun.requireAllowed(serial, allowDevice)
+    val adb = AdbCommands(File(arg(RunArg.Adb)), serial)
     val run =
         QaRun(
-            device = AdbDevice(File(arg(RunArg.Adb)), serial, INSTRUMENTATION),
+            device = AdbDevice(adb, INSTRUMENTATION, if (allowDevice) HardwareScreens(adb) else EmulatorScreens(adb)),
             deviceName = serial,
             logChecks = LogChecks(APP_PACKAGE, CanarySource.parse(File(arg(RunArg.Canaries)).readText())),
             testPackage = TEST_PACKAGE,

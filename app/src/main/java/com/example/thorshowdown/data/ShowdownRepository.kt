@@ -125,6 +125,19 @@ class ShowdownRepository(
         _loginState.value = LoginState.LoggedIn(displayName)
     }
 
+    /**
+     * Forgets the saved login, signs the WebView out, closes the connection and drops every battle
+     * and search. Battles left unfinished are not forfeited; the server ends them on its own timeout.
+     */
+    suspend fun logout() {
+        matchmaker.reset()
+        sessionManager.clear()
+        client.disconnect()
+        local.forgetLogin()
+        webSession.signOut()
+        _loginState.value = LoginState.LoggedOut(null)
+    }
+
     /** Uses move [slot] (1-based) in battle [roomId] if a choice is awaited. */
     suspend fun chooseMove(
         roomId: String,

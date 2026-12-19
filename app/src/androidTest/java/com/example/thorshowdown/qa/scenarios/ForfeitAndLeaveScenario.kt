@@ -9,7 +9,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Forfeit a battle after confirming, see the loss, then leave back to the lobby. Spec: qa/scenarios/ForfeitAndLeave.md. */
+/** Forfeit a battle after confirming, see the loss, then leave back to the menu. Spec: qa/scenarios/ForfeitAndLeave.md. */
 @RunWith(AndroidJUnit4::class)
 class ForfeitAndLeaveScenario {
     @get:Rule val qa = QaRule()
@@ -17,7 +17,7 @@ class ForfeitAndLeaveScenario {
     @Test
     fun ForfeitAndLeave_ConfirmForfeitThenLeave_ReturnsToLobby() =
         runBlocking {
-            qa.logInToLobby()
+            qa.logInToMenu()
             Fixture.BattleStart.pushTo(qa.server)
             qa.battle.assertMovesShown(count = MOVE_COUNT)
 
@@ -33,8 +33,8 @@ class ForfeitAndLeaveScenario {
             qa.battle.leave()
             qa.server.awaitSent(LEAVE)
             Fixture.Deinit.pushTo(qa.server)
-            qa.lobby.assertShownFor(Canaries.USERNAME)
-            qa.checkpoint(ForfeitAndLeaveCheckpoint.BackInLobby)
+            qa.menu.assertShownFor(Canaries.USERNAME)
+            qa.checkpoint(ForfeitAndLeaveCheckpoint.BackInMenu)
         }
 
     private companion object {
@@ -45,4 +45,4 @@ class ForfeitAndLeaveScenario {
 }
 
 /** Screenshot points; each has a heading in qa/scenarios/ForfeitAndLeave.md. */
-enum class ForfeitAndLeaveCheckpoint { ConfirmForfeit, Lost, BackInLobby }
+enum class ForfeitAndLeaveCheckpoint { ConfirmForfeit, Lost, BackInMenu }

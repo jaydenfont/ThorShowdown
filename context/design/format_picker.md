@@ -25,15 +25,14 @@ without an app update. Formats the app can't play yet are listed but disabled, w
 | Loading | `formats`/`selected` are null until the catalogue arrives. The format row and Find are disabled meanwhile ("Loading formats…"). There's no built-in fallback list. |
 | Disconnect | The catalogue is kept; the server sends it again on the next connect. |
 | Search | `startSearch()` takes no argument and searches the pick. It's ignored before login and before the catalogue arrives. Every playable format has a preset team, so `\|/utm null` still comes first. |
-| UI | Lobby (bottom screen): "Format: <name>" (opens the picker), "Find a battle". The picker is an `InlineDialog`: a Recent section, then every section, with disabled formats saying why. While searching, the lobby shows the format being searched. |
-| Menu | #8 was closed without a menu. The picker lives in the temporary bottom-screen lobby until a menu is built. |
+| UI | Main menu (bottom screen, [main_menu.md](main_menu.md)): "Format: <name>" (opens the picker) above "Start battle". The picker is an `InlineDialog`: a Recent section, then every section, with disabled formats saying why. While searching, the menu shows the format being searched. The picker parts are `FormatRow` and `FormatPickerDialog` (`FormatPicker.kt`), with `FormatPickerUiState` in `MenuUiState.picker`. |
 
 ## Architecture
 
 ```mermaid
 flowchart TB
-    Bottom["BottomScreen<br/>LobbyScreen: format row, Find, FormatPickerDialog"]
-    VM["GameViewModel<br/>LobbyUiState.picker"]
+    Bottom["BottomScreen<br/>MenuScreen: FormatRow, Start battle, FormatPickerDialog"]
+    VM["GameViewModel<br/>MenuUiState.picker"]
 
     subgraph data ["Data (:app)"]
         Repo["ShowdownRepository<br/>formats, selectFormat, startSearch"]
@@ -119,7 +118,7 @@ class ShowdownRepository(/* ... */) {
 
 ```kotlin
 // :app UI
-data class LobbyUiState(val search: SearchState, val picker: FormatPickerUiState)
+data class MenuUiState(val search: SearchState, val picker: FormatPickerUiState, val hasUnfinishedBattle: Boolean)
 data class FormatPickerUiState(val selected: FormatOption?, val recent: List<FormatOption>, val sections: List<FormatSection>)
 data class FormatOption(val id: String, val name: String, val support: FormatSupport)
 
@@ -134,6 +133,6 @@ sealed interface UserAction {
 - `FormatSupportTest`: cases from the live catalogue (VGC under Featured Tiers, Random Doubles, Multi and Free-For-All, BSS).
 - `ShowdownRepositoryFormatsTest`: catalogue, default and saved picks, recent order and limit, ignored picks, disconnect, searching the pick.
 - `DataStoreFormatPreferencesTest`: a JVM test against a temporary DataStore file.
-- `GameViewModelLobbyTest`: picker state, select, find.
-- QA: the fake server sends `qa/formats.txt` (Featured Tiers, S/V Singles and S/V Doubles from the live list) on connect, so the lobby scenarios start with Random Battle picked. `SearchAndCancel` opens the picker (Random Battle playable, OU and VGC disabled), picks Random Battle (Blitz), checks `/search gen9randombattleblitz`, cancels, and reopens the picker to see it under Recent.
+- `GameViewModelMenuTest`: picker state, select, find.
+- QA: the fake server sends `qa/formats.txt` (Featured Tiers, S/V Singles and S/V Doubles from the live list) on connect, so the menu scenarios start with Random Battle picked. `SearchAndCancel` opens the picker (Random Battle playable, OU and VGC disabled), picks Random Battle (Blitz), checks `/search gen9randombattleblitz`, cancels, and reopens the picker to see it under Recent.
 - The picker is a lazy list inside `InlineDialog`, whose content area now shrinks to fit so the Close button stays on the bottom screen (found by QA).

@@ -52,6 +52,11 @@ class SessionManager(
         }
     }
 
+    /** Forgets every battle without leaving any room; for when the connection is being closed. */
+    fun clear() {
+        mutableState.value = SessionsState()
+    }
+
     /** Makes [roomId] current; it never leaves or forfeits anything. */
     fun selectRoom(roomId: String) {
         mutableState.update { state ->

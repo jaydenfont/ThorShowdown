@@ -27,7 +27,7 @@ import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 
-class GameViewModelLobbyTest {
+class GameViewModelMenuTest {
     @get:Rule
     val mainDispatcher = MainDispatcherRule()
 
@@ -42,17 +42,20 @@ class GameViewModelLobbyTest {
     }
 
     @Test
-    fun GameViewModel_LoggedOut_HasNoLobby() {
+    fun GameViewModel_LoggedOut_HasNoMenu() {
         val viewModel = newViewModel()
 
-        assertNull(viewModel.bottomState.value.lobby)
+        assertNull(viewModel.bottomState.value.menu)
     }
 
     @Test
-    fun GameViewModel_LoggedInBeforeCatalogue_ShowsIdleLobbyWithFormatsLoading() {
+    fun GameViewModel_LoggedInBeforeCatalogue_ShowsIdleMenuWithFormatsLoading() {
         val viewModel = loggedInViewModel()
 
-        assertEquals(LobbyUiState(search = SearchState.Idle(), picker = FormatPickerUiState()), viewModel.bottomState.value.lobby)
+        assertEquals(
+            MenuUiState(search = SearchState.Idle(), picker = FormatPickerUiState(), hasUnfinishedBattle = false),
+            viewModel.bottomState.value.menu,
+        )
     }
 
     @Test
@@ -74,7 +77,7 @@ class GameViewModelLobbyTest {
                 )
             assertEquals(
                 expected,
-                viewModel.bottomState.value.lobby
+                viewModel.bottomState.value.menu
                     ?.picker,
             )
         }
@@ -88,7 +91,7 @@ class GameViewModelLobbyTest {
             viewModel.onAction(UserAction.SelectFormat(BLITZ.id))
 
             val picker =
-                viewModel.bottomState.value.lobby
+                viewModel.bottomState.value.menu
                     ?.picker
             assertEquals(BLITZ_OPTION, picker?.selected)
             assertEquals(listOf(BLITZ_OPTION), picker?.recent)
@@ -106,7 +109,7 @@ class GameViewModelLobbyTest {
             assertEquals(SearchCommand.Search(BLITZ.id), client.searchCommands.last())
             assertEquals(
                 SearchState.Requested(BLITZ),
-                viewModel.bottomState.value.lobby
+                viewModel.bottomState.value.menu
                     ?.search,
             )
         }
@@ -122,7 +125,7 @@ class GameViewModelLobbyTest {
             assertEquals(SearchCommand.Search(FORMAT.id), client.searchCommands.last())
             assertEquals(
                 SearchState.Requested(FORMAT),
-                viewModel.bottomState.value.lobby
+                viewModel.bottomState.value.menu
                     ?.search,
             )
         }
@@ -139,7 +142,7 @@ class GameViewModelLobbyTest {
             assertEquals(SearchCommand.CancelSearch, client.searchCommands.last())
             assertEquals(
                 SearchState.Idle(),
-                viewModel.bottomState.value.lobby
+                viewModel.bottomState.value.menu
                     ?.search,
             )
         }

@@ -2,22 +2,8 @@ package com.example.thorshowdown.ui
 
 import com.example.thorshowdown.data.FormatSupport
 import com.example.thorshowdown.data.FormatsState
-import com.example.thorshowdown.data.SearchState
 import com.example.thorshowdown.data.support
 import com.example.thorshowdown.showdown.FormatInfo
-
-/** Bottom screen once logged in and not in a battle: the format picker and the search control. */
-data class LobbyUiState(
-    val search: SearchState,
-    val picker: FormatPickerUiState,
-) {
-    companion object {
-        fun from(
-            search: SearchState,
-            formats: FormatsState,
-        ) = LobbyUiState(search, FormatPickerUiState.from(formats))
-    }
-}
 
 /**
  * The ladder formats to pick from. [selected] is null until the server's catalogue arrives, and

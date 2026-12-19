@@ -24,7 +24,14 @@
     <string name="login_error_timeout">Showdown didn\'t respond in time. Try again.</string>
 
     <!-- Lobby (bottom screen, until the main menu in #8) -->
-    <string name="lobby_find_random_battle">Find a Random Battle</string>
+    <string name="lobby_find_battle">Find a battle</string>
+    <string name="lobby_format">Format: %1$s</string>
+    <string name="lobby_formats_loading">Loading formats…</string>
+    <string name="format_picker_title">Choose a format</string>
+    <string name="format_picker_recent">Recent</string>
+    <string name="format_picker_close">Close</string>
+    <string name="format_needs_team">Needs a team (coming soon)</string>
+    <string name="format_not_singles">Doubles and multi battles (coming soon)</string>
     <string name="lobby_searching">Searching for an opponent…</string>
     <string name="lobby_cancel_search">Cancel</string>
 

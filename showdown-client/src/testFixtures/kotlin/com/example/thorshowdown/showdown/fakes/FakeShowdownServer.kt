@@ -47,6 +47,9 @@ class FakeShowdownServer : Transport {
     /** Optional scripted reply: given a message from the client, returns a raw server message to push back. */
     @Volatile var replyTo: (String) -> String? = { null }
 
+    /** Raw `|formats|` message pushed on every open, as the real server does; null sends none. */
+    @Volatile var formatsMessage: String? = null
+
     /** When true, every send fails as if the socket had just died. */
     @Volatile var failSends = false
 
@@ -86,6 +89,7 @@ class FakeShowdownServer : Transport {
         openedUrl = url
         openCount++
         if (autoLoginName != null) push(CHALLSTR_MESSAGE)
+        formatsMessage?.let(::push)
     }
 
     override suspend fun send(text: String) {

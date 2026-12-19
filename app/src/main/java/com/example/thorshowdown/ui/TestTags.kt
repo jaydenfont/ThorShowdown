@@ -10,6 +10,12 @@ object TestTags {
     const val LOGIN_SUBMIT = "login.submit"
     const val LOBBY_USERNAME = "lobby.username"
     const val LOBBY_FIND_BATTLE = "lobby.findBattle"
+    const val LOBBY_FORMAT = "lobby.format"
+    const val FORMAT_PICKER = "formatPicker"
+
+    /** One format in the picker; append the format ID, plus [FORMAT_RECENT_SUFFIX] in the Recent list. */
+    const val FORMAT_OPTION_PREFIX = "formatPicker.option."
+    const val FORMAT_RECENT_SUFFIX = ".recent"
     const val LOBBY_SEARCHING = "lobby.searching"
     const val LOBBY_CANCEL_SEARCH = "lobby.cancelSearch"
     const val BATTLE_WAITING = "battle.waiting"

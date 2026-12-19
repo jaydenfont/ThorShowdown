@@ -12,5 +12,5 @@ Test: `app/src/androidTest/.../qa/scenarios/ForfeitAndLeaveScenario.kt`.
 - Top: as in ConfirmForfeit.
 
 ## BackInLobby
-- Bottom: the lobby again: "Logged in as qa-player" and "Find a Random Battle".
+- Bottom: the lobby again: "Logged in as qa-player", "Format: [Gen 9] Random Battle" and "Find a battle".
 - Top: the idle status line (no battle).

@@ -9,6 +9,7 @@ Status: high-level design plus stub scaffolding in `app/`. Component designs:
 - [webview.md](webview.md): the top-screen WebView (#4).
 - [battle_menu.md](battle_menu.md): the bottom-screen battle menu (#7).
 - [workflow_tests.md](workflow_tests.md): emulator workflow tests, the QA runner and reports (#16).
+- [format_picker.md](format_picker.md): the server's format catalogue and the ladder format picker (#30).
 
 ## Key decision: native client + view-only WebView (option A1)
 
@@ -39,6 +40,7 @@ flowchart TB
         Repo["Repository<br/>(app-scoped)"]
         SM["SessionManager<br/>(BattleSession per room ID)"]
         MM["Matchmaker<br/>(ladder search)"]
+        FC["FormatCatalog<br/>(formats + pick)"]
         Local["LocalDataSource<br/>(DataStore / Room)"]
         WS["WebSession<br/>(sid cookie for the WebView)"]
     end
@@ -53,6 +55,8 @@ flowchart TB
     VM -- "calls" --> Repo
     Repo -- owns --> SM
     Repo -- owns --> MM
+    Repo -- owns --> FC
+    FC -- "recent picks" --> Local
     Repo --> Local
     Repo -- "signIn(sid)" --> WS
     WS -. "CookieManager" .-> Top
@@ -94,10 +98,12 @@ sequenceDiagram
     C-->>R: LoginResult.Success(username, sid)
     R->>W: WebSession.signIn(sid) (cookie), then LoggedIn
 
-    B->>VM: onAction(FindBattle(format))
-    VM->>R: startSearch(format) (only when logged in)
-    R->>MM: start(format): Requested, 10 s timeout
-    MM->>C: useTeam(null), search(format)
+    S-->>C: |formats| (on connect)
+    C-->>R: Formats(list): FormatCatalog picks the saved format or Random Battle
+    B->>VM: onAction(FindBattle)
+    VM->>R: startSearch() (only when logged in)
+    R->>MM: start(selected format): Requested, 10 s timeout
+    MM->>C: useTeam(null), search(format.id)
     C->>S: |/utm null, |/search format
     S-->>C: |updatesearch| searching = [format]
     R->>MM: handle(UpdateSearch): Searching
@@ -174,9 +180,10 @@ sequenceDiagram
 - Stateless composable: move buttons (name, type, power, PP), switch menu, forfeit, timer, and a Log panel (opened from the header).
 - Built entirely from `|request|` data held in the SessionManager.
 - Reports user actions via `onAction(UserAction)`. Never talks to the WebView.
-- **Until #7/#8 (#10):** after login it shows a temporary lobby: "Find a Random Battle" /
-  "Searching…" + Cancel, and a card for the current battle with "Leave battle"
-  (an unfinished battle asks "Forfeit and leave?" first). See [battle_start.md](battle_start.md).
+- **Until a main menu exists (#10, #30):** after login it shows a temporary lobby: "Format: <name>"
+  (opens the format picker), "Find a battle" / "Searching…" + Cancel, and a card for the current
+  battle with "Leave battle" (an unfinished battle asks "Forfeit and leave?" first).
+  See [battle_start.md](battle_start.md) and [format_picker.md](format_picker.md).
 
 ### GameViewModel (one, shared)
 - Single source of UI truth for both displays, so they can't drift apart.
@@ -188,8 +195,8 @@ sequenceDiagram
 
 ### Composition root: ThorShowdownApp + AppContainer (#16)
 - `AppContainer` holds what the network and the device provide: `Transport`, `LoginApi`,
-  `CredentialStore`, `WebSession`. `DefaultAppContainer` is the real one (OkHttp, Keystore +
-  DataStore, CookieManager).
+  `CredentialStore`, `FormatPreferences`, `WebSession`. `DefaultAppContainer` is the real one (OkHttp,
+  Keystore + DataStore, DataStore, CookieManager).
 - `ThorShowdownApp` builds the client and Repository from the container chosen by `AppGraph`:
   the default, unless a workflow test called `installContainer(...)` before first use.
   Installing after the repository exists throws.
@@ -201,13 +208,13 @@ sequenceDiagram
 - Collects `ShowdownClient.events` and routes them to the SessionManager by room ID.
 - Coordinates login between `ShowdownClient` and `LocalDataSource` and exposes
   `loginState`. Connects (idempotently) at the start of each login. See [login.md](login.md).
-- Exposes `StateFlow`s (`loginState`, `searchState`, `sessions`); offers suspend functions
-  for commands (`startSearch`, `cancelSearch`, `chooseMove`, `switchTo`, `forfeit`, `leave`).
+- Exposes `StateFlow`s (`loginState`, `formats`, `searchState`, `sessions`); offers suspend functions
+  for commands (`selectFormat`, `startSearch`, `cancelSearch`, `chooseMove`, `switchTo`, `forfeit`, `leave`).
 - Sends login to the ShowdownClient itself; search commands (`useTeam`, `search`,
   `cancelSearch`) go through the Matchmaker (#10), room commands (`choose`, `forfeit`,
   `leave`) through the SessionManager (#6). `startSearch` is ignored unless logged in.
 - Collects `client.events` from `init`, subscribed before any `connect()`, and hands each
-  event to the Matchmaker and the SessionManager.
+  event to the FormatCatalog, the Matchmaker and the SessionManager.
 - After a successful login it calls `WebSession.signIn(sid)` **before** publishing `LoggedIn`,
   so the top screen is signed in by the time it appears (#4).
 
@@ -216,9 +223,19 @@ sequenceDiagram
   sets it on `.pokemonshowdown.com` (Secure) and flushes; `CookieManager` persists it.
 - The `sid` never enters UI state. Clearing it on sign-out comes with logout (#8).
 
+### FormatCatalog (owned by Repository, #30)
+- Keeps the server's `|formats|` catalogue (searchable formats only, server order) and the user's
+  pick: `StateFlow<FormatsState>` (`formats`, `selected`, `recent`). Null until the catalogue arrives;
+  kept across disconnects.
+- The pick is the most recent playable one still catalogued, else Random Battle. The last 3 picks
+  are saved through `LocalDataSource`.
+- `FormatInfo.support()` says whether the app can play a format: `Playable`, `NeedsTeam` (until #17)
+  or `NotSingles` (until #28, guessed from the name and section). Only playable formats can be picked.
+  Details: [format_picker.md](format_picker.md).
+
 ### Matchmaker (owned by Repository)
-- Runs ladder searches (`BattleFormat`, P0: `Gen9RandomBattle`): `|/utm null` then
-  `|/search`, and `|/cancelsearch`.
+- Runs ladder searches for the picked `FormatInfo` (a preset-team format): `|/utm null` then
+  `|/search`, and `|/cancelsearch`. Looks up formats named in `|updatesearch|` through the FormatCatalog.
 - Exposes `StateFlow<SearchState>`: `Idle(error)`, `Requested` (sent), `Searching`
   (confirmed). The server's `|updatesearch|` is the source of truth; `Disconnected` → `Idle`.
 - While `Requested`, a `|popup|` or PM from `~` is a refusal; no reply in 10 s is
@@ -260,6 +277,8 @@ sequenceDiagram
   AES-256-GCM key, in DataStore Preferences, behind a `CredentialStore` interface.
   Showdown needs a fresh password login (challstr → assertion) on every connect.
   The `sid` cookie is not stored yet. Details in [login.md](login.md).
+- **Recent formats (#30):** the last 3 picked format IDs in DataStore (`formats` file), behind a
+  `FormatPreferences` interface.
 - **Teams, settings, battle logs:** Room (typed SQLite) for structured data,
   DataStore for small key/value settings.
 
@@ -273,7 +292,8 @@ sealed interface UserAction {
     data class LogIn(val username: String, val password: String) : UserAction
     data object ContinueAsSaved : UserAction
     data object UseDifferentAccount : UserAction
-    data class FindBattle(val format: BattleFormat) : UserAction
+    data class SelectFormat(val formatId: String) : UserAction
+    data object FindBattle : UserAction  // searches the picked format
     data object CancelSearch : UserAction
     data class LeaveBattle(val roomId: String) : UserAction
     data class ChooseMove(val slot: Int, val terastallize: Boolean = false) : UserAction
@@ -300,7 +320,8 @@ class ThorShowdownApp : Application() {
     val repository by lazy {
         val container = graph.container
         val client = DefaultShowdownClient(config, container.transport, container.loginApi, applicationScope)
-        ShowdownRepository(client, LocalDataSource(container.credentialStore), container.webSession, applicationScope)
+        val local = LocalDataSource(container.credentialStore, container.formatPreferences)
+        ShowdownRepository(client, local, container.webSession, applicationScope)
     }
 
     /** Workflow tests only; before first use. */
@@ -314,7 +335,8 @@ class ThorShowdownApp : Application() {
 fun onAction(action: UserAction) {
     viewModelScope.launch {
         when (action) {
-            is UserAction.FindBattle -> repository.startSearch(action.format)
+            is UserAction.SelectFormat -> repository.selectFormat(action.formatId)
+            UserAction.FindBattle -> repository.startSearch()
             UserAction.CancelSearch -> repository.cancelSearch()
             is UserAction.LeaveBattle -> repository.leave(action.roomId)
             is UserAction.ChooseMove -> repository.chooseMove(currentRoomId, action.slot, action.terastallize)

@@ -6,6 +6,7 @@ import com.example.thorshowdown.data.local.LocalDataSource
 import com.example.thorshowdown.data.local.SavedLogin
 import com.example.thorshowdown.fakes.FakeAbilityDex
 import com.example.thorshowdown.fakes.FakeCredentialStore
+import com.example.thorshowdown.fakes.FakeFormatPreferences
 import com.example.thorshowdown.fakes.FakeItemDex
 import com.example.thorshowdown.fakes.FakeMoveDex
 import com.example.thorshowdown.fakes.FakeShowdownClient
@@ -144,7 +145,7 @@ class GameViewModelLoginTest {
 
     private fun newViewModel(): GameViewModel =
         GameViewModel(
-            ShowdownRepository(client, LocalDataSource(credentials), FakeWebSession(), eventScope),
+            ShowdownRepository(client, LocalDataSource(credentials, FakeFormatPreferences()), FakeWebSession(), eventScope),
             FakeMoveDex(),
             FakeItemDex(),
             FakeAbilityDex(),

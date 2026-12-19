@@ -31,7 +31,12 @@ class ThorShowdownApp : Application() {
     val repository by lazy {
         val container = graph.container
         val client = DefaultShowdownClient(config, container.transport, container.loginApi, applicationScope)
-        ShowdownRepository(client, LocalDataSource(container.credentialStore), container.webSession, applicationScope)
+        ShowdownRepository(
+            client,
+            LocalDataSource(container.credentialStore, container.formatPreferences),
+            container.webSession,
+            applicationScope,
+        )
     }
 
     /**

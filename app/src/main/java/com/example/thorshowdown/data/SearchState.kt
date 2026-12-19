@@ -1,11 +1,6 @@
 package com.example.thorshowdown.data
 
-/** Ladder formats the app can search. P0 is Random Battle only, which needs no team. */
-enum class BattleFormat(
-    val id: String,
-) {
-    Gen9RandomBattle("gen9randombattle"),
-}
+import com.example.thorshowdown.showdown.FormatInfo
 
 /** Where a ladder search stands. The server's `|updatesearch|` is the source of truth. */
 sealed interface SearchState {
@@ -16,12 +11,12 @@ sealed interface SearchState {
 
     /** The search was sent and the server hasn't confirmed it yet. */
     data class Requested(
-        val format: BattleFormat,
+        val format: FormatInfo,
     ) : SearchState
 
     /** The server is looking for an opponent. */
     data class Searching(
-        val format: BattleFormat,
+        val format: FormatInfo,
     ) : SearchState
 }
 

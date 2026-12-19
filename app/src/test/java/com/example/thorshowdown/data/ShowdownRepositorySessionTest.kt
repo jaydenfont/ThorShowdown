@@ -2,6 +2,7 @@ package com.example.thorshowdown.data
 
 import com.example.thorshowdown.data.local.LocalDataSource
 import com.example.thorshowdown.fakes.FakeCredentialStore
+import com.example.thorshowdown.fakes.FakeFormatPreferences
 import com.example.thorshowdown.fakes.FakeShowdownClient
 import com.example.thorshowdown.fakes.FakeShowdownClient.RoomCommand
 import com.example.thorshowdown.fakes.FakeWebSession
@@ -19,7 +20,7 @@ class ShowdownRepositorySessionTest {
     private val client = FakeShowdownClient()
 
     private fun TestScope.newRepository(): ShowdownRepository =
-        ShowdownRepository(client, LocalDataSource(FakeCredentialStore()), FakeWebSession(), backgroundScope)
+        ShowdownRepository(client, LocalDataSource(FakeCredentialStore(), FakeFormatPreferences()), FakeWebSession(), backgroundScope)
 
     @Test
     fun ShowdownRepository_ServerStartsBattle_SessionAppears() =

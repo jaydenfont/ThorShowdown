@@ -31,7 +31,12 @@ class ShowdownRepository(
     /** Every battle the user is in, and which one is shown. */
     val sessions: StateFlow<SessionsState> = sessionManager.state
 
-    private val matchmaker = Matchmaker(client, scope)
+    private val formatCatalog = FormatCatalog(local)
+
+    /** The ladder formats and the one picked. */
+    val formats: StateFlow<FormatsState> = formatCatalog.state
+
+    private val matchmaker = Matchmaker(client, scope, formatCatalog::find)
 
     /** The ladder search, if any. */
     val searchState: StateFlow<SearchState> = matchmaker.state
@@ -39,10 +44,12 @@ class ShowdownRepository(
     init {
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             client.events.collect { event ->
+                formatCatalog.handle(event)
                 matchmaker.handle(event)
                 sessionManager.handle(event)
             }
         }
+        scope.launch { formatCatalog.load() }
     }
 
     private val _loginState = MutableStateFlow<LoginState>(LoginState.Loading)
@@ -145,13 +152,20 @@ class ShowdownRepository(
     /** Shows battle [roomId]; doesn't leave or forfeit any other. */
     fun selectRoom(roomId: String) = sessionManager.selectRoom(roomId)
 
-    /** Searches the ladder for [format]. Ignored unless logged in, since Showdown refuses guests. */
-    suspend fun startSearch(format: BattleFormat) {
-        if (_loginState.value !is LoginState.LoggedIn) {
-            logger.warning { "Ignoring search for ${format.id}: not logged in" }
-            return
+    /** Picks the ladder format to search; see [FormatCatalog.select]. */
+    suspend fun selectFormat(formatId: String) = formatCatalog.select(formatId)
+
+    /**
+     * Searches the ladder for the picked format. Ignored unless logged in, since Showdown refuses
+     * guests, and until the catalogue has arrived.
+     */
+    suspend fun startSearch() {
+        val format = formats.value.selected
+        when {
+            _loginState.value !is LoginState.LoggedIn -> logger.warning { "Ignoring search: not logged in" }
+            format == null -> logger.warning { "Ignoring search: no format catalogue yet" }
+            else -> matchmaker.start(format)
         }
-        matchmaker.start(format)
     }
 
     /** Stops the ladder search, if any. */

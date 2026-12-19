@@ -1,6 +1,7 @@
 package com.example.thorshowdown
 
 import com.example.thorshowdown.fakes.FakeCredentialStore
+import com.example.thorshowdown.fakes.FakeFormatPreferences
 import com.example.thorshowdown.fakes.FakeWebSession
 import com.example.thorshowdown.showdown.fakes.FakeLoginApi
 import com.example.thorshowdown.showdown.fakes.FakeShowdownServer
@@ -40,6 +41,7 @@ class AppGraphTest {
             override val transport = FakeShowdownServer()
             override val loginApi = FakeLoginApi()
             override val credentialStore = FakeCredentialStore()
+            override val formatPreferences = FakeFormatPreferences()
             override val webSession = FakeWebSession()
         }
 }

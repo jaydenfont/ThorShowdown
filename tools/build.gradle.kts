@@ -52,6 +52,7 @@ fun adbPath(): String {
  * Runs the emulator workflow scenarios (one per spec in qa/scenarios) with screenshots, video and log checks,
  * and writes qa-runs/<timestamp>/report.html. Emulator only; never part of the build or CI.
  * Options: -Pscenarios=Login,BattleTurn (default all), -Pserial=emulator-5554.
+ * A real device (the Thor) needs both -Pserial=<its serial> and -PallowDevice=true.
  */
 tasks.register<JavaExec>("qaRun") {
     description = "Runs the workflow scenarios on the emulator and writes a QA report."
@@ -64,6 +65,7 @@ tasks.register<JavaExec>("qaRun") {
     val adb = adbPath()
     val serial = providers.gradleProperty("serial").orElse("emulator-5554")
     val scenarios = providers.gradleProperty("scenarios").orElse("")
+    val allowDevice = providers.gradleProperty("allowDevice").orElse("false")
     val commit =
         providers
             .exec { commandLine("git", "rev-parse", "--short", "HEAD") }
@@ -74,6 +76,7 @@ tasks.register<JavaExec>("qaRun") {
             listOf(
                 "adb=$adb",
                 "serial=${serial.get()}",
+                "allowDevice=${allowDevice.get()}",
                 "specs=${File(root, "qa/scenarios")}",
                 "runs=${File(root, "qa-runs")}",
                 "canaries=${File(root, "app/src/androidTest/java/com/example/thorshowdown/qa/Canaries.kt")}",

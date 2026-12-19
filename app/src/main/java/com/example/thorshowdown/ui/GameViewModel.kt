@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.logging.Logger
 
@@ -32,10 +33,14 @@ data class TopUiState(
     val battleRoomId: String? = null,
 )
 
-/** Bottom screen (display 1). [lobby] is null until logged in; [battle] is the current battle's menu, if any. */
+/**
+ * Bottom screen (display 1). Once logged in, exactly one of [menu], [activeRooms] and [battle] is set:
+ * what the player is looking at.
+ */
 data class BottomUiState(
     val login: LoginUiState = LoginUiState.Loading,
-    val lobby: LobbyUiState? = null,
+    val menu: MenuUiState? = null,
+    val activeRooms: ActiveRoomsUiState? = null,
     val battle: BattleUiState? = null,
 )
 
@@ -82,6 +87,20 @@ sealed interface UserAction {
 
     /** Turn on the battle timer in the current battle. */
     data object StartTimer : UserAction
+
+    data object OpenMenu : UserAction
+
+    data object OpenActiveRooms : UserAction
+
+    /** Show battle [roomId] on both screens. */
+    data class ShowRoom(
+        val roomId: String,
+    ) : UserAction
+
+    /** One step back: the active rooms to the menu, the menu to the battle. */
+    data object Back : UserAction
+
+    data object LogOut : UserAction
 }
 
 /** The bundled lookup tables, as of their latest loads. */
@@ -89,6 +108,12 @@ private data class DexNames(
     val moves: Map<String, MoveInfo>,
     val items: Map<String, String>,
     val abilities: Map<String, String>,
+)
+
+/** What the bottom screen is set to show, besides the repository's state. */
+private data class Look(
+    val dex: DexNames,
+    val destination: Destination?,
 )
 
 private fun dexNames(
@@ -107,6 +132,9 @@ class GameViewModel(
     /** Set once the user declines the saved login; UI-only, so it lives here and not in the repository. */
     private val useDifferentAccount = MutableStateFlow(false)
 
+    /** Menu or active rooms when the player opened one; null shows the current battle (or the menu when there is none). */
+    private val destination = MutableStateFlow<Destination?>(null)
+
     val topState: StateFlow<TopUiState> =
         combine(repository.loginState, repository.sessions) { login, sessions ->
             val username = (login as? LoginState.LoggedIn)?.username
@@ -119,27 +147,45 @@ class GameViewModel(
             useDifferentAccount,
             repository.searchState,
             repository.sessions,
-            dexNames(moveDex, itemDex, abilityDex),
-        ) { state, declined, search, sessions, dex ->
-            BottomUiState(
-                login = LoginUiState.from(state, declined),
-                lobby = if (state is LoginState.LoggedIn) LobbyUiState(search) else null,
-                battle =
-                    sessions
-                        .current()
-                        ?.let {
-                            BattleUiState.from(
-                                it,
-                                dex.moves,
-                                dex.items,
-                                dex.abilities,
-                            )
-                        }.takeIf { state is LoginState.LoggedIn },
-            )
+            combine(dexNames(moveDex, itemDex, abilityDex), destination, ::Look),
+        ) { state, declined, search, sessions, look ->
+            val dex = look.dex
+            val where = look.destination
+            val login = LoginUiState.from(state, declined)
+            if (state !is LoginState.LoggedIn) return@combine BottomUiState(login = login)
+            val current = sessions.current()
+            when {
+                where == Destination.ActiveRooms -> BottomUiState(login, activeRooms = ActiveRoomsUiState.from(sessions))
+                where == null && current != null ->
+                    BottomUiState(login, battle = BattleUiState.from(current, dex.moves, dex.items, dex.abilities))
+                else ->
+                    BottomUiState(
+                        login,
+                        menu =
+                            MenuUiState(
+                                search,
+                                hasUnfinishedBattle =
+                                    sessions.sessions.values.any {
+                                        it.result ==
+                                            null
+                                    },
+                            ),
+                    )
+            }
         }.stateIn(viewModelScope, SharingStarted.Eagerly, BottomUiState())
 
     init {
         viewModelScope.launch { repository.loadSavedLogin() }
+        viewModelScope.launch { showNewBattles() }
+    }
+
+    /** A battle that starts is shown at once, whatever was open. */
+    private suspend fun showNewBattles() {
+        var known = repository.sessions.value.sessions.keys
+        repository.sessions.collect { state ->
+            if ((state.sessions.keys - known).isNotEmpty()) destination.value = null
+            known = state.sessions.keys
+        }
     }
 
     fun onAction(action: UserAction) {
@@ -155,6 +201,18 @@ class GameViewModel(
             UserAction.UndoChoice -> inCurrentBattle { repository.undo(it) }
             UserAction.Forfeit -> inCurrentBattle { repository.forfeit(it) }
             UserAction.StartTimer -> inCurrentBattle { repository.startTimer(it) }
+            UserAction.OpenMenu -> destination.value = Destination.Menu
+            UserAction.OpenActiveRooms -> destination.value = Destination.ActiveRooms
+            is UserAction.ShowRoom -> {
+                repository.selectRoom(action.roomId)
+                destination.value = null
+            }
+            UserAction.Back -> destination.update { if (it == Destination.ActiveRooms) Destination.Menu else null }
+            UserAction.LogOut -> {
+                destination.value = null
+                useDifferentAccount.value = false
+                viewModelScope.launch { repository.logout() }
+            }
         }
     }
 

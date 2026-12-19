@@ -17,14 +17,14 @@ report, but the report is complete without it.
 | Topic | Decision |
 |---|---|
 | Layers | Unit (existing, CI) → **hermetic workflow tests** (this doc, emulator, local only) → live smoke tests (later issue: guest bot challenges `thorshowdowntest`). |
-| Target | The emulator only. The runner refuses any serial that isn't `emulator-*`, so a plugged-in Thor is never touched. |
+| Target | The emulator by default. The runner refuses any serial that isn't `emulator-*`, so a plugged-in Thor is never touched, unless you opt in with `-Pserial=<serial> -PallowDevice=true`. A real device (`HardwareScreens`) is captured over plain `adb` by physical display ID (`screencap -d`, `screenrecord --display-id`), is woken first, and must not be behind a PIN. The emulator (`EmulatorScreens`) uses its console for the secondary display. |
 | Fake server | A fake `Transport` + `LoginApi`, the client's only network seams. Login is answered automatically (challstr → `updateuser`); everything after is scripted by the test: `awaitSent(command)` then `push(frames)`. |
 | Fakes location | `FakeShowdownServer` and `FakeLoginApi` move to `:showdown-client` **`java-test-fixtures`** (built-in Gradle plugin), used by the client's unit tests and `app/androidTest`. |
 | Injection (architecture change) | New `AppContainer` interface: `transport`, `loginApi`, `credentialStore`, `webSession`. `ThorShowdownApp` builds the repository from the container `AppGraph` picks: `DefaultAppContainer` unless a test called `installContainer(...)` first; installing after the container is in use throws. `AppGraph` is a plain class so the rule is unit-tested without Android. Composition, no inheritance, no flavor. First step towards Hilt. |
 | Hermetic state | `FakeAppContainer` uses an in-memory `CredentialStore` and a recording `WebSession`. No `pm clear`, so the emulator's saved login is untouched. One `am instrument` per scenario, so every scenario gets a fresh process and repository. |
 | Top screen | The WebView still loads the real site for the fake room ("room doesn't exist"). Top checks are agent-judged only: status line, no Showdown controls visible. Making it hermetic (web origin in the container) is a later option. |
 | Fixtures | Per-scenario frame files in `app/src/androidTest/assets/qa/`, cut from real transcripts, players renamed `qa-player` / `qa-opponent`. |
-| Driving the UI | Scenarios → **robots** (`LoginRobot`, `LobbyRobot`, `BattleRobot`) → `TestTags` (one object, used by the composables). Robots use `createEmptyComposeRule()` plus `ActivityScenario.launch` (so the container is installed first); the Compose rule **does** reach the `Presentation`'s window and dialogs on either display, so no UI Automator is needed. Per-slot elements use tag functions (`TestTags.move(1)`, `partyMember(2)`, `switchIn(2)`). Scenarios never touch selectors, so UI redesigns (#8 main menu, #14 second activity) change robots only. |
+| Driving the UI | Scenarios → **robots** (`LoginRobot`, `MenuRobot`, `BattleRobot`) → `TestTags` (one object, used by the composables). Robots use `createEmptyComposeRule()` plus `ActivityScenario.launch` (so the container is installed first); the Compose rule **does** reach the `Presentation`'s window and dialogs on either display, so no UI Automator is needed. Per-slot elements use tag functions (`TestTags.move(1)`, `partyMember(2)`, `switchIn(2)`). Scenarios never touch selectors, so UI redesigns (#8 main menu, #14 second activity) change robots only. |
 | Checkpoints | Per-scenario enum (`BattleTurnCheckpoint.MovesShown`). `qa.checkpoint(c)` waits for Compose to be idle, then logs `QA_CHECKPOINT <n> <Name>` (one scenario per run, so the scenario is implied); with `qaCapture=true` it waits for `/data/local/tmp/qa/ack-<n>` (polled via `UiAutomation.executeShellCommand`), failing after 10 s. Without the argument it only logs, so tests run normally from Android Studio. |
 | Runner | `:tools:qaRun` (`JavaExec`, depends on `:app:installDebug` + `:app:installDebugAndroidTest`). Per scenario: check target and secondary display → clear logcat → start both videos → `am instrument -w -e class <Scenario> -e qaCapture true` → capture both screens on each checkpoint and ack → stop videos → save logcat → run log checks → write results. `-Pscenarios=Login,BattleTurn`; default all. |
 | Capture | Top: `adb exec-out screencap -p`, `adb shell screenrecord` (mp4, 3 min cap). Bottom: `adb emu screenrecord screenshot <dir> --display 1`, `adb emu screenrecord start --display 1 <file>.webm` (console display index 1 = Android display 2). |
@@ -55,7 +55,7 @@ flowchart TB
     subgraph emu ["Emulator (emulator-5554)"]
         subgraph test ["app androidTest (same process)"]
             Sc["Scenario<br/>(BattleTurnScenario)"]
-            Rob["Robots<br/>Login / Lobby / Battle"]
+            Rob["Robots<br/>Login / Menu / Battle"]
             QA["QaCheckpoints"]
             FC["FakeAppContainer<br/>FakeShowdownServer, FakeLoginApi,<br/>InMemoryCredentialStore, RecordingWebSession"]
         end
@@ -199,7 +199,7 @@ class BattleTurnScenario {
     @Test
     fun BattleTurn_ChooseUndoSwitchAndForcedSwitch_SendsEachChoice() =
         runBlocking {
-            qa.logInToLobby()
+            qa.logInToMenu()
             Fixture.BattleStart.pushTo(qa.server)
             qa.battle.assertMovesShown(count = MOVE_COUNT)
             qa.checkpoint(BattleTurnCheckpoint.MovesShown)

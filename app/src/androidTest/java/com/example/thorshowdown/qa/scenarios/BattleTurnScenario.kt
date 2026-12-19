@@ -19,7 +19,7 @@ class BattleTurnScenario {
     @Test
     fun BattleTurn_ChooseUndoSwitchAndForcedSwitch_SendsEachChoice() =
         runBlocking {
-            qa.logInToLobby()
+            qa.logInToMenu()
             Fixture.BattleStart.pushTo(qa.server)
             qa.battle.assertMovesShown(count = MOVE_COUNT)
             qa.checkpoint(BattleTurnCheckpoint.MovesShown)

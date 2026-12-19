@@ -8,6 +8,7 @@ Status: high-level design plus stub scaffolding in `app/`. Component designs:
 - [battle_start.md](battle_start.md): ladder search and the start of a battle (#10).
 - [webview.md](webview.md): the top-screen WebView (#4).
 - [battle_menu.md](battle_menu.md): the bottom-screen battle menu (#7).
+- [main_menu.md](main_menu.md): the bottom-screen main menu, active rooms and logout (#8).
 - [workflow_tests.md](workflow_tests.md): emulator workflow tests, the QA runner and reports (#16).
 
 ## Key decision: native client + view-only WebView (option A1)
@@ -174,9 +175,8 @@ sequenceDiagram
 - Stateless composable: move buttons (name, type, power, PP), switch menu, forfeit, timer, and a Log panel (opened from the header).
 - Built entirely from `|request|` data held in the SessionManager.
 - Reports user actions via `onAction(UserAction)`. Never talks to the WebView.
-- **Until #7/#8 (#10):** after login it shows a temporary lobby: "Find a Random Battle" /
-  "Searching…" + Cancel, and a card for the current battle with "Leave battle"
-  (an unfinished battle asks "Forfeit and leave?" first). See [battle_start.md](battle_start.md).
+- **Main menu (#8):** once logged in and not in a battle it shows the main menu (Start battle, Active rooms, Log out); a
+  Menu button in the battle header gets back to it without leaving the battle. See [main_menu.md](main_menu.md).
 
 ### GameViewModel (one, shared)
 - Single source of UI truth for both displays, so they can't drift apart.
@@ -202,7 +202,7 @@ sequenceDiagram
 - Coordinates login between `ShowdownClient` and `LocalDataSource` and exposes
   `loginState`. Connects (idempotently) at the start of each login. See [login.md](login.md).
 - Exposes `StateFlow`s (`loginState`, `searchState`, `sessions`); offers suspend functions
-  for commands (`startSearch`, `cancelSearch`, `chooseMove`, `switchTo`, `forfeit`, `leave`).
+  for commands (`startSearch`, `cancelSearch`, `chooseMove`, `switchTo`, `forfeit`, `leave`, `logout`).
 - Sends login to the ShowdownClient itself; search commands (`useTeam`, `search`,
   `cancelSearch`) go through the Matchmaker (#10), room commands (`choose`, `forfeit`,
   `leave`) through the SessionManager (#6). `startSearch` is ignored unless logged in.
@@ -214,7 +214,7 @@ sequenceDiagram
 ### WebSession (data-layer port)
 - `signIn(sid)` hands the native login's `sid` cookie to the WebView. `CookieManagerWebSession`
   sets it on `.pokemonshowdown.com` (Secure) and flushes; `CookieManager` persists it.
-- The `sid` never enters UI state. Clearing it on sign-out comes with logout (#8).
+- The `sid` never enters UI state. `signOut()` expires the cookie on logout (#8).
 
 ### Matchmaker (owned by Repository)
 - Runs ladder searches (`BattleFormat`, P0: `Gen9RandomBattle`): `|/utm null` then
@@ -279,6 +279,11 @@ sealed interface UserAction {
     data class ChooseMove(val slot: Int, val terastallize: Boolean = false) : UserAction
     data class SwitchTo(val slot: Int) : UserAction
     data object Forfeit : UserAction
+    data object OpenMenu : UserAction
+    data object OpenActiveRooms : UserAction
+    data class ShowRoom(val roomId: String) : UserAction
+    data object Back : UserAction
+    data object LogOut : UserAction
 }
 
 /** SessionManager → ViewModel: state of one battle room. */

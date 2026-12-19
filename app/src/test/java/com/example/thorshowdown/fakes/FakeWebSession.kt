@@ -6,10 +6,16 @@ import com.example.thorshowdown.data.web.WebSession
 class FakeWebSession : WebSession {
     val signedInSids = mutableListOf<String>()
 
+    var signOuts = 0
+
     var onSignIn: () -> Unit = {}
 
     override suspend fun signIn(sid: String) {
         signedInSids += sid
         onSignIn()
+    }
+
+    override suspend fun signOut() {
+        signOuts++
     }
 }

@@ -57,7 +57,12 @@ class FakeShowdownClient(
         connectCount++
     }
 
-    override suspend fun disconnect() = Unit
+    /** How many times the app closed the connection. */
+    var disconnects = 0
+
+    override suspend fun disconnect() {
+        disconnects++
+    }
 
     override suspend fun login(
         name: String,

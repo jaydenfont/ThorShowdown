@@ -5,7 +5,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 
-/** Display 1 (touch): login, then the battle menu while a battle is shown, else the lobby. */
+/** Display 1 (touch): login, then the main menu, the active rooms or the battle menu. */
 @Composable
 fun BottomScreen(
     state: BottomUiState,
@@ -13,11 +13,13 @@ fun BottomScreen(
 ) {
     Surface(modifier = Modifier.fillMaxSize()) {
         val login = state.login
-        val lobby = state.lobby
+        val menu = state.menu
+        val activeRooms = state.activeRooms
         val battle = state.battle
         when {
             battle != null -> BattleScreen(battle, onAction)
-            login is LoginUiState.LoggedIn && lobby != null -> LobbyScreen(login.username, lobby, onAction)
+            activeRooms != null -> ActiveRoomsScreen(activeRooms, onAction)
+            login is LoginUiState.LoggedIn && menu != null -> MenuScreen(login.username, menu, onAction)
             else -> LoginScreen(login, onAction)
         }
     }

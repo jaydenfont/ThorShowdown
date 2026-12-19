@@ -64,6 +64,12 @@ class Matchmaker(
         send(CANCEL_ACTION) { client.cancelSearch() }
     }
 
+    /** Forgets any search without telling the server; for when the connection is being closed. */
+    fun reset() {
+        timeoutJob?.cancel()
+        _state.value = SearchState.Idle()
+    }
+
     /** Moves Idle → Requested atomically, so two quick taps can't both send a search. */
     private fun claimSearch(format: BattleFormat): Boolean {
         var claimed = false

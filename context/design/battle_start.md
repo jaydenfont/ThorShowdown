@@ -1,3 +1,5 @@
+> Superseded in part by [main_menu.md](main_menu.md) (#8): the lobby is now the main menu (`bottomState.menu`, `MenuUiState`).
+
 # Start of Battle
 
 Design for [#10 Implement start of battle flow](https://github.com/jaydenfont/ThorShowdown/issues/10).

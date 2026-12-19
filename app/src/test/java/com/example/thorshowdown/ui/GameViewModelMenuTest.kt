@@ -25,7 +25,7 @@ import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 
-class GameViewModelLobbyTest {
+class GameViewModelMenuTest {
     @get:Rule
     val mainDispatcher = MainDispatcherRule()
 
@@ -40,17 +40,17 @@ class GameViewModelLobbyTest {
     }
 
     @Test
-    fun GameViewModel_LoggedOut_HasNoLobby() {
+    fun GameViewModel_LoggedOut_HasNoMenu() {
         val viewModel = newViewModel()
 
-        assertNull(viewModel.bottomState.value.lobby)
+        assertNull(viewModel.bottomState.value.menu)
     }
 
     @Test
-    fun GameViewModel_LoggedIn_ShowsIdleLobbyWithoutBattle() {
+    fun GameViewModel_LoggedIn_ShowsIdleMenuWithoutBattle() {
         val viewModel = loggedInViewModel()
 
-        assertEquals(LobbyUiState(search = SearchState.Idle()), viewModel.bottomState.value.lobby)
+        assertEquals(MenuUiState(search = SearchState.Idle(), hasUnfinishedBattle = false), viewModel.bottomState.value.menu)
     }
 
     @Test
@@ -62,7 +62,7 @@ class GameViewModelLobbyTest {
         assertEquals(SearchCommand.Search(FORMAT.id), client.searchCommands.last())
         assertEquals(
             SearchState.Requested(FORMAT),
-            viewModel.bottomState.value.lobby
+            viewModel.bottomState.value.menu
                 ?.search,
         )
     }
@@ -77,7 +77,7 @@ class GameViewModelLobbyTest {
         assertEquals(SearchCommand.CancelSearch, client.searchCommands.last())
         assertEquals(
             SearchState.Idle(),
-            viewModel.bottomState.value.lobby
+            viewModel.bottomState.value.menu
                 ?.search,
         )
     }

@@ -24,9 +24,23 @@
     <string name="login_error_timeout">Showdown didn\'t respond in time. Try again.</string>
 
     <!-- Lobby (bottom screen, until the main menu in #8) -->
-    <string name="lobby_find_random_battle">Find a Random Battle</string>
-    <string name="lobby_searching">Searching for an opponent…</string>
-    <string name="lobby_cancel_search">Cancel</string>
+    <string name="menu_start_battle">Start battle (Random Battle)</string>
+    <string name="menu_searching">Searching for an opponent…</string>
+    <string name="menu_cancel_search">Cancel</string>
+    <string name="menu_active_rooms">Active rooms</string>
+    <string name="menu_ladder">Ladder</string>
+    <string name="menu_teambuilder">Teambuilder</string>
+    <string name="menu_settings">Settings</string>
+    <string name="menu_coming_soon">%1$s (coming soon)</string>
+    <string name="menu_logout">Log out</string>
+    <string name="menu_logout_title">Log out?</string>
+    <string name="menu_logout_text">You have a battle that isn\'t over. Logging out leaves it; the server ends it when the timer runs out.</string>
+    <string name="menu_logout_confirm">Log out</string>
+    <string name="menu_logout_dismiss">Stay logged in</string>
+    <string name="active_rooms_empty">You aren\'t in any battle.</string>
+    <string name="active_rooms_leave_title">Forfeit and leave?</string>
+    <string name="active_rooms_leave_confirm">Forfeit and leave</string>
+    <string name="battle_menu">Menu</string>
 
     <!-- Battle menu (bottom screen) -->
     <string name="battle_untitled">Battle starting…</string>

@@ -7,8 +7,8 @@ import androidx.test.core.app.ApplicationProvider
 import com.example.thorshowdown.MainActivity
 import com.example.thorshowdown.ThorShowdownApp
 import com.example.thorshowdown.qa.robots.BattleRobot
-import com.example.thorshowdown.qa.robots.LobbyRobot
 import com.example.thorshowdown.qa.robots.LoginRobot
+import com.example.thorshowdown.qa.robots.MenuRobot
 import com.example.thorshowdown.showdown.fakes.FakeShowdownServer
 import org.junit.rules.RuleChain
 import org.junit.rules.TestRule
@@ -27,15 +27,18 @@ class QaRule(
     /** The scripted Showdown server the app is connected to. */
     val server: FakeShowdownServer get() = container.server
 
+    /** Records the WebView cookie changes the app asked for. */
+    val webSession: RecordingWebSession get() = container.webSession
+
     val login = LoginRobot(compose)
-    val lobby = LobbyRobot(compose)
+    val menu = MenuRobot(compose)
     val battle = BattleRobot(compose)
 
-    /** Logs in as the canary player through the form and waits for the lobby. */
-    fun logInToLobby() {
+    /** Logs in as the canary player through the form and waits for the menu. */
+    fun logInToMenu() {
         login.assertFormShown()
         login.logIn(Canaries.USERNAME, Canaries.PASSWORD)
-        lobby.assertShownFor(Canaries.USERNAME)
+        menu.assertShownFor(Canaries.USERNAME)
     }
 
     /** Moments the QA runner screenshots; see [QaCheckpoints]. */

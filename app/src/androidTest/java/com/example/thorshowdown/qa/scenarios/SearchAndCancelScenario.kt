@@ -15,18 +15,18 @@ class SearchAndCancelScenario {
     @Test
     fun SearchAndCancel_FindThenCancel_SendsBothAndReturnsToIdle() =
         runBlocking {
-            qa.logInToLobby()
+            qa.logInToMenu()
 
-            qa.lobby.findBattle()
+            qa.menu.findBattle()
             qa.server.awaitSent(SEARCH)
             qa.server.push(SEARCHING)
-            qa.lobby.assertSearching()
+            qa.menu.assertSearching()
             qa.checkpoint(SearchAndCancelCheckpoint.Searching)
 
-            qa.lobby.cancelSearch()
+            qa.menu.cancelSearch()
             qa.server.awaitSent(CANCEL)
             qa.server.push(NOT_SEARCHING)
-            qa.lobby.assertIdle()
+            qa.menu.assertIdle()
             qa.checkpoint(SearchAndCancelCheckpoint.Cancelled)
         }
 

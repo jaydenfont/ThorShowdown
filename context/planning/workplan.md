@@ -34,7 +34,7 @@ a WebView, and survive a dropped connection.
 
 | Status | Issue | Depends on | Notes |
 |---|---|---|---|
-| [ ] | [#8 Implement main menu](https://github.com/jaydenfont/ThorShowdown/issues/8) | #5, #10 | P0 minimum: Login/Logout, Start battle, Active rooms. Ladder, Teambuilder, Settings can be stubs. |
+| [x] | [#8 Implement main menu](https://github.com/jaydenfont/ThorShowdown/issues/8) | #5, #10 | Bottom-screen menu: Start battle, Active rooms, Log out; Ladder, Teambuilder, Settings are disabled stubs. Design: [main_menu.md](../design/main_menu.md). |
 | [ ] | [#9 Implement Gamepad controls](https://github.com/jaydenfont/ThorShowdown/issues/9) | #7, #8 | Touch first in #7/#8, then map Thor buttons for menu and battle. |
 | [ ] | [#12 Reconnecting to battles](https://github.com/jaydenfont/ThorShowdown/issues/12) | #1, #6, #4 | Native client rejoins rooms and restores the latest `\|request\|`; WebView reloads the room. |
 | [ ] | [#11 Error Handling and Logging](https://github.com/jaydenfont/ThorShowdown/issues/11) (**finish**) | #1, #6 | Surface server errors/popups in the UI. |
@@ -43,7 +43,7 @@ a WebView, and survive a dropped connection.
 
 | Status | Issue | Depends on | Notes |
 |---|---|---|---|
-| [ ] | [#16 Emulator workflow tests and QA reports](https://github.com/jaydenfont/ThorShowdown/issues/16) | #7 (first pass) | Hermetic scenarios on the emulator against a fake server, `:tools:qaRun` captures both screens, video and logs into an HTML report, and the `qa` skill reviews and publishes it. Design: [workflow_tests.md](../design/workflow_tests.md). **Done:** framework and four scenarios (Login, SearchAndCancel, BattleTurn, ForfeitAndLeave). **Found and fixed in #7:** party panel stayed open after a switch; bottom-screen dialogs opened on the top screen (now `InlineDialog`). **Later:** timer, long-press description and network-loss scenarios; live smoke tests with a guest bot. |
+| [x] | [#16 Emulator workflow tests and QA reports](https://github.com/jaydenfont/ThorShowdown/issues/16) | #7 (first pass) | Hermetic scenarios on the emulator against a fake server, `:tools:qaRun` captures both screens, video and logs into an HTML report, and the `qa` skill reviews and publishes it. Design: [workflow_tests.md](../design/workflow_tests.md). **Done:** framework and four scenarios (Login, SearchAndCancel, BattleTurn, ForfeitAndLeave). **Found and fixed in #7:** party panel stayed open after a switch; bottom-screen dialogs opened on the top screen (now `InlineDialog`). **Later:** timer, long-press description and network-loss scenarios; live smoke tests with a guest bot ([#25](https://github.com/jaydenfont/ThorShowdown/issues/25)). |
 
 ## Later bottom-screen work
 
@@ -84,4 +84,4 @@ a WebView, and survive a dropped connection.
   WebView (2D/3D sprites, etc.). Likely part of Settings (#8) or its own issue.
 - **#8 menu placement:** the #8 issue puts the main menu on the **top** screen, but #5
   put login on the **bottom** screen and #10 added a temporary bottom-screen lobby.
-  Decide in #8: move login to the top, or put the menu on the bottom.
+  **Decided in #8:** the menu is on the bottom screen.

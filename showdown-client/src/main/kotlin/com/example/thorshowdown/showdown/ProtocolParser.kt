@@ -73,6 +73,7 @@ public object ProtocolParser {
                 Protocol.MessageType.INACTIVE -> ShowdownEvent.Inactive(roomId, fields.first())
                 Protocol.MessageType.INACTIVE_OFF -> ShowdownEvent.InactiveOff(roomId, fields.first())
                 Protocol.MessageType.UPDATE_SEARCH -> updateSearch(fields.first())
+                Protocol.MessageType.FORMATS -> FormatsParser.parse(fields)
                 Protocol.MessageType.REQUEST -> request(roomId, fields.first())
                 else -> return if (BattleLineParser.handles(type)) battleLine(roomId, type, fields) else null
             }

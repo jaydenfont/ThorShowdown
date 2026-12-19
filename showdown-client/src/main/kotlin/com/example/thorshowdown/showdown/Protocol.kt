@@ -53,6 +53,7 @@ internal object Protocol {
         const val INACTIVE = "inactive"
         const val INACTIVE_OFF = "inactiveoff"
         const val UPDATE_SEARCH = "updatesearch"
+        const val FORMATS = "formats"
         const val REQUEST = "request"
         const val SWITCH = "switch"
         const val DRAG = "drag"

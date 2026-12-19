@@ -23,8 +23,15 @@
     <string name="login_error_network">Couldn\'t reach Showdown. Check your connection and try again.</string>
     <string name="login_error_timeout">Showdown didn\'t respond in time. Try again.</string>
 
-    <!-- Lobby (bottom screen, until the main menu in #8) -->
-    <string name="menu_start_battle">Start battle (Random Battle)</string>
+    <!-- Main menu and format picker (bottom screen) -->
+    <string name="menu_start_battle">Start battle</string>
+    <string name="menu_format">Format: %1$s</string>
+    <string name="menu_formats_loading">Loading formats…</string>
+    <string name="format_picker_title">Choose a format</string>
+    <string name="format_picker_recent">Recent</string>
+    <string name="format_picker_close">Close</string>
+    <string name="format_needs_team">Needs a team (coming soon)</string>
+    <string name="format_not_singles">Doubles and multi battles (coming soon)</string>
     <string name="menu_searching">Searching for an opponent…</string>
     <string name="menu_cancel_search">Cancel</string>
     <string name="menu_active_rooms">Active rooms</string>

@@ -5,7 +5,7 @@ then log out through the confirmation dialog.
 Test: `app/src/androidTest/.../qa/scenarios/MainMenuScenario.kt`.
 
 ## MenuIdle
-- Bottom: "Logged in as qa-player", a "Start battle (Random Battle)" button, an "Active rooms" button, disabled "Ladder (coming soon)", "Teambuilder (coming soon)" and "Settings (coming soon)" entries, and a "Log out" button. Nothing clipped or overlapping.
+- Bottom: "Logged in as qa-player", a "Format: [Gen 9] Random Battle" button, a "Start battle" button, an "Active rooms" button, disabled "Ladder (coming soon)", "Teambuilder (coming soon)" and "Settings (coming soon)" entries, and a "Log out" button. Nothing clipped or overlapping.
 - Top: the status line for qa-player (nothing else).
 
 ## MenuInBattle

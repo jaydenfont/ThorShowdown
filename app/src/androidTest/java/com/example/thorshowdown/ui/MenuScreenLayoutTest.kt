@@ -9,8 +9,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.example.thorshowdown.data.BattleFormat
 import com.example.thorshowdown.data.SearchState
+import com.example.thorshowdown.showdown.FormatInfo
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -29,7 +29,7 @@ class MenuScreenLayoutTest {
             Box(Modifier.size(BOTTOM_SCREEN_WIDTH, BOTTOM_SCREEN_HEIGHT)) {
                 MenuScreen(
                     username = "qa-player",
-                    state = MenuUiState(SearchState.Searching(BattleFormat.Gen9RandomBattle), hasUnfinishedBattle = false),
+                    state = MenuUiState(SearchState.Searching(RANDOM_BATTLE), FormatPickerUiState(), hasUnfinishedBattle = false),
                     onAction = {},
                 )
             }
@@ -41,5 +41,6 @@ class MenuScreenLayoutTest {
     private companion object {
         val BOTTOM_SCREEN_WIDTH = 496.dp
         val BOTTOM_SCREEN_HEIGHT = 408.dp
+        val RANDOM_BATTLE = FormatInfo("gen9randombattle", "[Gen 9] Random Battle", "Featured Tiers", presetTeam = true, searchable = true)
     }
 }

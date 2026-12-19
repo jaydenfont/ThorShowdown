@@ -52,6 +52,23 @@ a WebView, and survive a dropped connection.
 | [ ] | [#22 Bottom screen DS styling](https://github.com/jaydenfont/ThorShowdown/issues/22) | #7 | Visuals still to be decided. No Nintendo or Game Freak art, fonts or sprites. |
 | [ ] | [#23 Opponent's team](https://github.com/jaydenfont/ThorShowdown/issues/23) | #7 | Built from revealed battle lines. |
 
+## VGC track (after P0)
+
+Goal: queue and play a VGC (doubles, bring-4) ladder game with your own team. Umbrella:
+[#15 VGC Support](https://github.com/jaydenfont/ThorShowdown/issues/15). In order:
+
+| Status | Issue | Depends on | Notes |
+|---|---|---|---|
+| [x] | [#30 Format picker](https://github.com/jaydenfont/ThorShowdown/issues/30) | #10 | Pick the ladder format instead of the hard-coded Random Battle. Prerequisite for #17 and #27. Design: [format_picker.md](../design/format_picker.md). |
+| [ ] | [#17 Team Selection](https://github.com/jaydenfont/ThorShowdown/issues/17) | format picker | Cloud teams and pasted PokePaste teams, sent with `/utm` before `/search`. |
+| [ ] | [#27 Team preview](https://github.com/jaydenfont/ThorShowdown/issues/27) | #17 | Pick 4 of 6 and the lead order, `/team`. |
+| [ ] | [#28 Doubles choices and target selection](https://github.com/jaydenfont/ThorShowdown/issues/28) | #27 | Two active slots, per-move targets, per-slot forced switch and `pass`. Biggest design change. |
+| [ ] | [#29 Mega Evolution](https://github.com/jaydenfont/ThorShowdown/issues/29) | #28 | Gimmick toggle next to Tera. |
+| [ ] | [#23 Opponent's team](https://github.com/jaydenfont/ThorShowdown/issues/23) | #7, #27 | In VGC the opponent's six are known from team preview. |
+
+Then #21/#12 (a dropped connection loses a timed game), #9 gamepad (after #28, so it covers targets)
+and #25 doubles QA scenarios.
+
 ## Phase 4: Release
 
 | Status | Issue | Depends on | Notes |

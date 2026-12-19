@@ -24,7 +24,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.thorshowdown.R
-import com.example.thorshowdown.data.BattleFormat
 import com.example.thorshowdown.data.SearchError
 import com.example.thorshowdown.data.SearchState
 
@@ -39,6 +38,7 @@ fun MenuScreen(
     onAction: (UserAction) -> Unit,
 ) {
     var confirmingLogout by rememberSaveable { mutableStateOf(false) }
+    var pickingFormat by rememberSaveable { mutableStateOf(false) }
     DialogHost {
         Column(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(SCREEN_PADDING),
@@ -50,7 +50,7 @@ fun MenuScreen(
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.testTag(TestTags.MENU_USERNAME),
             )
-            SearchControl(state.search, onAction)
+            SearchControl(state, onAction, onOpenPicker = { pickingFormat = true })
             OutlinedButton(
                 onClick = { onAction(UserAction.OpenActiveRooms) },
                 modifier = Modifier.fillMaxWidth().testTag(TestTags.MENU_ACTIVE_ROOMS),
@@ -66,6 +66,16 @@ fun MenuScreen(
             ) {
                 Text(stringResource(R.string.menu_logout))
             }
+        }
+        if (pickingFormat) {
+            FormatPickerDialog(
+                picker = state.picker,
+                onPick = { formatId ->
+                    onAction(UserAction.SelectFormat(formatId))
+                    pickingFormat = false
+                },
+                onDismiss = { pickingFormat = false },
+            )
         }
         if (confirmingLogout) {
             InlineDialog(
@@ -101,22 +111,27 @@ private fun ComingSoon(label: Int) {
     }
 }
 
+/** The format to search (opens the picker) and Start battle; while searching, the format and Cancel. */
 @Composable
 private fun SearchControl(
-    search: SearchState,
+    state: MenuUiState,
     onAction: (UserAction) -> Unit,
+    onOpenPicker: () -> Unit,
 ) {
-    when (search) {
+    when (val search = state.search) {
         is SearchState.Idle -> {
             search.error?.let { Text(searchErrorText(it), color = MaterialTheme.colorScheme.error) }
+            FormatRow(state.picker.selected, onOpenPicker, Modifier.fillMaxWidth())
             Button(
-                onClick = { onAction(UserAction.FindBattle(BattleFormat.Gen9RandomBattle)) },
+                onClick = { onAction(UserAction.FindBattle) },
+                enabled = state.picker.selected != null,
                 modifier = Modifier.fillMaxWidth().testTag(TestTags.MENU_FIND_BATTLE),
             ) {
                 Text(stringResource(R.string.menu_start_battle))
             }
         }
         is SearchState.Requested, is SearchState.Searching -> {
+            Text(stringResource(R.string.menu_format, search.formatName()))
             CircularProgressIndicator()
             Text(stringResource(R.string.menu_searching), modifier = Modifier.testTag(TestTags.MENU_SEARCHING))
             TextButton(onClick = { onAction(UserAction.CancelSearch) }, modifier = Modifier.testTag(TestTags.MENU_CANCEL_SEARCH)) {
@@ -125,6 +140,13 @@ private fun SearchControl(
         }
     }
 }
+
+private fun SearchState.formatName(): String =
+    when (this) {
+        is SearchState.Requested -> format.name
+        is SearchState.Searching -> format.name
+        is SearchState.Idle -> ""
+    }
 
 @Composable
 private fun searchErrorText(error: SearchError): String =

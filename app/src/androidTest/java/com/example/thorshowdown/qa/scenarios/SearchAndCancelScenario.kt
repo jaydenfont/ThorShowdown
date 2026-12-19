@@ -7,19 +7,28 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Search for a Random Battle, then cancel before a match. Spec: qa/scenarios/SearchAndCancel.md. */
+/** Pick a format, search for it, then cancel before a match. Spec: qa/scenarios/SearchAndCancel.md. */
 @RunWith(AndroidJUnit4::class)
 class SearchAndCancelScenario {
     @get:Rule val qa = QaRule()
 
     @Test
-    fun SearchAndCancel_FindThenCancel_SendsBothAndReturnsToIdle() =
+    fun SearchAndCancel_PickFormatFindThenCancel_SearchesPickedFormatAndRemembersIt() =
         runBlocking {
             qa.logInToMenu()
+            qa.menu.assertFormatPicked(RANDOM_BATTLE_NAME)
 
+            qa.menu.openFormatPicker()
+            qa.checkpoint(SearchAndCancelCheckpoint.Picker)
+            qa.menu.assertFormatPlayable(RANDOM_BATTLE_ID)
+            qa.menu.assertFormatDisabled(OU_ID)
+            qa.menu.assertFormatDisabled(VGC_ID)
+
+            qa.menu.pickFormat(BLITZ_ID)
+            qa.menu.assertFormatPicked(BLITZ_NAME)
             qa.menu.findBattle()
-            qa.server.awaitSent(SEARCH)
-            qa.server.push(SEARCHING)
+            qa.server.awaitSent(SEARCH_BLITZ)
+            qa.server.push(SEARCHING_BLITZ)
             qa.menu.assertSearching()
             qa.checkpoint(SearchAndCancelCheckpoint.Searching)
 
@@ -27,16 +36,27 @@ class SearchAndCancelScenario {
             qa.server.awaitSent(CANCEL)
             qa.server.push(NOT_SEARCHING)
             qa.menu.assertIdle()
+            qa.menu.assertFormatPicked(BLITZ_NAME)
             qa.checkpoint(SearchAndCancelCheckpoint.Cancelled)
+
+            qa.menu.openFormatPicker()
+            qa.menu.assertRecent(BLITZ_ID)
+            qa.checkpoint(SearchAndCancelCheckpoint.RecentPick)
         }
 
     private companion object {
-        const val SEARCH = "/search gen9randombattle"
+        const val RANDOM_BATTLE_ID = "gen9randombattle"
+        const val RANDOM_BATTLE_NAME = "[Gen 9] Random Battle"
+        const val OU_ID = "gen9ou"
+        const val VGC_ID = "gen9championsvgc2026regmd"
+        const val BLITZ_ID = "gen9randombattleblitz"
+        const val BLITZ_NAME = "[Gen 9] Random Battle (Blitz)"
+        const val SEARCH_BLITZ = "/search $BLITZ_ID"
         const val CANCEL = "/cancelsearch"
-        const val SEARCHING = "|updatesearch|{\"searching\":[\"gen9randombattle\"],\"games\":null}"
+        const val SEARCHING_BLITZ = "|updatesearch|{\"searching\":[\"$BLITZ_ID\"],\"games\":null}"
         const val NOT_SEARCHING = "|updatesearch|{\"searching\":[],\"games\":null}"
     }
 }
 
 /** Screenshot points; each has a heading in qa/scenarios/SearchAndCancel.md. */
-enum class SearchAndCancelCheckpoint { Searching, Cancelled }
+enum class SearchAndCancelCheckpoint { Picker, Searching, Cancelled, RecentPick }

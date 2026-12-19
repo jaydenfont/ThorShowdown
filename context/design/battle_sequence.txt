@@ -20,10 +20,12 @@ ShowdownClient-->Repository: LoginResult.Success(username, sid)
 Repository->WebView: WebSession.signIn(sid): sid cookie via CookieManager
 note over Repository: then loginState = LoggedIn
 
-BottomScreen->GameViewModel: onAction(FindBattle(Gen9RandomBattle))
-GameViewModel->Repository: startSearch(format) (only when logged in)
+Server-->ShowdownClient: |formats| (on connect)
+ShowdownClient-->Repository: Formats(list): FormatCatalog picks the saved format or Random Battle
+BottomScreen->GameViewModel: onAction(FindBattle)
+GameViewModel->Repository: startSearch() (picked format, only when logged in)
 Repository->Matchmaker: start(format): Requested, 10 s timeout
-Matchmaker->ShowdownClient: useTeam(null), search(format)
+Matchmaker->ShowdownClient: useTeam(null), search(format.id)
 ShowdownClient->Server: |/utm null, |/search format
 Server-->ShowdownClient: |updatesearch| searching = [format]
 Repository->Matchmaker: handle(UpdateSearch): Searching

@@ -1,13 +1,17 @@
 package com.example.thorshowdown.qa.robots
 
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import com.example.thorshowdown.ui.TestTags
 
-/** The main menu shown after login. */
+/** The main menu shown after login, with its format picker. */
 class MenuRobot(
     private val compose: ComposeTestRule,
 ) {
@@ -15,6 +19,37 @@ class MenuRobot(
     fun assertShownFor(username: String) {
         compose.awaitTag(TestTags.MENU_FIND_BATTLE)
         compose.onNodeWithTag(TestTags.MENU_USERNAME).assertTextContains(username, substring = true)
+    }
+
+    /** Checks the format button names [formatName]. */
+    fun assertFormatPicked(formatName: String) {
+        compose.onNodeWithTag(TestTags.MENU_FORMAT).assertTextContains(formatName, substring = true)
+    }
+
+    fun openFormatPicker() {
+        compose.onNodeWithTag(TestTags.MENU_FORMAT).performScrollTo().performClick()
+        compose.awaitTag(TestTags.FORMAT_PICKER)
+    }
+
+    /** Checks format [formatId] is listed and can be picked. */
+    fun assertFormatPlayable(formatId: String) {
+        option(formatId).assertIsEnabled()
+    }
+
+    /** Checks format [formatId] is listed but disabled. */
+    fun assertFormatDisabled(formatId: String) {
+        option(formatId).assertIsNotEnabled()
+    }
+
+    /** Checks the Recent list starts the picker with format [formatId]. */
+    fun assertRecent(formatId: String) {
+        compose.onNodeWithTag(TestTags.FORMAT_OPTION_PREFIX + formatId + TestTags.FORMAT_RECENT_SUFFIX).assertIsEnabled()
+    }
+
+    /** Picks format [formatId] from its section and waits for the picker to close. */
+    fun pickFormat(formatId: String) {
+        option(formatId).performClick()
+        compose.awaitTag(TestTags.MENU_FIND_BATTLE)
     }
 
     fun findBattle() {
@@ -62,4 +97,11 @@ class MenuRobot(
     fun assertIdle() {
         compose.awaitTag(TestTags.MENU_FIND_BATTLE)
     }
+
+    /** The picker row for [formatId] in its section, scrolled into view. */
+    private fun option(formatId: String) =
+        (TestTags.FORMAT_OPTION_PREFIX + formatId).let { tag ->
+            compose.onNodeWithTag(TestTags.FORMAT_PICKER).performScrollToNode(hasTestTag(tag))
+            compose.onNodeWithTag(tag)
+        }
 }

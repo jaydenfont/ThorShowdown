@@ -6,6 +6,10 @@ Design for [#10 Implement start of battle flow](https://github.com/jaydenfont/Th
 Where it fits: [architecture.md](architecture.md). Sessions: [session_manager.md](session_manager.md).
 Protocol: [showdown_api_notes.md](../research/showdown_api_notes.md) (Ladder search, `|updatesearch|`).
 
+> **Superseded in part by [format_picker.md](format_picker.md) (#30):** the `BattleFormat` enum is gone.
+> Searches use the `FormatInfo` picked from the server's catalogue, `FindBattle` has no argument and
+> `startSearch()` searches the pick. The search states, errors and timeout below are unchanged.
+
 ## Purpose
 
 Lets a logged-in user search the ladder for a Random Battle, see that the search is

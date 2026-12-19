@@ -3,6 +3,7 @@ package com.example.thorshowdown.data
 import com.example.thorshowdown.data.local.LocalDataSource
 import com.example.thorshowdown.data.local.SavedLogin
 import com.example.thorshowdown.fakes.FakeCredentialStore
+import com.example.thorshowdown.fakes.FakeFormatPreferences
 import com.example.thorshowdown.fakes.FakeShowdownClient
 import com.example.thorshowdown.fakes.FakeWebSession
 import com.example.thorshowdown.showdown.LoginFailure
@@ -32,7 +33,7 @@ class ShowdownRepositoryLoginTest {
         eventScope.cancel()
     }
 
-    private val repository = ShowdownRepository(client, LocalDataSource(credentials), FakeWebSession(), eventScope)
+    private val repository = ShowdownRepository(client, LocalDataSource(credentials, FakeFormatPreferences()), FakeWebSession(), eventScope)
 
     @Test
     fun ShowdownRepository_BeforeLoadingSavedLogin_StateIsLoading() {

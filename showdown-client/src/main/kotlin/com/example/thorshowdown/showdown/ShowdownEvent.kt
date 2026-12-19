@@ -76,6 +76,13 @@ public sealed interface ShowdownEvent {
         override val roomId: String = GLOBAL_ROOM_ID
     }
 
+    /** The server's format catalogue, sent on connect, in the server's order. */
+    public data class Formats(
+        val formats: List<FormatInfo>,
+    ) : ShowdownEvent {
+        override val roomId: String = GLOBAL_ROOM_ID
+    }
+
     /** This connection joined [roomId]. A battle room means a battle has started. */
     public data class RoomInit(
         override val roomId: String,

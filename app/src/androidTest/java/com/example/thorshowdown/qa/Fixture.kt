@@ -10,6 +10,12 @@ import com.example.thorshowdown.showdown.fakes.FakeShowdownServer
 enum class Fixture(
     private val file: String,
 ) {
+    /**
+     * The format catalogue the server sends on connect: the Featured Tiers, S/V Singles and
+     * S/V Doubles sections of the live server's list (December 2026).
+     */
+    Formats("formats.txt"),
+
     /** Room init, the turn-1 request (Gengar active, rqid 2) and the turn-1 events. */
     BattleStart("battle-start.txt"),
 
@@ -30,6 +36,9 @@ enum class Fixture(
     fun pushTo(server: FakeShowdownServer) {
         messages().forEach(server::push)
     }
+
+    /** This fixture's one message; throws if it holds several. */
+    fun message(): String = messages().single()
 
     private fun messages(): List<String> {
         val assets = InstrumentationRegistry.getInstrumentation().context.assets

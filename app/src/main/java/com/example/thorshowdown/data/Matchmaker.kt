@@ -1,5 +1,6 @@
 package com.example.thorshowdown.data
 
+import com.example.thorshowdown.showdown.FormatInfo
 import com.example.thorshowdown.showdown.NotConnectedException
 import com.example.thorshowdown.showdown.ShowdownClient
 import com.example.thorshowdown.showdown.ShowdownEvent
@@ -18,11 +19,12 @@ import kotlin.time.Duration.Companion.seconds
 /**
  * Runs ladder searches: sends the search commands and tracks [state] from the server's replies.
  * A search the server neither confirms nor refuses within 10 seconds ends as [SearchError.NoResponse];
- * the timer runs in [scope].
+ * the timer runs in [scope]. [formatById] looks up the formats the server says it's searching.
  */
 class Matchmaker(
     private val client: ShowdownClient,
     private val scope: CoroutineScope,
+    private val formatById: (String) -> FormatInfo?,
 ) {
     private val _state = MutableStateFlow<SearchState>(SearchState.Idle())
     val state: StateFlow<SearchState> = _state.asStateFlow()
@@ -40,8 +42,8 @@ class Matchmaker(
         }
     }
 
-    /** Searches the ladder for [format] without a team. Ignored unless idle. */
-    suspend fun start(format: BattleFormat) {
+    /** Searches the ladder for [format] without a team, so it must be a preset-team format. Ignored unless idle. */
+    suspend fun start(format: FormatInfo) {
         if (!claimSearch(format)) {
             logger.info { "Ignoring search for ${format.id}: already ${_state.value}" }
             return
@@ -71,7 +73,7 @@ class Matchmaker(
     }
 
     /** Moves Idle → Requested atomically, so two quick taps can't both send a search. */
-    private fun claimSearch(format: BattleFormat): Boolean {
+    private fun claimSearch(format: FormatInfo): Boolean {
         var claimed = false
         _state.update { current ->
             claimed = current is SearchState.Idle
@@ -115,7 +117,7 @@ class Matchmaker(
 
     /** The server lists what it's searching; anything else (cancelled, matched, dropped) means idle. */
     private fun onUpdateSearch(searching: List<String>) {
-        val format = BattleFormat.entries.firstOrNull { it.id in searching }
+        val format = searching.firstNotNullOfOrNull(formatById)
         _state.value = format?.let { SearchState.Searching(it) } ?: SearchState.Idle()
     }
 

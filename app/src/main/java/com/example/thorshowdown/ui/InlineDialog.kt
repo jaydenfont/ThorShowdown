@@ -31,7 +31,8 @@ private const val SCRIM_ALPHA = 0.32f
  * A dialog drawn inside the screen's own layout, over [BoxScope]'s content, instead of in a separate
  * window. The bottom screen is a `Presentation`, and a dialog window can't be opened from a
  * presentation's context (and one opened from the Activity's lands on the top display), so the
- * bottom screen uses this. Tapping outside the card calls [onDismissRequest].
+ * bottom screen uses this. Tapping outside the card calls [onDismissRequest]. [text] gets the
+ * height left after the title and buttons, so a lazy list in it scrolls instead of pushing them off.
  */
 @Composable
 fun BoxScope.InlineDialog(
@@ -55,7 +56,8 @@ fun BoxScope.InlineDialog(
     ) {
         Column(modifier = Modifier.padding(DIALOG_PADDING), verticalArrangement = Arrangement.spacedBy(DIALOG_SPACING)) {
             ProvideTextStyle(MaterialTheme.typography.headlineSmall) { title() }
-            text()
+            // Long content (e.g. a scrolling list) shrinks to fit, so the buttons stay on screen.
+            Box(modifier = Modifier.weight(1f, fill = false)) { text() }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 dismissButton?.invoke()
                 confirmButton()

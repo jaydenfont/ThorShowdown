@@ -177,7 +177,61 @@ class ProtocolParserTest {
         assertEquals(listOf(ShowdownEvent.UpdateSearch(searching = emptyList(), games = emptyMap())), events)
     }
 
+    @Test
+    fun ProtocolParser_FormatsFromLiveServer_ReturnsEachFormatWithItsSectionAndFlags() {
+        val raw =
+            "|formats|,1|Featured Tiers|[Gen 9] Random Battle,4f|[Gen 9 Champions] VGC 2026 Reg M-D,5e" +
+                "|,1|S/V Singles|[Gen 9] Unrated Random Battle,b|[Gen 9] CAP,c"
+
+        val events = ProtocolParser.parse(raw)
+
+        val expected =
+            ShowdownEvent.Formats(
+                listOf(
+                    FormatInfo("gen9randombattle", "[Gen 9] Random Battle", FEATURED, presetTeam = true, searchable = true),
+                    FormatInfo(
+                        "gen9championsvgc2026regmd",
+                        "[Gen 9 Champions] VGC 2026 Reg M-D",
+                        FEATURED,
+                        presetTeam = false,
+                        searchable = true,
+                    ),
+                    FormatInfo(
+                        "gen9unratedrandombattle",
+                        "[Gen 9] Unrated Random Battle",
+                        SV_SINGLES,
+                        presetTeam = true,
+                        searchable = true,
+                    ),
+                    FormatInfo("gen9cap", "[Gen 9] CAP", SV_SINGLES, presetTeam = false, searchable = false),
+                ),
+            )
+        assertEquals(listOf(expected), events)
+    }
+
+    @Test
+    fun ProtocolParser_FormatsWithLocalLadderMarker_SkipsTheMarker() {
+        val raw = "|formats|,1|$FEATURED|,LL|[Gen 9] Random Battle,4f"
+
+        val events = ProtocolParser.parse(raw)
+
+        val expected = FormatInfo("gen9randombattle", "[Gen 9] Random Battle", FEATURED, presetTeam = true, searchable = true)
+        assertEquals(listOf(ShowdownEvent.Formats(listOf(expected))), events)
+    }
+
+    @Test
+    fun ProtocolParser_FormatWithoutHexFlags_SkipsOnlyThatFormat() {
+        val raw = "|formats|,1|$FEATURED|[Gen 9] Odd Format|[Gen 9] OU,e"
+
+        val events = ProtocolParser.parse(raw)
+
+        val expected = FormatInfo("gen9ou", "[Gen 9] OU", FEATURED, presetTeam = false, searchable = true)
+        assertEquals(listOf(ShowdownEvent.Formats(listOf(expected))), events)
+    }
+
     private companion object {
         const val BATTLE_ROOM = "battle-gen9randombattle-123"
+        const val FEATURED = "Featured Tiers"
+        const val SV_SINGLES = "S/V Singles"
     }
 }

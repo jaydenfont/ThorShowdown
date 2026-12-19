@@ -2,14 +2,27 @@ package com.example.thorshowdown.ui
 
 import com.example.thorshowdown.data.BattleResult
 import com.example.thorshowdown.data.BattleSession
+import com.example.thorshowdown.data.FormatsState
 import com.example.thorshowdown.data.SearchState
 import com.example.thorshowdown.data.SessionsState
 
-/** The main menu: the search control, and whether logging out would abandon an unfinished battle. */
+/**
+ * The main menu: the search control with its format picker, and whether logging out would abandon
+ * an unfinished battle.
+ */
 data class MenuUiState(
     val search: SearchState,
+    val picker: FormatPickerUiState,
     val hasUnfinishedBattle: Boolean,
-)
+) {
+    companion object {
+        fun from(
+            search: SearchState,
+            formats: FormatsState,
+            hasUnfinishedBattle: Boolean,
+        ) = MenuUiState(search, FormatPickerUiState.from(formats), hasUnfinishedBattle)
+    }
+}
 
 /** The list of battles the user is in. */
 data class ActiveRoomsUiState(

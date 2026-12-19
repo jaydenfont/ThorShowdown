@@ -12,5 +12,5 @@ Test: `app/src/androidTest/.../qa/scenarios/ForfeitAndLeaveScenario.kt`.
 - Top: as in ConfirmForfeit.
 
 ## BackInMenu
-- Bottom: the main menu again: "Logged in as qa-player" and "Start battle (Random Battle)".
+- Bottom: the main menu again: "Logged in as qa-player", "Format: [Gen 9] Random Battle" and "Start battle".
 - Top: the idle status line (no battle).

@@ -4,6 +4,7 @@ import com.example.thorshowdown.data.ShowdownRepository
 import com.example.thorshowdown.data.local.LocalDataSource
 import com.example.thorshowdown.fakes.FakeAbilityDex
 import com.example.thorshowdown.fakes.FakeCredentialStore
+import com.example.thorshowdown.fakes.FakeFormatPreferences
 import com.example.thorshowdown.fakes.FakeItemDex
 import com.example.thorshowdown.fakes.FakeMoveDex
 import com.example.thorshowdown.fakes.FakeShowdownClient
@@ -85,7 +86,8 @@ class GameViewModelTopScreenTest {
             assertNull(viewModel.topState.value.battleRoomId)
         }
 
-    private val repository = ShowdownRepository(client, LocalDataSource(FakeCredentialStore()), FakeWebSession(), eventScope)
+    private val repository =
+        ShowdownRepository(client, LocalDataSource(FakeCredentialStore(), FakeFormatPreferences()), FakeWebSession(), eventScope)
 
     private fun loggedInViewModel(): GameViewModel =
         GameViewModel(repository, FakeMoveDex(), FakeItemDex(), FakeAbilityDex()).also {

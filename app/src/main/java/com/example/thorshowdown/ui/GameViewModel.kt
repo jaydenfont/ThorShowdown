@@ -6,9 +6,10 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.thorshowdown.ThorShowdownApp
-import com.example.thorshowdown.data.BattleFormat
 import com.example.thorshowdown.data.BattleSession
+import com.example.thorshowdown.data.FormatsState
 import com.example.thorshowdown.data.LoginState
+import com.example.thorshowdown.data.SearchState
 import com.example.thorshowdown.data.SessionsState
 import com.example.thorshowdown.data.ShowdownRepository
 import com.example.thorshowdown.data.moves.MoveDex
@@ -57,9 +58,13 @@ sealed interface UserAction {
     /** Decline the saved login and show the form. */
     data object UseDifferentAccount : UserAction
 
-    data class FindBattle(
-        val format: BattleFormat,
+    /** Pick ladder format [formatId] for the next search. */
+    data class SelectFormat(
+        val formatId: String,
     ) : UserAction
+
+    /** Search the ladder for the picked format. */
+    data object FindBattle : UserAction
 
     data object CancelSearch : UserAction
 
@@ -122,6 +127,14 @@ private fun dexNames(
     abilityDex: AbilityDex,
 ) = combine(moveDex.moves, itemDex.names, abilityDex.names, ::DexNames)
 
+/** The repository state the menu's search control is built from. */
+private data class MenuInputs(
+    val search: SearchState,
+    val formats: FormatsState,
+)
+
+private fun menuInputs(repository: ShowdownRepository) = combine(repository.searchState, repository.formats, ::MenuInputs)
+
 /** Shared by both displays. Turns repository state into per-screen UI state. */
 class GameViewModel(
     private val repository: ShowdownRepository,
@@ -145,10 +158,10 @@ class GameViewModel(
         combine(
             repository.loginState,
             useDifferentAccount,
-            repository.searchState,
+            menuInputs(repository),
             repository.sessions,
             combine(dexNames(moveDex, itemDex, abilityDex), destination, ::Look),
-        ) { state, declined, search, sessions, look ->
+        ) { state, declined, menuInputs, sessions, look ->
             val dex = look.dex
             val where = look.destination
             val login = LoginUiState.from(state, declined)
@@ -162,8 +175,9 @@ class GameViewModel(
                     BottomUiState(
                         login,
                         menu =
-                            MenuUiState(
-                                search,
+                            MenuUiState.from(
+                                menuInputs.search,
+                                menuInputs.formats,
                                 hasUnfinishedBattle =
                                     sessions.sessions.values.any {
                                         it.result ==
@@ -193,7 +207,8 @@ class GameViewModel(
             is UserAction.LogIn -> viewModelScope.launch { repository.login(action.username, action.password) }
             UserAction.ContinueAsSaved -> viewModelScope.launch { repository.loginWithSaved() }
             UserAction.UseDifferentAccount -> useDifferentAccount.value = true
-            is UserAction.FindBattle -> viewModelScope.launch { repository.startSearch(action.format) }
+            is UserAction.SelectFormat -> viewModelScope.launch { repository.selectFormat(action.formatId) }
+            UserAction.FindBattle -> viewModelScope.launch { repository.startSearch() }
             UserAction.CancelSearch -> viewModelScope.launch { repository.cancelSearch() }
             is UserAction.LeaveBattle -> viewModelScope.launch { repository.leave(action.roomId) }
             is UserAction.ChooseMove -> inCurrentBattle { repository.chooseMove(it, action.slot, action.terastallize) }

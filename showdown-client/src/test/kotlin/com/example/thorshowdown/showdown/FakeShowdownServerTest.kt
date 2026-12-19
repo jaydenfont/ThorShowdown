@@ -4,6 +4,7 @@ import com.example.thorshowdown.showdown.fakes.FakeLoginApi
 import com.example.thorshowdown.showdown.fakes.FakeShowdownServer
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -29,6 +30,19 @@ class FakeShowdownServerTest {
             val result = client.login(USERNAME, PASSWORD)
 
             assertEquals(LoginResult.Success(USERNAME, FakeLoginApi.VALID_SID), result)
+        }
+
+    @Test
+    fun FakeShowdownServer_FormatsMessageSet_ClientGetsTheCatalogueOnConnect() =
+        runTest(UnconfinedTestDispatcher()) {
+            server.formatsMessage = FORMATS_MESSAGE
+            val client = newClient()
+            val received = async { client.events.first { it is ShowdownEvent.Formats } }
+
+            client.connect()
+
+            val expected = FormatInfo("gen9randombattle", "[Gen 9] Random Battle", FEATURED, presetTeam = true, searchable = true)
+            assertEquals(ShowdownEvent.Formats(listOf(expected)), received.await())
         }
 
     @Test
@@ -85,6 +99,8 @@ class FakeShowdownServerTest {
     private fun TestScope.newClient(): ShowdownClient = DefaultShowdownClient(CONFIG, server, FakeLoginApi(), backgroundScope)
 
     private companion object {
+        const val FEATURED = "Featured Tiers"
+        const val FORMATS_MESSAGE = "|formats|,1|$FEATURED|[Gen 9] Random Battle,4f"
         val CONFIG = ShowdownConfig(socketUrl = "wss://test.invalid/showdown/websocket")
         const val USERNAME = "qa-player"
         const val PASSWORD = "canary-password"

@@ -8,5 +8,5 @@ Test: `app/src/androidTest/.../qa/scenarios/LoginScenario.kt`.
 - Top: the idle status line; no WebView content yet.
 
 ## MenuShown
-- Bottom: "Logged in as qa-player" and a "Start battle (Random Battle)" button. No spinner, no error text.
+- Bottom: "Logged in as qa-player", a "Format: [Gen 9] Random Battle" button and a "Start battle" button. No spinner, no error text.
 - Top: the idle status line (no battle). If the WebView is visible it shows no Showdown header, chat or controls.

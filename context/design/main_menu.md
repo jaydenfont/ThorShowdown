@@ -10,7 +10,7 @@ Part of [architecture.md](architecture.md).
 |---|---|
 | Where | **Bottom screen**, not the top as the #8 issue says: the top is the view-only WebView and keeps following the current battle; one interactive surface means one set of navigation state. |
 | Entries | Start battle, Active rooms, Log out are real. Ladder, Teambuilder, Settings are disabled "(coming soon)". |
-| Start battle | Searches Gen9 Random Battle at once through the existing `Matchmaker`. The entry becomes "Searching… Cancel" and shows the same refusal/timeout errors the lobby showed. Format and team choice come with #15 / #17. |
+| Start battle | Searches the format picked above it (Random Battle until the user picks another; see [format_picker.md](format_picker.md), #30) through the existing `Matchmaker`. The entry becomes "Searching… Cancel" and shows the same refusal/timeout errors the lobby showed. Team choice comes with #17. |
 | Active rooms | One row per session: title, turn or result. Tap shows that battle on both screens (`selectRoom`). Leave per row, with "Forfeit and leave?" first when unfinished. Format isn't shown (the session doesn't keep it). |
 | Getting there | A **Menu** button in the battle header (beside Log and Timer). It opens the menu without changing the current room, so the top keeps showing that battle. |
 | Where the app lands | The menu after startup/login; the battle if one is already running. A battle that starts (`|init|`) is shown at once. Leaving the last battle returns to the menu. Leaving from the Active rooms list stays on the list. |

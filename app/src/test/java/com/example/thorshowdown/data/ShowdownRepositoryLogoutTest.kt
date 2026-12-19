@@ -3,8 +3,10 @@ package com.example.thorshowdown.data
 import com.example.thorshowdown.data.local.LocalDataSource
 import com.example.thorshowdown.data.local.SavedLogin
 import com.example.thorshowdown.fakes.FakeCredentialStore
+import com.example.thorshowdown.fakes.FakeFormatPreferences
 import com.example.thorshowdown.fakes.FakeShowdownClient
 import com.example.thorshowdown.fakes.FakeWebSession
+import com.example.thorshowdown.showdown.FormatInfo
 import com.example.thorshowdown.showdown.RoomType
 import com.example.thorshowdown.showdown.ShowdownEvent
 import kotlinx.coroutines.test.TestScope
@@ -20,7 +22,7 @@ class ShowdownRepositoryLogoutTest {
     private val webSession = FakeWebSession()
 
     private fun TestScope.newRepository(): ShowdownRepository =
-        ShowdownRepository(client, LocalDataSource(credentials), webSession, backgroundScope)
+        ShowdownRepository(client, LocalDataSource(credentials, FakeFormatPreferences()), webSession, backgroundScope)
 
     @Test
     fun ShowdownRepository_Logout_ForgetsTheSavedLogin() =
@@ -73,7 +75,8 @@ class ShowdownRepositoryLogoutTest {
         runTest(UnconfinedTestDispatcher()) {
             val repository = newRepository()
             repository.login(FakeShowdownClient.USERNAME, PASSWORD)
-            repository.startSearch(BattleFormat.Gen9RandomBattle)
+            client.emit(ShowdownEvent.Formats(listOf(RANDOM_BATTLE)))
+            repository.startSearch()
 
             repository.logout()
 
@@ -94,6 +97,7 @@ class ShowdownRepositoryLogoutTest {
         }
 
     private companion object {
+        val RANDOM_BATTLE = FormatInfo("gen9randombattle", "[Gen 9] Random Battle", "Featured Tiers", presetTeam = true, searchable = true)
         const val PASSWORD = "hunter2"
         const val BATTLE_1 = "battle-gen9randombattle-1"
     }

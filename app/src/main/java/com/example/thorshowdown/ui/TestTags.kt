@@ -12,6 +12,12 @@ object TestTags {
     const val MENU_FIND_BATTLE = "menu.findBattle"
     const val MENU_SEARCHING = "menu.searching"
     const val MENU_CANCEL_SEARCH = "menu.cancelSearch"
+    const val MENU_FORMAT = "menu.format"
+    const val FORMAT_PICKER = "formatPicker"
+
+    /** One format in the picker; append the format ID, plus [FORMAT_RECENT_SUFFIX] in the Recent list. */
+    const val FORMAT_OPTION_PREFIX = "formatPicker.option."
+    const val FORMAT_RECENT_SUFFIX = ".recent"
     const val BATTLE_WAITING = "battle.waiting"
     const val BATTLE_UNDO = "battle.undo"
     const val BATTLE_PARTY = "battle.party"

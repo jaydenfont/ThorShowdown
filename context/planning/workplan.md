@@ -34,7 +34,7 @@ a WebView, and survive a dropped connection.
 
 | Status | Issue | Depends on | Notes |
 |---|---|---|---|
-| [ ] | [#8 Implement main menu](https://github.com/jaydenfont/ThorShowdown/issues/8) | #5, #10 | P0 minimum: Login/Logout, Start battle, Active rooms. Ladder, Teambuilder, Settings can be stubs. |
+| [x] | [#8 Implement main menu](https://github.com/jaydenfont/ThorShowdown/issues/8) | #5, #10 | Bottom-screen menu: Start battle, Active rooms, Log out; Ladder, Teambuilder, Settings are disabled stubs. Design: [main_menu.md](../design/main_menu.md). |
 | [ ] | [#9 Implement Gamepad controls](https://github.com/jaydenfont/ThorShowdown/issues/9) | #7, #8 | Touch first in #7/#8, then map Thor buttons for menu and battle. |
 | [ ] | [#12 Reconnecting to battles](https://github.com/jaydenfont/ThorShowdown/issues/12) | #1, #6, #4 | Native client rejoins rooms and restores the latest `\|request\|`; WebView reloads the room. |
 | [ ] | [#11 Error Handling and Logging](https://github.com/jaydenfont/ThorShowdown/issues/11) (**finish**) | #1, #6 | Surface server errors/popups in the UI. |

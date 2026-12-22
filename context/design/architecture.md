@@ -15,6 +15,7 @@ Status: high-level design plus stub scaffolding in `app/`. Component designs:
 - [team_preview.md](team_preview.md): team preview, picking who to bring and the lead (#27).
 - [doubles.md](doubles.md): doubles turns, per-slot choices and target selection (#28).
 - [gimmicks.md](gimmicks.md): battle gimmicks (Mega Evolution, Ultra Burst, Terastallization) on one model (#29).
+- [release.md](release.md): versions, the signing key and the release workflow; the app id is `io.github.jaydenfont.thorshowdown` (#38).
 
 ## Key decision: native client + view-only WebView (option A1)
 

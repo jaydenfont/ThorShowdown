@@ -62,3 +62,14 @@ Kotlin + Jetpack Compose. Modules:
   every PR and on pushes to `main`.
 - Bottom-screen testing on the emulator needs a secondary display
   (Extended Controls → Displays → Add secondary display → Apply changes).
+
+## Releases
+- Design and steps: `context/design/release.md`. Semver tags (`v0.1.0-alpha.1`); pushing a `v*` tag runs
+  `.github/workflows/release.yml`, which builds the signed APK and creates the GitHub release itself.
+- Cut `release/vX` off a green `origin/main`; bump `versionName` (no `v`) and `versionCode` (+1) there, never
+  on `main`. The workflow fails if the tag isn't `v` + `versionName`.
+- The app id is `io.github.jaydenfont.thorshowdown`; the Kotlin package and `namespace` stay
+  `com.example.thorshowdown`. Instrumentation runs as `io.github.jaydenfont.thorshowdown.test`.
+- The signing key is never in the repo. Release builds are signed only when `RELEASE_KEYSTORE_PATH`,
+  `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS` and `RELEASE_KEY_PASSWORD` are set (GitHub secrets in CI).
+  Never print or commit them.

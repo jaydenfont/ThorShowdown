@@ -31,11 +31,17 @@
     <string name="format_picker_recent">Recent</string>
     <string name="format_picker_close">Close</string>
     <string name="format_not_singles">Doubles and multi battles (coming soon)</string>
+    <string name="menu_team">Team: %1$s</string>
+    <string name="menu_team_none">Team: none yet</string>
+    <string name="team_picker_title">Choose a team</string>
+    <string name="team_picker_empty">No teams for this format yet. Import one in Teams.</string>
+    <string name="team_picker_manage">Teams</string>
+    <string name="team_picker_close">Close</string>
     <string name="menu_searching">Searching for an opponent…</string>
     <string name="menu_cancel_search">Cancel</string>
     <string name="menu_active_rooms">Active rooms</string>
     <string name="menu_ladder">Ladder</string>
-    <string name="menu_teambuilder">Teambuilder</string>
+    <string name="menu_teams">Teams</string>
     <string name="menu_settings">Settings</string>
     <string name="menu_coming_soon">%1$s (coming soon)</string>
     <string name="menu_logout">Log out</string>
@@ -152,4 +158,28 @@
     <string name="lobby_error_interrupted">Search stopped: %1$s Search again to keep looking.</string>
     <string name="lobby_error_no_response">Showdown didn\'t respond to the search. Try again.</string>
     <string name="lobby_error_send_failed">Not connected to Showdown. Try again.</string>
+
+    <!-- Teams (bottom screen) -->
+    <string name="teams_title">Teams</string>
+    <string name="teams_empty">No teams yet. Import one from Showdown\'s export text or a pokepast.es link.</string>
+    <string name="teams_import">Import a team</string>
+    <string name="team_import_title">Import a team</string>
+    <string name="team_import_input">Export text or pokepast.es link</string>
+    <string name="team_import_format">For: %1$s</string>
+    <string name="team_import_submit">Import</string>
+    <string name="team_import_cancel">Cancel</string>
+    <string name="team_import_importing">Importing…</string>
+    <string name="team_view_delete">Delete</string>
+    <string name="team_view_close">Close</string>
+    <string name="team_delete_title">Delete %1$s?</string>
+    <string name="team_delete_text">The team is removed from this device.</string>
+    <string name="team_delete_confirm">Delete</string>
+    <string name="team_delete_dismiss">Keep</string>
+
+    <!-- Team import failures, one per TeamImportError -->
+    <string name="team_import_error_blank">Paste a team or a link first.</string>
+    <string name="team_import_error_unsupported_link">Only pokepast.es links can be imported.</string>
+    <string name="team_import_error_fetch_failed">Couldn\'t download that paste. Check the link and your connection.</string>
+    <string name="team_import_error_unreadable_paste">That link didn\'t return a paste.</string>
+    <string name="team_import_error_no_pokemon">No Pokémon found in that text.</string>
 </resources>

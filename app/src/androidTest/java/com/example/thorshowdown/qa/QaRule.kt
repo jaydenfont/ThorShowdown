@@ -9,6 +9,7 @@ import com.example.thorshowdown.ThorShowdownApp
 import com.example.thorshowdown.qa.robots.BattleRobot
 import com.example.thorshowdown.qa.robots.LoginRobot
 import com.example.thorshowdown.qa.robots.MenuRobot
+import com.example.thorshowdown.qa.robots.TeamsRobot
 import com.example.thorshowdown.showdown.fakes.FakeShowdownServer
 import org.junit.rules.RuleChain
 import org.junit.rules.TestRule
@@ -33,6 +34,7 @@ class QaRule(
     val login = LoginRobot(compose)
     val menu = MenuRobot(compose)
     val battle = BattleRobot(compose)
+    val teams = TeamsRobot(compose)
 
     /** Logs in as the canary player through the form and waits for the menu. */
     fun logInToMenu() {

@@ -30,7 +30,7 @@ import com.example.thorshowdown.data.SearchState
 private val SCREEN_PADDING = 24.dp
 private val ITEM_SPACING = 12.dp
 
-/** The main menu (#8): start a battle, see active rooms, log out; the rest is not built yet. */
+/** The main menu (#8): start a battle (with a team, #17), see active rooms, manage teams, log out; the rest is not built yet. */
 @Composable
 fun MenuScreen(
     username: String,
@@ -39,6 +39,7 @@ fun MenuScreen(
 ) {
     var confirmingLogout by rememberSaveable { mutableStateOf(false) }
     var pickingFormat by rememberSaveable { mutableStateOf(false) }
+    var pickingTeam by rememberSaveable { mutableStateOf(false) }
     DialogHost {
         Column(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(SCREEN_PADDING),
@@ -50,15 +51,20 @@ fun MenuScreen(
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.testTag(TestTags.MENU_USERNAME),
             )
-            SearchControl(state, onAction, onOpenPicker = { pickingFormat = true })
+            SearchControl(state, onAction, onOpenPicker = { pickingFormat = true }, onOpenTeamPicker = { pickingTeam = true })
             OutlinedButton(
                 onClick = { onAction(UserAction.OpenActiveRooms) },
                 modifier = Modifier.fillMaxWidth().testTag(TestTags.MENU_ACTIVE_ROOMS),
             ) {
                 Text(stringResource(R.string.menu_active_rooms))
             }
+            OutlinedButton(
+                onClick = { onAction(UserAction.OpenTeams) },
+                modifier = Modifier.fillMaxWidth().testTag(TestTags.MENU_TEAMS),
+            ) {
+                Text(stringResource(R.string.menu_teams))
+            }
             ComingSoon(R.string.menu_ladder)
-            ComingSoon(R.string.menu_teambuilder)
             ComingSoon(R.string.menu_settings)
             TextButton(
                 onClick = { if (state.hasUnfinishedBattle) confirmingLogout = true else onAction(UserAction.LogOut) },
@@ -75,6 +81,21 @@ fun MenuScreen(
                     pickingFormat = false
                 },
                 onDismiss = { pickingFormat = false },
+            )
+        }
+        val team = state.team
+        if (pickingTeam && team != null) {
+            TeamPickerDialog(
+                team = team,
+                onChoose = { teamId ->
+                    onAction(UserAction.ChooseTeam(teamId))
+                    pickingTeam = false
+                },
+                onManage = {
+                    pickingTeam = false
+                    onAction(UserAction.OpenTeams)
+                },
+                onDismiss = { pickingTeam = false },
             )
         }
         if (confirmingLogout) {
@@ -111,20 +132,25 @@ private fun ComingSoon(label: Int) {
     }
 }
 
-/** The format to search (opens the picker) and Start battle; while searching, the format and Cancel. */
+/**
+ * The format to search (opens the picker), its team when it takes one (opens the team picker) and
+ * Start battle; while searching, the format and Cancel.
+ */
 @Composable
 private fun SearchControl(
     state: MenuUiState,
     onAction: (UserAction) -> Unit,
     onOpenPicker: () -> Unit,
+    onOpenTeamPicker: () -> Unit,
 ) {
     when (val search = state.search) {
         is SearchState.Idle -> {
             search.error?.let { Text(searchErrorText(it), color = MaterialTheme.colorScheme.error) }
             FormatRow(state.picker.selected, onOpenPicker, Modifier.fillMaxWidth())
+            state.team?.let { TeamRow(it, onOpenTeamPicker, Modifier.fillMaxWidth()) }
             Button(
                 onClick = { onAction(UserAction.FindBattle) },
-                enabled = state.picker.selected != null,
+                enabled = state.canStart,
                 modifier = Modifier.fillMaxWidth().testTag(TestTags.MENU_FIND_BATTLE),
             ) {
                 Text(stringResource(R.string.menu_start_battle))

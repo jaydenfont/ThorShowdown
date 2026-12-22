@@ -60,7 +60,7 @@ Goal: queue and play a VGC (doubles, bring-4) ladder game with your own team. Um
 | Status | Issue | Depends on | Notes |
 |---|---|---|---|
 | [x] | [#30 Format picker](https://github.com/jaydenfont/ThorShowdown/issues/30) | #10 | Pick the ladder format instead of the hard-coded Random Battle. Prerequisite for #17 and #27. Design: [format_picker.md](../design/format_picker.md). |
-| [ ] | [#17 Team Selection](https://github.com/jaydenfont/ThorShowdown/issues/17) | format picker | Cloud teams and pasted PokePaste teams, sent with `/utm` before `/search`. |
+| [x] | [#17 Team Selection](https://github.com/jaydenfont/ThorShowdown/issues/17) | format picker | Imported export text and PokePaste teams, sent packed with `/utm` before `/search`. Cloud teams split out as [#32](https://github.com/jaydenfont/ThorShowdown/issues/32). Design: [team_selection.md](../design/team_selection.md). |
 | [ ] | [#27 Team preview](https://github.com/jaydenfont/ThorShowdown/issues/27) | #17 | Pick 4 of 6 and the lead order, `/team`. |
 | [ ] | [#28 Doubles choices and target selection](https://github.com/jaydenfont/ThorShowdown/issues/28) | #27 | Two active slots, per-move targets, per-slot forced switch and `pass`. Biggest design change. |
 | [ ] | [#29 Mega Evolution](https://github.com/jaydenfont/ThorShowdown/issues/29) | #28 | Gimmick toggle next to Tera. |

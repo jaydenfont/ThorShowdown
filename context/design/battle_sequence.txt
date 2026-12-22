@@ -24,9 +24,10 @@ Server-->ShowdownClient: |formats| (on connect)
 ShowdownClient-->Repository: Formats(list): FormatCatalog picks the saved format or Random Battle
 BottomScreen->GameViewModel: onAction(FindBattle)
 GameViewModel->Repository: startSearch() (picked format, only when logged in)
-Repository->Matchmaker: start(format): Requested, 10 s timeout
-Matchmaker->ShowdownClient: useTeam(null), search(format.id)
-ShowdownClient->Server: |/utm null, |/search format
+Repository->TeamLibrary: packedTeamFor(format) (formats without preset teams only)
+Repository->Matchmaker: start(format, packedTeam): Requested, 10 s timeout
+Matchmaker->ShowdownClient: useTeam(packedTeam or null), search(format.id)
+ShowdownClient->Server: |/utm <packed team> or null, |/search format
 Server-->ShowdownClient: |updatesearch| searching = [format]
 Repository->Matchmaker: handle(UpdateSearch): Searching
 note over Server: matchmaking (async, can take minutes)

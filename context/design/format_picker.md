@@ -18,13 +18,13 @@ without an app update. Formats the app can't play yet are listed but disabled, w
 | Source | The server's `\|formats\|` message, sent on every connect. The client parses it into `ShowdownEvent.Formats(List<FormatInfo>)`. |
 | Parsing | Flat `\|`-separated list. An empty field or one starting with `,` (e.g. `,1`) is a section marker, and the next field is the section name. `,LL` (local ladder) is skipped. Every other field is `<name>,<hex flags>`: bit `1` preset team, bit `2` searchable. The ID is `toId(name)`. An entry without hex flags is skipped and logged. The legacy suffix forms (`,#`, `,,`) aren't handled: the live server no longer sends them. |
 | Listed | Only searchable formats, in the server's order and grouped by section. The live list (December 2026) has 351 formats, 89 of them searchable. |
-| Support | `FormatInfo.support()`: `NotSingles` if the name or section mentions doubles, VGC, triples, multi, free-for-all or 2v2; otherwise `NeedsTeam` without a preset team; otherwise `Playable`. The catalogue doesn't give the game type, and "Featured Tiers" mixes singles with VGC, so the name is checked as well as the section, like Showdown's own client does. The rule loosens as #17 (teams) and #28 (doubles) land. |
+| Support | `FormatInfo.support()`: `NotSingles` if the name or section mentions doubles, VGC, triples, multi, free-for-all or 2v2; otherwise `Playable`. (Until #17 a format without a preset team was `NeedsTeam`; teams are now imported and chosen, see [team_selection.md](team_selection.md).) The catalogue doesn't give the game type, and "Featured Tiers" mixes singles with VGC, so the name is checked as well as the section, like Showdown's own client does. The rule loosens again when #28 (doubles) lands. |
 | Owner | `FormatCatalog`, a small class owned by the Repository next to the `Matchmaker`. It keeps the catalogue and the pick. The Matchmaker only searches, and looks formats up through `FormatCatalog::find`. |
 | Pick | `FormatsState.selected`: the most recent playable pick that's still in the catalogue; otherwise `gen9randombattle`; otherwise the first playable format. A pick that isn't catalogued or playable is ignored. |
 | Recent | The last 3 picks, most recent first, saved as format IDs through `LocalDataSource` (`FormatPreferences`, DataStore file `formats`). Saved IDs that aren't in the catalogue stay saved but aren't shown. |
 | Loading | `formats`/`selected` are null until the catalogue arrives. The format row and Find are disabled meanwhile ("Loading formats…"). There's no built-in fallback list. |
 | Disconnect | The catalogue is kept; the server sends it again on the next connect. |
-| Search | `startSearch()` takes no argument and searches the pick. It's ignored before login and before the catalogue arrives. Every playable format has a preset team, so `\|/utm null` still comes first. |
+| Search | `startSearch()` takes no argument and searches the pick. It's ignored before login and before the catalogue arrives. A preset-team format sends `\|/utm null` first; any other format sends its chosen team, packed (#17, [team_selection.md](team_selection.md)). |
 | UI | Main menu (bottom screen, [main_menu.md](main_menu.md)): "Format: <name>" (opens the picker) above "Start battle". The picker is an `InlineDialog`: a Recent section, then every section, with disabled formats saying why. While searching, the menu shows the format being searched. The picker parts are `FormatRow` and `FormatPickerDialog` (`FormatPicker.kt`), with `FormatPickerUiState` in `MenuUiState.picker`. |
 
 ## Architecture
@@ -100,7 +100,7 @@ ProtocolParser.parse("|formats|,1|Featured Tiers|[Gen 9] Random Battle,4f|[Gen 9
 
 ```kotlin
 // :app data
-enum class FormatSupport { Playable, NeedsTeam, NotSingles }
+enum class FormatSupport { Playable, NotSingles }
 fun FormatInfo.support(): FormatSupport
 
 data class FormatsState(

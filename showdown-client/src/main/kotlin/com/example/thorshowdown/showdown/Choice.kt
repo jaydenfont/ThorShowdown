@@ -29,12 +29,12 @@ public sealed interface Choice {
 public sealed interface SlotChoice {
     /**
      * Use the move in [slot] (1-4) at [target] (doubles only, for moves that take one), optionally
-     * Terastallizing first.
+     * using a [gimmick] first (Mega Evolution, Terastallization…).
      */
     public data class Move(
         val slot: Int,
         val target: TargetLoc? = null,
-        val terastallize: Boolean = false,
+        val gimmick: Gimmick? = null,
     ) : SlotChoice
 
     /** Switch to the Pokémon at [slot] in the request's team order. */
@@ -62,10 +62,10 @@ private fun SlotChoice.toProtocol(): String =
         SlotChoice.Pass -> Protocol.Choice.PASS
     }
 
-/** Showdown's own order: the move, then the target, then the Terastallization. */
+/** Showdown's own order: the move, then the target, then the gimmick. */
 private fun moveText(move: SlotChoice.Move): String {
     val parts = mutableListOf(Protocol.Choice.MOVE, move.slot.toString())
     move.target?.let { parts += it.toProtocol() }
-    if (move.terastallize) parts += Protocol.Choice.TERASTALLIZE
+    move.gimmick?.let { parts += it.keyword }
     return parts.joinToString(Protocol.ARG_SEPARATOR)
 }

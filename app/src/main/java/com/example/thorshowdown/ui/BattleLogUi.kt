@@ -86,6 +86,18 @@ sealed interface LogLine {
         val type: String,
     ) : LogLine
 
+    data class MegaEvolved(
+        val actor: LogActor,
+        val species: String?,
+        val stone: String,
+    ) : LogLine
+
+    data class UltraBurst(
+        val actor: LogActor,
+        val species: String?,
+        val item: String,
+    ) : LogLine
+
     data class SwappedPlaces(
         val actor: LogActor,
     ) : LogLine
@@ -157,6 +169,8 @@ object BattleLogUi {
             is BattleLogEntry.WeatherChanged -> LogLine.WeatherChanged(entry.weather)
             is BattleLogEntry.CouldntMove -> LogLine.CouldntMove(actor(entry.pokemon), entry.reason, entry.move)
             is BattleLogEntry.Terastallized -> LogLine.Terastallized(actor(entry.pokemon), entry.type)
+            is BattleLogEntry.MegaEvolved -> LogLine.MegaEvolved(actor(entry.pokemon), entry.species, entry.stone)
+            is BattleLogEntry.UltraBurst -> LogLine.UltraBurst(actor(entry.pokemon), entry.species, entry.item)
             is BattleLogEntry.SwappedPlaces -> LogLine.SwappedPlaces(actor(entry.pokemon))
             is BattleLogEntry.FormeChanged -> LogLine.FormeChanged(actor(entry.pokemon), entry.species)
             is BattleLogEntry.IllusionEnded -> LogLine.IllusionEnded(actor(entry.pokemon))

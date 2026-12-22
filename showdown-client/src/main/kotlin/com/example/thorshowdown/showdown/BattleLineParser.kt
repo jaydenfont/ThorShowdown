@@ -40,6 +40,11 @@ internal object BattleLineParser {
             Protocol.MessageType.WEATHER to { room, type, fields -> weatherChanged(room, fields) },
             Protocol.MessageType.CANT to { room, type, fields -> couldntMove(room, fields) },
             Protocol.MessageType.TERASTALLIZE to { room, type, fields -> terastallized(room, fields) },
+            // `|-mega|POKEMON|BASE SPECIES|STONE` and `|-burst|POKEMON|BASE SPECIES|ITEM`.
+            Protocol.MessageType.MEGA to
+                { room, type, fields -> itemField(fields)?.let { ShowdownEvent.MegaEvolved(room, PokemonRef.parse(fields[0]), it) } },
+            Protocol.MessageType.BURST to
+                { room, type, fields -> itemField(fields)?.let { ShowdownEvent.UltraBurst(room, PokemonRef.parse(fields[0]), it) } },
             Protocol.MessageType.SWAP to { room, type, fields -> swapped(room, fields) },
             Protocol.MessageType.DETAILS_CHANGE to { room, type, fields -> formeChanged(room, fields, permanent = true) },
             Protocol.MessageType.FORME_CHANGE to { room, type, fields -> formeChanged(room, fields, permanent = false) },
@@ -133,6 +138,9 @@ internal object BattleLineParser {
         return ShowdownEvent.CouldntMove(roomId, PokemonRef.parse(fields[0]), fields[1], fields.getOrNull(2)?.takeIf(::isTarget))
     }
 
+    /** The item that triggered a Mega Evolution or Ultra Burst, the third field; null when it's missing. */
+    private fun itemField(fields: List<String>): String? = fields.getOrNull(ITEM_FIELD)?.takeIf { it.isNotBlank() }
+
     private fun terastallized(
         roomId: String,
         fields: List<String>,
@@ -200,6 +208,9 @@ internal object BattleLineParser {
     private const val STAT_FIELDS = 3
     private const val CANT_FIELDS = 2
     private const val TERA_FIELDS = 2
+
+    /** `-mega` and `-burst`: the pokemon, its base species, then the item. */
+    private const val ITEM_FIELD = 2
     private const val SWITCH_FIELDS = 3
     private const val MOVE_FIELDS = 2
     private const val HP_CHANGE_FIELDS = 2

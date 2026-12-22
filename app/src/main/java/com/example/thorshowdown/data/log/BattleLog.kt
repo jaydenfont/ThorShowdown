@@ -1,5 +1,6 @@
 package com.example.thorshowdown.data.log
 
+import com.example.thorshowdown.showdown.PokemonRef
 import com.example.thorshowdown.showdown.ShowdownEvent
 
 /** The entries of one turn; turn 0 holds what happened before the first turn (the lead Pokémon). */
@@ -16,8 +17,26 @@ data class BattleLog(
     fun handle(event: ShowdownEvent): BattleLog =
         when (event) {
             is ShowdownEvent.Turn -> copy(turns = turns + LogTurn(event.number, emptyList()))
+            is ShowdownEvent.MegaEvolved ->
+                withFormeChange(event.pokemon) { species -> BattleLogEntry.MegaEvolved(event.pokemon, species, event.stone) }
+            is ShowdownEvent.UltraBurst ->
+                withFormeChange(event.pokemon) { species -> BattleLogEntry.UltraBurst(event.pokemon, species, event.item) }
             else -> entryFor(event)?.let(::withEntry) ?: this
         }
+
+    /**
+     * The server sends the new form (`|detailschange|`) just before `|-mega|` or `|-burst|`. That line is
+     * folded into the [entry] made from its species, so the log says it once.
+     */
+    private fun withFormeChange(
+        pokemon: PokemonRef,
+        entry: (species: String?) -> BattleLogEntry,
+    ): BattleLog {
+        val current = turns.last()
+        val formeChange = (current.entries.lastOrNull() as? BattleLogEntry.FormeChanged)?.takeIf { it.pokemon == pokemon }
+        val kept = if (formeChange == null) current.entries else current.entries.dropLast(1)
+        return copy(turns = turns.dropLast(1) + current.copy(entries = kept + entry(formeChange?.species)))
+    }
 
     private fun withEntry(entry: BattleLogEntry): BattleLog {
         val current = turns.last()

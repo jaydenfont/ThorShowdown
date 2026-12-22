@@ -1,5 +1,7 @@
 package com.example.thorshowdown.ui
 
+import com.example.thorshowdown.showdown.Gimmick
+import com.example.thorshowdown.showdown.GimmickOption
 import com.example.thorshowdown.showdown.SlotChoice
 import com.example.thorshowdown.showdown.TargetLoc
 import org.junit.Assert.assertEquals
@@ -93,21 +95,39 @@ class TurnDraftTest {
 
     @Test
     fun TurnDraft_TeraPickedForTheFirstSlot_TheSecondSlotCannotTerastallize() {
-        val draft = TurnDraft.start(listOf(choose(1, tera = STEEL), choose(2, tera = WATER)), BENCH)
+        val draft = TurnDraft.start(listOf(choose(1, TERA_STEEL), choose(2, TERA_WATER)), BENCH)
 
-        val next = draft.pick(SlotChoice.Move(1, terastallize = true))
+        val next = draft.pick(SlotChoice.Move(1, gimmick = Gimmick.Terastallize))
 
-        assertEquals(STEEL, draft.teraType)
-        assertNull(next.teraType)
+        assertEquals(listOf(TERA_STEEL), draft.gimmicks)
+        assertEquals(emptyList<GimmickOption>(), next.gimmicks)
     }
 
     @Test
     fun TurnDraft_FirstSlotMovedWithoutTera_TheSecondSlotCanTerastallize() {
-        val draft = TurnDraft.start(listOf(choose(1, tera = STEEL), choose(2, tera = WATER)), BENCH)
+        val draft = TurnDraft.start(listOf(choose(1, TERA_STEEL), choose(2, TERA_WATER)), BENCH)
 
         val next = draft.pick(SlotChoice.Move(1))
 
-        assertEquals(WATER, next.teraType)
+        assertEquals(listOf(TERA_WATER), next.gimmicks)
+    }
+
+    @Test
+    fun TurnDraft_MegaPickedForTheFirstSlot_TheSecondSlotCanStillTerastallize() {
+        val draft = TurnDraft.start(listOf(choose(1, MEGA, TERA_STEEL), choose(2, MEGA, TERA_WATER)), BENCH)
+
+        val next = draft.pick(SlotChoice.Move(1, gimmick = Gimmick.MegaEvolve))
+
+        assertEquals(listOf(TERA_WATER), next.gimmicks)
+    }
+
+    @Test
+    fun TurnDraft_BackAfterMega_OffersMegaAgain() {
+        val draft = TurnDraft.start(listOf(choose(1, MEGA), choose(2, MEGA)), BENCH)
+
+        val back = draft.pick(SlotChoice.Move(1, gimmick = Gimmick.MegaEvolve)).back()
+
+        assertEquals(listOf(MEGA), back.gimmicks)
     }
 
     @Test
@@ -161,19 +181,21 @@ class TurnDraftTest {
 
     private fun choose(
         position: Int,
-        tera: String? = null,
+        vararg gimmicks: GimmickOption,
         canSwitch: Boolean = true,
-    ) = SlotUi(position, SPECIES, SlotMode.Choose, moves = emptyList(), teraType = tera, canSwitch = canSwitch)
+    ) = SlotUi(position, SPECIES, SlotMode.Choose, moves = emptyList(), gimmicks = gimmicks.toList(), canSwitch = canSwitch)
 
     private fun mustSwitch(position: Int) =
-        SlotUi(position, SPECIES, SlotMode.Switch, moves = emptyList(), teraType = null, canSwitch = true)
+        SlotUi(position, SPECIES, SlotMode.Switch, moves = emptyList(), gimmicks = emptyList(), canSwitch = true)
 
-    private fun pass(position: Int) = SlotUi(position, SPECIES, SlotMode.Pass, moves = emptyList(), teraType = null, canSwitch = false)
+    private fun pass(position: Int) =
+        SlotUi(position, SPECIES, SlotMode.Pass, moves = emptyList(), gimmicks = emptyList(), canSwitch = false)
 
     private companion object {
         const val SPECIES = "Gholdengo"
-        const val STEEL = "Steel"
-        const val WATER = "Water"
+        val TERA_STEEL = GimmickOption(Gimmick.Terastallize, teraType = "Steel")
+        val TERA_WATER = GimmickOption(Gimmick.Terastallize, teraType = "Water")
+        val MEGA = GimmickOption(Gimmick.MegaEvolve)
 
         /** Party slots 3 and 4: healthy and not on the field. */
         val BENCH = setOf(3, 4)

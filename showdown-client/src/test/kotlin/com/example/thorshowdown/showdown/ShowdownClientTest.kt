@@ -85,7 +85,7 @@ class ShowdownClientTest {
             val client = newClient()
             client.connect()
 
-            client.choose(BATTLE_ROOM, Choice.Actions(listOf(SlotChoice.Move(slot = 1, terastallize = true))), rqid = 7)
+            client.choose(BATTLE_ROOM, Choice.Actions(listOf(SlotChoice.Move(slot = 1, gimmick = Gimmick.Terastallize))), rqid = 7)
             client.choose(BATTLE_ROOM, Choice.Actions(listOf(SlotChoice.Move(slot = 4))), rqid = 7)
             client.choose(BATTLE_ROOM, Choice.Actions(listOf(SlotChoice.Switch(slot = 3))), rqid = 8)
             client.choose(BATTLE_ROOM, Choice.Actions(listOf(SlotChoice.Move(2, TargetLoc.foe(1)), SlotChoice.Pass)), rqid = 9)

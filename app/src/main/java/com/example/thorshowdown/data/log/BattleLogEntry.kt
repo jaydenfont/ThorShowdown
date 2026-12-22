@@ -69,6 +69,20 @@ sealed interface BattleLogEntry {
         val type: String,
     ) : BattleLogEntry
 
+    /** [pokemon] Mega Evolved into [species] (null when the server didn't say just before) with [stone]. */
+    data class MegaEvolved(
+        val pokemon: PokemonRef,
+        val species: String?,
+        val stone: String,
+    ) : BattleLogEntry
+
+    /** [pokemon] Ultra Burst into [species] (null when the server didn't say just before) with [item]. */
+    data class UltraBurst(
+        val pokemon: PokemonRef,
+        val species: String?,
+        val item: String,
+    ) : BattleLogEntry
+
     /** Ally Switch: [pokemon] traded places with the Pokémon beside it. */
     data class SwappedPlaces(
         val pokemon: PokemonRef,

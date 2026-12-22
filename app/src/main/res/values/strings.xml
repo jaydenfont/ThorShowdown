@@ -59,6 +59,8 @@
     <string name="battle_turn">Turn %1$d</string>
     <string name="battle_move_pp">%1$d/%2$d PP</string>
     <string name="battle_terastallize">Terastallize (%1$s)</string>
+    <string name="battle_mega_evolve">Mega Evolve</string>
+    <string name="battle_ultra_burst">Ultra Burst</string>
     <string name="battle_party">Party</string>
     <string name="battle_back">Back</string>
     <string name="battle_log">Log</string>
@@ -84,6 +86,10 @@
     <string name="log_weather_ended">The weather cleared.</string>
     <string name="log_couldnt_move">%1$s couldn\'t move (%2$s).</string>
     <string name="log_terastallized">%1$s Terastallized into the %2$s type!</string>
+    <string name="log_mega_evolved">%1$s Mega Evolved into %2$s with its %3$s!</string>
+    <string name="log_mega_evolved_unknown">%1$s Mega Evolved with its %2$s!</string>
+    <string name="log_ultra_burst">%1$s used its %3$s to Ultra Burst into %2$s!</string>
+    <string name="log_ultra_burst_unknown">%1$s used its %2$s to Ultra Burst!</string>
     <string name="log_swapped_places">%1$s switched places with its ally.</string>
     <string name="log_forme_changed">%1$s changed form to %2$s.</string>
     <string name="log_illusion_ended">%1$s\'s illusion wore off!</string>

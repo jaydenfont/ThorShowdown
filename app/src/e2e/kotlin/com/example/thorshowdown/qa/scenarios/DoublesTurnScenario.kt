@@ -3,6 +3,7 @@ package com.example.thorshowdown.qa.scenarios
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.thorshowdown.qa.Fixture
 import com.example.thorshowdown.qa.QaRule
+import com.example.thorshowdown.showdown.Gimmick
 import com.example.thorshowdown.showdown.TargetLoc
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -52,10 +53,10 @@ class DoublesTurnScenario {
 
             qa.battle.backToPreviousSlot()
             qa.battle.assertSlotPrompt(GHOLDENGO)
-            qa.battle.toggleTera()
+            qa.battle.pickGimmick(Gimmick.Terastallize)
             qa.battle.chooseMove(MAKE_IT_RAIN)
             qa.battle.assertSlotPrompt(AMOONGUSS_NAME)
-            qa.battle.assertNoTera()
+            qa.battle.assertNoGimmick(Gimmick.Terastallize)
             qa.checkpoint(DoublesTurnCheckpoint.TeraTaken)
 
             qa.battle.chooseMove(SPORE)

@@ -41,6 +41,8 @@ import androidx.compose.ui.unit.dp
 import com.example.thorshowdown.R
 import com.example.thorshowdown.data.BattleResult
 import com.example.thorshowdown.data.moves.MoveInfo
+import com.example.thorshowdown.showdown.Gimmick
+import com.example.thorshowdown.showdown.GimmickOption
 import com.example.thorshowdown.showdown.SlotChoice
 import com.example.thorshowdown.showdown.Status
 import com.example.thorshowdown.showdown.TargetLoc
@@ -190,14 +192,14 @@ private fun ColumnScope.ChooseOrWait(
     onForfeit: () -> Unit,
     onDescribe: (slot: Int) -> Unit,
 ) {
-    // Tera applies to this slot's next move only, so the toggle resets every turn and every slot.
-    var terastallize by rememberSaveable(state.roomId, state.turn, slot?.position) { mutableStateOf(false) }
+    // A gimmick applies to this slot's next move only, so the pick resets every turn and every slot.
+    var gimmick by rememberSaveable(state.roomId, state.turn, slot?.position) { mutableStateOf<Gimmick?>(null) }
     var aimingSlot by rememberSaveable(state.roomId, state.turn, slot?.position) { mutableStateOf<Int?>(null) }
     val choosing = state.phase == BattlePhase.Choose && slot != null
-    val teraType = draft.teraType.takeIf { choosing }
+    val gimmicks = draft.gimmicks.takeIf { choosing }.orEmpty()
     val useMove: (MoveButton, TargetLoc?) -> Unit = { move, target ->
         aimingSlot = null
-        onPick(SlotChoice.Move(move.slot, target, terastallize = terastallize && teraType != null))
+        onPick(SlotChoice.Move(move.slot, target, gimmick = gimmick?.takeIf { picked -> gimmicks.any { it.gimmick == picked } }))
     }
 
     val aimed = slot?.moves?.firstOrNull { it.slot == aimingSlot }
@@ -219,14 +221,7 @@ private fun ColumnScope.ChooseOrWait(
         TargetPicker(aimed, onTarget = { target -> useMove(aimed, target) }, onCancel = { aimingSlot = null })
         return
     }
-    teraType?.let { type ->
-        FilterChip(
-            selected = terastallize,
-            onClick = { terastallize = !terastallize },
-            label = { Text(stringResource(R.string.battle_terastallize, type)) },
-            modifier = Modifier.testTag(TestTags.BATTLE_TERA),
-        )
-    }
+    GimmickChips(gimmicks, picked = gimmick, onPick = { gimmick = it })
     MoveGrid(
         moves = slot?.moves.orEmpty(),
         modifier = Modifier.weight(1f),
@@ -249,6 +244,35 @@ private fun ColumnScope.ChooseOrWait(
         }
     }
 }
+
+/** One chip per gimmick the slot may use; at most one is picked, and tapping it again clears it. */
+@Composable
+private fun GimmickChips(
+    gimmicks: List<GimmickOption>,
+    picked: Gimmick?,
+    onPick: (Gimmick?) -> Unit,
+) {
+    if (gimmicks.isEmpty()) return
+    Row(horizontalArrangement = Arrangement.spacedBy(ITEM_SPACING)) {
+        gimmicks.forEach { option ->
+            val selected = option.gimmick == picked
+            FilterChip(
+                selected = selected,
+                onClick = { onPick(if (selected) null else option.gimmick) },
+                label = { Text(gimmickLabel(option)) },
+                modifier = Modifier.testTag(TestTags.gimmick(option.gimmick)),
+            )
+        }
+    }
+}
+
+@Composable
+private fun gimmickLabel(option: GimmickOption): String =
+    when (option.gimmick) {
+        Gimmick.MegaEvolve -> stringResource(R.string.battle_mega_evolve)
+        Gimmick.UltraBurst -> stringResource(R.string.battle_ultra_burst)
+        Gimmick.Terastallize -> stringResource(R.string.battle_terastallize, option.teraType.orEmpty())
+    }
 
 @Composable
 internal fun WaitingStatus(

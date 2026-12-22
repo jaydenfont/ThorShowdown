@@ -132,6 +132,24 @@ class BattleLogUiTest {
     }
 
     @Test
+    fun BattleLogUi_MegaAndUltraBurst_KeepSpeciesAndItem() {
+        val log =
+            ui(
+                ShowdownEvent.FormeChanged(ROOM, MINE, "Gengar-Mega", permanent = true),
+                ShowdownEvent.MegaEvolved(ROOM, MINE, "Gengarite"),
+                ShowdownEvent.UltraBurst(ROOM, THEIRS, "Ultranecrozium Z"),
+            )
+
+        assertEquals(
+            listOf(
+                LogLine.MegaEvolved(LogActor(Owner.You, "Gengar"), "Gengar-Mega", "Gengarite"),
+                LogLine.UltraBurst(LogActor(Owner.Opponent, "Garchomp"), species = null, item = "Ultranecrozium Z"),
+            ),
+            log.single().lines,
+        )
+    }
+
+    @Test
     fun BattleLogUi_Turns_KeepTheirNumbersAndSkipEmptySections() {
         val log = ui(ShowdownEvent.Turn(ROOM, 1), ShowdownEvent.Fainted(ROOM, THEIRS), ShowdownEvent.Turn(ROOM, 2))
 

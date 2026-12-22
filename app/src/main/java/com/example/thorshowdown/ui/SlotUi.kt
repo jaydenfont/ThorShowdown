@@ -4,6 +4,7 @@ import com.example.thorshowdown.data.BattleSession
 import com.example.thorshowdown.data.moves.MoveInfo
 import com.example.thorshowdown.showdown.ActivePokemon
 import com.example.thorshowdown.showdown.BattleRequest
+import com.example.thorshowdown.showdown.GimmickOption
 import com.example.thorshowdown.showdown.MoveDisabled
 import com.example.thorshowdown.showdown.PokemonCondition
 import com.example.thorshowdown.showdown.PokemonDetails
@@ -35,8 +36,11 @@ data class SlotUi(
     val species: String,
     val mode: SlotMode,
     val moves: List<MoveButton>,
-    /** Non-null when this slot may Terastallize this turn (only one slot a turn actually can). */
-    val teraType: String?,
+    /**
+     * The gimmicks (Mega Evolution, Terastallization…) this slot may use with its move this turn; empty
+     * unless it is choosing. [TurnDraft] removes any another slot already uses this turn.
+     */
+    val gimmicks: List<GimmickOption>,
     val canSwitch: Boolean,
     val commanding: Boolean = false,
 )
@@ -79,7 +83,12 @@ internal class SlotsBuilder(
             species = ourSpecies(position).orEmpty(),
             mode = mode,
             moves = movesOf(active, position, choosing = phase == BattlePhase.Choose && mode == SlotMode.Choose),
-            teraType = active?.canTerastallize.takeIf { phase == BattlePhase.Choose && mode == SlotMode.Choose },
+            gimmicks =
+                active
+                    ?.gimmicks
+                    .orEmpty()
+                    .takeIf { phase == BattlePhase.Choose && mode == SlotMode.Choose }
+                    .orEmpty(),
             canSwitch = mode == SlotMode.Switch || (mode == SlotMode.Choose && active?.trapped != true),
             commanding = ourCommanding(position),
         )

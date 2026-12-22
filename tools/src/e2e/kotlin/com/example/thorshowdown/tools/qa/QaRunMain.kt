@@ -19,9 +19,10 @@ private enum class RunArg(
     Scenarios("scenarios"),
 }
 
-private const val APP_PACKAGE = "com.example.thorshowdown"
-private const val TEST_PACKAGE = "$APP_PACKAGE.qa.scenarios"
-private const val INSTRUMENTATION = "$APP_PACKAGE.test/androidx.test.runner.AndroidJUnitRunner"
+/** The app's install id (applicationId), which differs from its Kotlin package (namespace). */
+private const val APP_ID = "io.github.jaydenfont.thorshowdown"
+private const val TEST_PACKAGE = "com.example.thorshowdown.qa.scenarios"
+private const val INSTRUMENTATION = "$APP_ID.test/androidx.test.runner.AndroidJUnitRunner"
 private const val ARG_SEPARATOR = "="
 private const val LIST_SEPARATOR = ","
 private const val REPORT_HTML = "report.html"
@@ -39,7 +40,7 @@ fun main(args: Array<String>) {
         QaRun(
             device = AdbDevice(adb, INSTRUMENTATION, if (allowDevice) HardwareScreens(adb) else EmulatorScreens(adb)),
             deviceName = serial,
-            logChecks = LogChecks(APP_PACKAGE, CanarySource.parse(File(arg(RunArg.Canaries)).readText())),
+            logChecks = LogChecks(APP_ID, CanarySource.parse(File(arg(RunArg.Canaries)).readText())),
             testPackage = TEST_PACKAGE,
             specsDir = File(arg(RunArg.Specs)),
             runsDir = File(arg(RunArg.Runs)),

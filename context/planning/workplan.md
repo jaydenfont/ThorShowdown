@@ -75,8 +75,9 @@ and #25 doubles QA scenarios.
 
 | Status | Issue | Depends on | Notes |
 |---|---|---|---|
-| [ ] | [#2 Application Signing](https://github.com/jaydenfont/ThorShowdown/issues/2) | none | Debug builds are fine for personal testing until here. |
-| [ ] | [#3 Create Action for building release package](https://github.com/jaydenfont/ThorShowdown/issues/3) | #2 | Signing key and passwords stored as GitHub secrets. |
+| [x] | [#38 Release Management](https://github.com/jaydenfont/ThorShowdown/issues/38) | none | Covers #2 and #3: semver tags, the app id `io.github.jaydenfont.thorshowdown`, one signing key kept in GitHub secrets, and a tag-triggered workflow that publishes the signed APK. Design: [release.md](../design/release.md). |
+| [x] | [#2 Application Signing](https://github.com/jaydenfont/ThorShowdown/issues/2) | none | Done in #38. |
+| [x] | [#3 Create Action for building release package](https://github.com/jaydenfont/ThorShowdown/issues/3) | #2 | Done in #38. The tag push starts the workflow, which creates the release. |
 
 ## Dependency graph
 

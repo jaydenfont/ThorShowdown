@@ -5,22 +5,28 @@ import com.example.thorshowdown.data.BattleSession
 import com.example.thorshowdown.data.FormatsState
 import com.example.thorshowdown.data.SearchState
 import com.example.thorshowdown.data.SessionsState
+import com.example.thorshowdown.data.local.SavedTeams
 
 /**
- * The main menu: the search control with its format picker, and whether logging out would abandon
- * an unfinished battle.
+ * The main menu: the search control with its format picker and, for a format players bring their own
+ * team to, the [team] row; and whether logging out would abandon an unfinished battle.
  */
 data class MenuUiState(
     val search: SearchState,
     val picker: FormatPickerUiState,
     val hasUnfinishedBattle: Boolean,
+    val team: TeamChoiceUiState? = null,
 ) {
+    /** A search needs a format, and a team when the format takes one. */
+    val canStart: Boolean get() = picker.selected != null && (team == null || team.chosen != null)
+
     companion object {
         fun from(
             search: SearchState,
             formats: FormatsState,
+            teams: SavedTeams,
             hasUnfinishedBattle: Boolean,
-        ) = MenuUiState(search, FormatPickerUiState.from(formats), hasUnfinishedBattle)
+        ) = MenuUiState(search, FormatPickerUiState.from(formats), hasUnfinishedBattle, TeamChoiceUiState.from(formats.selected, teams))
     }
 }
 
@@ -50,4 +56,4 @@ data class RoomRowUi(
 }
 
 /** Where the bottom screen is, once logged in. No destination means "the current battle, or the menu if there is none". */
-enum class Destination { Menu, ActiveRooms }
+enum class Destination { Menu, ActiveRooms, Teams }

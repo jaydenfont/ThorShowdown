@@ -11,6 +11,7 @@ Status: high-level design plus stub scaffolding in `app/`. Component designs:
 - [main_menu.md](main_menu.md): the bottom-screen main menu, active rooms and logout (#8).
 - [workflow_tests.md](workflow_tests.md): emulator workflow tests, the QA runner and reports (#16).
 - [format_picker.md](format_picker.md): the server's format catalogue and the ladder format picker (#30).
+- [team_selection.md](team_selection.md): the `:teams` library, importing, saving and choosing teams (#17).
 
 ## Key decision: native client + view-only WebView (option A1)
 
@@ -42,12 +43,15 @@ flowchart TB
         SM["SessionManager<br/>(BattleSession per room ID)"]
         MM["Matchmaker<br/>(ladder search)"]
         FC["FormatCatalog<br/>(formats + pick)"]
+        TL["TeamLibrary<br/>(saved teams + choice)"]
         Local["LocalDataSource<br/>(DataStore / Room)"]
         WS["WebSession<br/>(sid cookie for the WebView)"]
     end
 
     Client["ShowdownClient<br/>(:showdown-client module)"]
+    Teams["TeamImporter + PackedTeam<br/>(:teams module)"]
     Server[("Showdown servers<br/>WebSocket + /api/login")]
+    Paste[("pokepast.es<br/>/id/json")]
 
     MA --> Top
     MA --> Bottom
@@ -58,6 +62,10 @@ flowchart TB
     Repo -- owns --> MM
     Repo -- owns --> FC
     FC -- "recent picks" --> Local
+    Repo -- owns --> TL
+    TL -- "saved teams" --> Local
+    TL -- "import, pack" --> Teams
+    Teams -- "PasteFetcher (OkHttp)" --> Paste
     Repo --> Local
     Repo -- "signIn(sid)" --> WS
     WS -. "CookieManager" .-> Top
@@ -103,9 +111,10 @@ sequenceDiagram
     C-->>R: Formats(list): FormatCatalog picks the saved format or Random Battle
     B->>VM: onAction(FindBattle)
     VM->>R: startSearch() (only when logged in)
-    R->>MM: start(selected format): Requested, 10 s timeout
-    MM->>C: useTeam(null), search(format.id)
-    C->>S: |/utm null, |/search format
+    R->>R: packed team for the format (none for preset-team formats, #17)
+    R->>MM: start(selected format, packedTeam): Requested, 10 s timeout
+    MM->>C: useTeam(packedTeam or null), search(format.id)
+    C->>S: |/utm <packed> or null, |/search format
     S-->>C: |updatesearch| searching = [format]
     R->>MM: handle(UpdateSearch): Searching
     Note over S: matchmaking (async)
@@ -182,8 +191,11 @@ sequenceDiagram
 - Built entirely from `|request|` data held in the SessionManager.
 - Reports user actions via `onAction(UserAction)`. Never talks to the WebView.
 - **Main menu (#8):** once logged in and not in a battle it shows the main menu: "Format: <name>" (opens the
-  format picker, #30), Start battle, Active rooms, Log out. A Menu button in the battle header gets back to it
-  without leaving the battle. See [main_menu.md](main_menu.md) and [format_picker.md](format_picker.md).
+  format picker, #30), "Team: <name>" for formats without preset teams (opens the team picker, #17), Start
+  battle, Active rooms, Teams, Log out. A Menu button in the battle header gets back to it without leaving
+  the battle. See [main_menu.md](main_menu.md), [format_picker.md](format_picker.md) and [team_selection.md](team_selection.md).
+- **Teams (#17):** the saved teams; import one (export text or a pokepast.es link, for a chosen format), read
+  it, delete it. No editing.
 
 ### GameViewModel (one, shared)
 - Single source of UI truth for both displays, so they can't drift apart.
@@ -195,8 +207,8 @@ sequenceDiagram
 
 ### Composition root: ThorShowdownApp + AppContainer (#16)
 - `AppContainer` holds what the network and the device provide: `Transport`, `LoginApi`,
-  `CredentialStore`, `FormatPreferences`, `WebSession`. `DefaultAppContainer` is the real one (OkHttp,
-  Keystore + DataStore, DataStore, CookieManager).
+  `CredentialStore`, `FormatPreferences`, `TeamStore`, `PasteFetcher`, `WebSession`. `DefaultAppContainer`
+  is the real one (OkHttp, Keystore + DataStore, DataStore, DataStore, OkHttp, CookieManager).
 - `ThorShowdownApp` builds the client and Repository from the container chosen by `AppGraph`:
   the default, unless a workflow test called `installContainer(...)` before first use.
   Installing after the repository exists throws.
@@ -208,8 +220,9 @@ sequenceDiagram
 - Collects `ShowdownClient.events` and routes them to the SessionManager by room ID.
 - Coordinates login between `ShowdownClient` and `LocalDataSource` and exposes
   `loginState`. Connects (idempotently) at the start of each login. See [login.md](login.md).
-- Exposes `StateFlow`s (`loginState`, `formats`, `searchState`, `sessions`); offers suspend functions
-  for commands (`selectFormat`, `startSearch`, `cancelSearch`, `chooseMove`, `switchTo`, `forfeit`, `leave`, `logout`).
+- Exposes `StateFlow`s (`loginState`, `formats`, `teams`, `searchState`, `sessions`); offers suspend functions
+  for commands (`selectFormat`, `importTeam`, `chooseTeam`, `deleteTeam`, `startSearch`, `cancelSearch`,
+  `chooseMove`, `switchTo`, `forfeit`, `leave`, `logout`).
 - Sends login to the ShowdownClient itself; search commands (`useTeam`, `search`,
   `cancelSearch`) go through the Matchmaker (#10), room commands (`choose`, `forfeit`,
   `leave`) through the SessionManager (#6). `startSearch` is ignored unless logged in.
@@ -229,13 +242,20 @@ sequenceDiagram
   kept across disconnects.
 - The pick is the most recent playable one still catalogued, else Random Battle. The last 3 picks
   are saved through `LocalDataSource`.
-- `FormatInfo.support()` says whether the app can play a format: `Playable`, `NeedsTeam` (until #17)
-  or `NotSingles` (until #28, guessed from the name and section). Only playable formats can be picked.
-  Details: [format_picker.md](format_picker.md).
+- `FormatInfo.support()` says whether the app can play a format: `Playable` or `NotSingles` (until #28,
+  guessed from the name and section). Only playable formats can be picked; formats without preset teams
+  are playable since #17. Details: [format_picker.md](format_picker.md).
+
+### TeamLibrary (owned by Repository, #17)
+- Keeps the saved teams (one ladder format each, newest first) and the team chosen per format:
+  `StateFlow<SavedTeams>`. Without a choice a format uses its newest team; importing a team chooses it.
+- Imports through `TeamImporter` (`:teams`), saves through `LocalDataSource` (one change at a time), and packs
+  the chosen team for a search (`packedTeamFor(formatId)`). The Repository refuses imports for formats that
+  aren't catalogued or give teams out. Details: [team_selection.md](team_selection.md).
 
 ### Matchmaker (owned by Repository)
-- Runs ladder searches for the picked `FormatInfo` (a preset-team format): `|/utm null` then
-  `|/search`, and `|/cancelsearch`. Looks up formats named in `|updatesearch|` through the FormatCatalog.
+- Runs ladder searches for the picked `FormatInfo` with the packed team the Repository gives it (null for a
+  preset-team format): `|/utm <packed or null>` then `|/search`, and `|/cancelsearch`. Looks up formats named in `|updatesearch|` through the FormatCatalog.
 - Exposes `StateFlow<SearchState>`: `Idle(error)`, `Requested` (sent), `Searching`
   (confirmed). The server's `|updatesearch|` is the source of truth; `Disconnected` → `Idle`.
 - While `Requested`, a `|popup|` or PM from `~` is a refusal; no reply in 10 s is
@@ -272,6 +292,14 @@ sequenceDiagram
   `Unparsed` and typed commands that always send `room|cmd`.
 - Does not reconnect on its own (#12), store credentials (#5) or hold battle state (#6).
 
+### Teams library (`:teams` module, #17)
+- Standalone pure-Kotlin JVM library, reusable outside the app: no Android or app dependencies.
+- `TeamInputSelector` says once what an input is (`TeamInputType.ExportText` or `PokePaste`); `TeamImporter`
+  gets the raw text for that type (the input, or the paste fetched by a `PasteFetcher`) and hands it to the
+  `TeamParser` registered for that type. Parsers only parse strings; fetching is separate (`OkHttpPasteFetcher`).
+- `ExportTextParser` and `PackedTeam` are ports of Showdown's `Teams.import` and `Teams.pack` (server repo,
+  MIT; notice in `THIRD_PARTY.md`). The server checks legality. Details: [team_selection.md](team_selection.md).
+
 ### LocalDataSource
 - **Credentials (#5):** username plus the password encrypted with an Android Keystore
   AES-256-GCM key, in DataStore Preferences, behind a `CredentialStore` interface.
@@ -279,7 +307,10 @@ sequenceDiagram
   The `sid` cookie is not stored yet. Details in [login.md](login.md).
 - **Recent formats (#30):** the last 3 picked format IDs in DataStore (`formats` file), behind a
   `FormatPreferences` interface.
-- **Teams, settings, battle logs:** Room (typed SQLite) for structured data,
+- **Teams (#17):** the saved teams and the team chosen per format, as one JSON value in DataStore (`teams`
+  file), behind a `TeamStore` interface. Changed from Room: a handful of teams needs no database, and teams
+  are only sent to the server when a search starts.
+- **Settings, battle logs:** Room (typed SQLite) for structured data,
   DataStore for small key/value settings.
 
 ## Code examples
@@ -293,7 +324,14 @@ sealed interface UserAction {
     data object ContinueAsSaved : UserAction
     data object UseDifferentAccount : UserAction
     data class SelectFormat(val formatId: String) : UserAction
-    data object FindBattle : UserAction  // searches the picked format
+    data object FindBattle : UserAction  // searches the picked format, with its team when it takes one
+    data class ChooseTeam(val teamId: String) : UserAction
+    data object OpenTeams : UserAction
+    data object OpenTeamImport : UserAction
+    data class SelectImportFormat(val formatId: String) : UserAction
+    data class ImportTeam(val input: String) : UserAction  // export text or a pokepast.es link
+    data object CloseTeamImport : UserAction
+    data class DeleteTeam(val teamId: String) : UserAction
     data object CancelSearch : UserAction
     data class LeaveBattle(val roomId: String) : UserAction
     data class ChooseMove(val slot: Int, val terastallize: Boolean = false) : UserAction
@@ -325,8 +363,8 @@ class ThorShowdownApp : Application() {
     val repository by lazy {
         val container = graph.container
         val client = DefaultShowdownClient(config, container.transport, container.loginApi, applicationScope)
-        val local = LocalDataSource(container.credentialStore, container.formatPreferences)
-        ShowdownRepository(client, local, container.webSession, applicationScope)
+        val local = LocalDataSource(container.credentialStore, container.formatPreferences, container.teamStore)
+        ShowdownRepository(client, local, container.webSession, TeamImporter.create(container.pasteFetcher), applicationScope)
     }
 
     /** Workflow tests only; before first use. */

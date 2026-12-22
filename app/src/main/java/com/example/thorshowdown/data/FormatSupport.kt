@@ -6,9 +6,6 @@ import com.example.thorshowdown.showdown.FormatInfo
 enum class FormatSupport {
     Playable,
 
-    /** The format needs the player's own team, which comes with team selection (#17). */
-    NeedsTeam,
-
     /** Doubles, triples, multi or free-for-all; the battle menu plays singles only until #28. */
     NotSingles,
 }
@@ -24,7 +21,6 @@ private val NOT_SINGLES_MARKERS = listOf("doubles", "vgc", "triples", "multi", "
 fun FormatInfo.support(): FormatSupport =
     when {
         isNotSingles() -> FormatSupport.NotSingles
-        !presetTeam -> FormatSupport.NeedsTeam
         else -> FormatSupport.Playable
     }
 

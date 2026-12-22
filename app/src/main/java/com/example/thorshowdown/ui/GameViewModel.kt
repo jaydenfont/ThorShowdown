@@ -12,6 +12,8 @@ import com.example.thorshowdown.data.LoginState
 import com.example.thorshowdown.data.SearchState
 import com.example.thorshowdown.data.SessionsState
 import com.example.thorshowdown.data.ShowdownRepository
+import com.example.thorshowdown.data.TeamImportResult
+import com.example.thorshowdown.data.local.SavedTeams
 import com.example.thorshowdown.data.moves.MoveDex
 import com.example.thorshowdown.data.moves.MoveInfo
 import com.example.thorshowdown.data.names.AbilityDex
@@ -35,14 +37,15 @@ data class TopUiState(
 )
 
 /**
- * Bottom screen (display 1). Once logged in, exactly one of [menu], [activeRooms] and [battle] is set:
- * what the player is looking at.
+ * Bottom screen (display 1). Once logged in, exactly one of [menu], [activeRooms], [teams] and [battle]
+ * is set: what the player is looking at.
  */
 data class BottomUiState(
     val login: LoginUiState = LoginUiState.Loading,
     val menu: MenuUiState? = null,
     val activeRooms: ActiveRoomsUiState? = null,
     val battle: BattleUiState? = null,
+    val teams: TeamsUiState? = null,
 )
 
 /** Everything the user can do from either screen. */
@@ -65,6 +68,31 @@ sealed interface UserAction {
 
     /** Search the ladder for the picked format. */
     data object FindBattle : UserAction
+
+    /** Use team [teamId] for its format from now on. */
+    data class ChooseTeam(
+        val teamId: String,
+    ) : UserAction
+
+    data object OpenTeams : UserAction
+
+    data object OpenTeamImport : UserAction
+
+    /** Import the next team for format [formatId] instead. */
+    data class SelectImportFormat(
+        val formatId: String,
+    ) : UserAction
+
+    /** Import [input] (export text or a pokepast.es link) for the import dialog's format. */
+    data class ImportTeam(
+        val input: String,
+    ) : UserAction
+
+    data object CloseTeamImport : UserAction
+
+    data class DeleteTeam(
+        val teamId: String,
+    ) : UserAction
 
     data object CancelSearch : UserAction
 
@@ -102,7 +130,7 @@ sealed interface UserAction {
         val roomId: String,
     ) : UserAction
 
-    /** One step back: the active rooms to the menu, the menu to the battle. */
+    /** One step back: the active rooms or the teams to the menu, the menu to the battle. */
     data object Back : UserAction
 
     data object LogOut : UserAction
@@ -119,6 +147,7 @@ private data class DexNames(
 private data class Look(
     val dex: DexNames,
     val destination: Destination?,
+    val teamImport: TeamImportDraft?,
 )
 
 private fun dexNames(
@@ -127,13 +156,14 @@ private fun dexNames(
     abilityDex: AbilityDex,
 ) = combine(moveDex.moves, itemDex.names, abilityDex.names, ::DexNames)
 
-/** The repository state the menu's search control is built from. */
+/** The repository state the menu and the Teams screen are built from. */
 private data class MenuInputs(
     val search: SearchState,
     val formats: FormatsState,
+    val teams: SavedTeams,
 )
 
-private fun menuInputs(repository: ShowdownRepository) = combine(repository.searchState, repository.formats, ::MenuInputs)
+private fun menuInputs(repository: ShowdownRepository) = combine(repository.searchState, repository.formats, repository.teams, ::MenuInputs)
 
 /** Shared by both displays. Turns repository state into per-screen UI state. */
 class GameViewModel(
@@ -145,8 +175,11 @@ class GameViewModel(
     /** Set once the user declines the saved login; UI-only, so it lives here and not in the repository. */
     private val useDifferentAccount = MutableStateFlow(false)
 
-    /** Menu or active rooms when the player opened one; null shows the current battle (or the menu when there is none). */
+    /** Menu, active rooms or teams when the player opened one; null shows the current battle (or the menu when there is none). */
     private val destination = MutableStateFlow<Destination?>(null)
+
+    /** The team import dialog, while it's open. */
+    private val teamImport = MutableStateFlow<TeamImportDraft?>(null)
 
     val topState: StateFlow<TopUiState> =
         combine(repository.loginState, repository.sessions) { login, sessions ->
@@ -160,7 +193,7 @@ class GameViewModel(
             useDifferentAccount,
             menuInputs(repository),
             repository.sessions,
-            combine(dexNames(moveDex, itemDex, abilityDex), destination, ::Look),
+            combine(dexNames(moveDex, itemDex, abilityDex), destination, teamImport, ::Look),
         ) { state, declined, menuInputs, sessions, look ->
             val dex = look.dex
             val where = look.destination
@@ -169,6 +202,8 @@ class GameViewModel(
             val current = sessions.current()
             when {
                 where == Destination.ActiveRooms -> BottomUiState(login, activeRooms = ActiveRoomsUiState.from(sessions))
+                where == Destination.Teams ->
+                    BottomUiState(login, teams = TeamsUiState.from(menuInputs.teams, menuInputs.formats, look.teamImport))
                 where == null && current != null ->
                     BottomUiState(login, battle = BattleUiState.from(current, dex.moves, dex.items, dex.abilities))
                 else ->
@@ -178,6 +213,7 @@ class GameViewModel(
                             MenuUiState.from(
                                 menuInputs.search,
                                 menuInputs.formats,
+                                menuInputs.teams,
                                 hasUnfinishedBattle =
                                     sessions.sessions.values.any {
                                         it.result ==
@@ -209,6 +245,13 @@ class GameViewModel(
             UserAction.UseDifferentAccount -> useDifferentAccount.value = true
             is UserAction.SelectFormat -> viewModelScope.launch { repository.selectFormat(action.formatId) }
             UserAction.FindBattle -> viewModelScope.launch { repository.startSearch() }
+            is UserAction.ChooseTeam -> viewModelScope.launch { repository.chooseTeam(action.teamId) }
+            UserAction.OpenTeams -> destination.value = Destination.Teams
+            UserAction.OpenTeamImport -> teamImport.value = TeamImportDraft()
+            is UserAction.SelectImportFormat -> teamImport.update { it?.copy(formatId = action.formatId, error = null) }
+            is UserAction.ImportTeam -> importTeam(action.input)
+            UserAction.CloseTeamImport -> teamImport.value = null
+            is UserAction.DeleteTeam -> viewModelScope.launch { repository.deleteTeam(action.teamId) }
             UserAction.CancelSearch -> viewModelScope.launch { repository.cancelSearch() }
             is UserAction.LeaveBattle -> viewModelScope.launch { repository.leave(action.roomId) }
             is UserAction.ChooseMove -> inCurrentBattle { repository.chooseMove(it, action.slot, action.terastallize) }
@@ -222,11 +265,42 @@ class GameViewModel(
                 repository.selectRoom(action.roomId)
                 destination.value = null
             }
-            UserAction.Back -> destination.update { if (it == Destination.ActiveRooms) Destination.Menu else null }
+            UserAction.Back ->
+                destination.update {
+                    if (it == Destination.ActiveRooms ||
+                        it == Destination.Teams
+                    ) {
+                        Destination.Menu
+                    } else {
+                        null
+                    }
+                }
             UserAction.LogOut -> {
                 destination.value = null
+                teamImport.value = null
                 useDifferentAccount.value = false
                 viewModelScope.launch { repository.logout() }
+            }
+        }
+    }
+
+    /**
+     * Imports [input] for the import dialog's format. The dialog closes when the team is saved and
+     * shows why when it isn't. Ignored while an import runs or before a format can be offered.
+     */
+    private fun importTeam(input: String) {
+        val dialog = bottomState.value.teams?.import
+        val formatId = dialog?.format?.id
+        if (dialog == null || formatId == null || dialog.importing) {
+            logger.info("Ignoring a team import: the import dialog isn't ready")
+            return
+        }
+        teamImport.update { it?.copy(importing = true, error = null) }
+        viewModelScope.launch {
+            when (val result = repository.importTeam(input, formatId)) {
+                is TeamImportResult.Imported -> teamImport.value = null
+                is TeamImportResult.Failed -> teamImport.update { it?.copy(importing = false, error = result.error) }
+                TeamImportResult.FormatTakesNoTeam -> teamImport.update { it?.copy(importing = false) }
             }
         }
     }

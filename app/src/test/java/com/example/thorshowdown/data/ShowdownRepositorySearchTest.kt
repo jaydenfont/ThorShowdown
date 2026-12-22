@@ -3,13 +3,16 @@ package com.example.thorshowdown.data
 import com.example.thorshowdown.data.local.LocalDataSource
 import com.example.thorshowdown.fakes.FakeCredentialStore
 import com.example.thorshowdown.fakes.FakeFormatPreferences
+import com.example.thorshowdown.fakes.FakePasteFetcher
 import com.example.thorshowdown.fakes.FakeShowdownClient
 import com.example.thorshowdown.fakes.FakeShowdownClient.SearchCommand
+import com.example.thorshowdown.fakes.FakeTeamStore
 import com.example.thorshowdown.fakes.FakeWebSession
 import com.example.thorshowdown.showdown.FormatInfo
 import com.example.thorshowdown.showdown.NotConnectedException
 import com.example.thorshowdown.showdown.RoomType
 import com.example.thorshowdown.showdown.ShowdownEvent
+import com.example.thorshowdown.teams.TeamImporter
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
@@ -26,8 +29,9 @@ class ShowdownRepositorySearchTest {
     private suspend fun TestScope.loggedInRepository(): ShowdownRepository =
         ShowdownRepository(
             client,
-            LocalDataSource(FakeCredentialStore(), FakeFormatPreferences()),
+            LocalDataSource(FakeCredentialStore(), FakeFormatPreferences(), FakeTeamStore()),
             FakeWebSession(),
+            TeamImporter.create(FakePasteFetcher()),
             backgroundScope,
         ).also {
             it.login(FakeShowdownClient.USERNAME, PASSWORD)
@@ -76,8 +80,9 @@ class ShowdownRepositorySearchTest {
             val repository =
                 ShowdownRepository(
                     client,
-                    LocalDataSource(FakeCredentialStore(), FakeFormatPreferences()),
+                    LocalDataSource(FakeCredentialStore(), FakeFormatPreferences(), FakeTeamStore()),
                     FakeWebSession(),
+                    TeamImporter.create(FakePasteFetcher()),
                     backgroundScope,
                 )
             client.emit(ShowdownEvent.Formats(listOf(FORMAT)))

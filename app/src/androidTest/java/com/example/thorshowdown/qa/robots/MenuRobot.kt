@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -50,6 +51,28 @@ class MenuRobot(
     fun pickFormat(formatId: String) {
         option(formatId).performClick()
         compose.awaitTag(TestTags.MENU_FIND_BATTLE)
+    }
+
+    /** Checks the team row names [teamName]. */
+    fun assertTeamPicked(teamName: String) {
+        compose.onNodeWithTag(TestTags.MENU_TEAM).assertTextContains(teamName, substring = true)
+    }
+
+    fun openTeamPicker() {
+        compose.onNodeWithTag(TestTags.MENU_TEAM).performScrollTo().performClick()
+        compose.awaitTag(TestTags.TEAM_PICKER)
+    }
+
+    /** Chooses the team named [teamName] in the team picker and waits for it to close. */
+    fun chooseTeam(teamName: String) {
+        compose.onNode(hasText(teamName)).performClick()
+        compose.awaitTag(TestTags.MENU_FIND_BATTLE)
+    }
+
+    /** Opens the Teams screen. */
+    fun openTeams() {
+        compose.onNodeWithTag(TestTags.MENU_TEAMS).performScrollTo().performClick()
+        compose.awaitTag(TestTags.TEAMS_IMPORT)
     }
 
     fun findBattle() {

@@ -2,10 +2,14 @@ package com.example.thorshowdown.data
 
 import com.example.thorshowdown.data.local.LocalDataSource
 import com.example.thorshowdown.data.local.SavedLogin
+import com.example.thorshowdown.data.local.SavedTeams
 import com.example.thorshowdown.data.web.WebSession
+import com.example.thorshowdown.showdown.FormatInfo
 import com.example.thorshowdown.showdown.LoginFailure
 import com.example.thorshowdown.showdown.LoginResult
 import com.example.thorshowdown.showdown.ShowdownClient
+import com.example.thorshowdown.teams.ExportTextParser
+import com.example.thorshowdown.teams.TeamImporter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,17 +18,21 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import java.io.IOException
+import java.util.UUID
 import java.util.logging.Logger
 
 /**
  * App-scoped single source of truth. Combines the Showdown client and local data.
  * Collects the client's events in [scope] from construction, so none are missed before `connect()`.
+ * Teams are imported through [teamImporter] and saved with IDs from [newTeamId].
  */
 class ShowdownRepository(
     private val client: ShowdownClient,
     private val local: LocalDataSource,
     private val webSession: WebSession,
+    teamImporter: TeamImporter,
     scope: CoroutineScope,
+    newTeamId: () -> String = { UUID.randomUUID().toString() },
 ) {
     private val sessionManager = SessionManager(client)
 
@@ -41,6 +49,11 @@ class ShowdownRepository(
     /** The ladder search, if any. */
     val searchState: StateFlow<SearchState> = matchmaker.state
 
+    private val teamLibrary = TeamLibrary(local, teamImporter, ExportTextParser(), newTeamId)
+
+    /** The saved teams and the team chosen for each format. */
+    val teams: StateFlow<SavedTeams> = teamLibrary.state
+
     init {
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             client.events.collect { event ->
@@ -50,6 +63,7 @@ class ShowdownRepository(
             }
         }
         scope.launch { formatCatalog.load() }
+        scope.launch { teamLibrary.load() }
     }
 
     private val _loginState = MutableStateFlow<LoginState>(LoginState.Loading)
@@ -169,17 +183,50 @@ class ShowdownRepository(
     suspend fun selectFormat(formatId: String) = formatCatalog.select(formatId)
 
     /**
-     * Searches the ladder for the picked format. Ignored unless logged in, since Showdown refuses
-     * guests, and until the catalogue has arrived.
+     * Searches the ladder for the picked format, with the team chosen for it unless the format gives
+     * teams out. Ignored unless logged in, since Showdown refuses guests, until the catalogue has
+     * arrived, and while the format has no team.
      */
     suspend fun startSearch() {
         val format = formats.value.selected
         when {
             _loginState.value !is LoginState.LoggedIn -> logger.warning { "Ignoring search: not logged in" }
             format == null -> logger.warning { "Ignoring search: no format catalogue yet" }
-            else -> matchmaker.start(format)
+            format.presetTeam -> matchmaker.start(format, packedTeam = null)
+            else -> searchWithTeam(format)
         }
     }
+
+    private suspend fun searchWithTeam(format: FormatInfo) {
+        val packedTeam = teamLibrary.packedTeamFor(format.id)
+        if (packedTeam == null) {
+            logger.warning { "Ignoring search for ${format.id}: no team for it" }
+            return
+        }
+        matchmaker.start(format, packedTeam)
+    }
+
+    /**
+     * Imports [input] (export text or a pokepast.es link) as a team for format [formatId] and chooses it.
+     * Refused unless the format is catalogued and players bring their own teams to it.
+     */
+    suspend fun importTeam(
+        input: String,
+        formatId: String,
+    ): TeamImportResult {
+        val format = formatCatalog.find(formatId)
+        if (format == null || format.presetTeam) {
+            logger.warning { "Ignoring team import for '$formatId': the format takes no team" }
+            return TeamImportResult.FormatTakesNoTeam
+        }
+        return teamLibrary.import(input, formatId)
+    }
+
+    /** Uses team [teamId] for its format from now on. */
+    suspend fun chooseTeam(teamId: String) = teamLibrary.choose(teamId)
+
+    /** Deletes team [teamId]. */
+    suspend fun deleteTeam(teamId: String) = teamLibrary.delete(teamId)
 
     /** Stops the ladder search, if any. */
     suspend fun cancelSearch() = matchmaker.cancel()

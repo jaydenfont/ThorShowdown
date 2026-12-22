@@ -19,14 +19,16 @@ data class FormatPickerUiState(
             FormatPickerUiState(
                 selected = formats.selected?.let(::optionOf),
                 recent = formats.recent.map(::optionOf),
-                sections =
-                    formats.formats
-                        .orEmpty()
-                        .groupBy(FormatInfo::section)
-                        .map { (section, inSection) -> FormatSection(section, inSection.map(::optionOf)) },
+                sections = sectionsOf(formats.formats.orEmpty()),
             )
 
-        private fun optionOf(format: FormatInfo) = FormatOption(format.id, format.name, format.support())
+        /** [formats] under their catalogue headings, in the server's order. */
+        fun sectionsOf(formats: List<FormatInfo>): List<FormatSection> =
+            formats
+                .groupBy(FormatInfo::section)
+                .map { (section, inSection) -> FormatSection(section, inSection.map(::optionOf)) }
+
+        fun optionOf(format: FormatInfo) = FormatOption(format.id, format.name, format.support())
     }
 }
 

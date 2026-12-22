@@ -4,11 +4,14 @@ import com.example.thorshowdown.data.local.LocalDataSource
 import com.example.thorshowdown.data.local.SavedLogin
 import com.example.thorshowdown.fakes.FakeCredentialStore
 import com.example.thorshowdown.fakes.FakeFormatPreferences
+import com.example.thorshowdown.fakes.FakePasteFetcher
 import com.example.thorshowdown.fakes.FakeShowdownClient
+import com.example.thorshowdown.fakes.FakeTeamStore
 import com.example.thorshowdown.fakes.FakeWebSession
 import com.example.thorshowdown.showdown.FormatInfo
 import com.example.thorshowdown.showdown.RoomType
 import com.example.thorshowdown.showdown.ShowdownEvent
+import com.example.thorshowdown.teams.TeamImporter
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -22,7 +25,13 @@ class ShowdownRepositoryLogoutTest {
     private val webSession = FakeWebSession()
 
     private fun TestScope.newRepository(): ShowdownRepository =
-        ShowdownRepository(client, LocalDataSource(credentials, FakeFormatPreferences()), webSession, backgroundScope)
+        ShowdownRepository(
+            client,
+            LocalDataSource(credentials, FakeFormatPreferences(), FakeTeamStore()),
+            webSession,
+            TeamImporter.create(FakePasteFetcher()),
+            backgroundScope,
+        )
 
     @Test
     fun ShowdownRepository_Logout_ForgetsTheSavedLogin() =

@@ -5,6 +5,8 @@ Kotlin + Jetpack Compose. Modules:
 - `app/`: Android app (UI, ViewModel, Repository, SessionManager).
 - `showdown-client/`: pure-Kotlin JVM library for the Showdown protocol
   (see `context/design/showdown_client.md`).
+- `teams/`: pure-Kotlin JVM library for importing and packing teams (export text, PokePaste)
+  (see `context/design/team_selection.md`).
 - `tools/`: JVM build tools, run by hand (not part of the app). `generateMoveData` regenerates
   `app/src/main/assets/data/moves.json` from the Showdown server repo (MIT).
 
@@ -41,6 +43,7 @@ Kotlin + Jetpack Compose. Modules:
 - Install on running emulator/device: `.\gradlew.bat installDebug`
 - Unit tests (all modules): `.\gradlew.bat test`
 - Client library tests only: `.\gradlew.bat :showdown-client:test`
+- Teams library tests only: `.\gradlew.bat :teams:test`
 - Live test against the real Showdown server (manual, needs network, never in CI):
   `.\gradlew.bat :showdown-client:liveTest`
 - Instrumented tests (Keystore, DataStore; manual, needs the emulator, never in CI). Set

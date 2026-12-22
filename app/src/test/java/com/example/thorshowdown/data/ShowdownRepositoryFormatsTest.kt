@@ -3,11 +3,14 @@ package com.example.thorshowdown.data
 import com.example.thorshowdown.data.local.LocalDataSource
 import com.example.thorshowdown.fakes.FakeCredentialStore
 import com.example.thorshowdown.fakes.FakeFormatPreferences
+import com.example.thorshowdown.fakes.FakePasteFetcher
 import com.example.thorshowdown.fakes.FakeShowdownClient
 import com.example.thorshowdown.fakes.FakeShowdownClient.SearchCommand
+import com.example.thorshowdown.fakes.FakeTeamStore
 import com.example.thorshowdown.fakes.FakeWebSession
 import com.example.thorshowdown.showdown.FormatInfo
 import com.example.thorshowdown.showdown.ShowdownEvent
+import com.example.thorshowdown.teams.TeamImporter
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -20,7 +23,13 @@ class ShowdownRepositoryFormatsTest {
     private val preferences = FakeFormatPreferences()
 
     private fun TestScope.repository(): ShowdownRepository =
-        ShowdownRepository(client, LocalDataSource(FakeCredentialStore(), preferences), FakeWebSession(), backgroundScope)
+        ShowdownRepository(
+            client,
+            LocalDataSource(FakeCredentialStore(), preferences, FakeTeamStore()),
+            FakeWebSession(),
+            TeamImporter.create(FakePasteFetcher()),
+            backgroundScope,
+        )
 
     private suspend fun TestScope.loggedInRepository(): ShowdownRepository =
         repository().also { it.login(FakeShowdownClient.USERNAME, PASSWORD) }
@@ -124,7 +133,6 @@ class ShowdownRepositoryFormatsTest {
             client.emit(CATALOGUE)
 
             repository.selectFormat(RANDOM_DOUBLES.id)
-            repository.selectFormat(OU.id)
 
             assertEquals(RANDOM_BATTLE, repository.formats.value.selected)
             assertEquals(emptyList<String>(), preferences.saved)

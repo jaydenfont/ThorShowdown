@@ -9,14 +9,17 @@ import com.example.thorshowdown.fakes.FakeCredentialStore
 import com.example.thorshowdown.fakes.FakeFormatPreferences
 import com.example.thorshowdown.fakes.FakeItemDex
 import com.example.thorshowdown.fakes.FakeMoveDex
+import com.example.thorshowdown.fakes.FakePasteFetcher
 import com.example.thorshowdown.fakes.FakeShowdownClient
 import com.example.thorshowdown.fakes.FakeShowdownClient.RoomCommand
 import com.example.thorshowdown.fakes.FakeShowdownClient.SearchCommand
+import com.example.thorshowdown.fakes.FakeTeamStore
 import com.example.thorshowdown.fakes.FakeWebSession
 import com.example.thorshowdown.fakes.MainDispatcherRule
 import com.example.thorshowdown.showdown.FormatInfo
 import com.example.thorshowdown.showdown.RoomType
 import com.example.thorshowdown.showdown.ShowdownEvent
+import com.example.thorshowdown.teams.TeamImporter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -165,7 +168,13 @@ class GameViewModelMenuTest {
 
     private fun newViewModel(): GameViewModel =
         GameViewModel(
-            ShowdownRepository(client, LocalDataSource(FakeCredentialStore(), FakeFormatPreferences()), FakeWebSession(), eventScope),
+            ShowdownRepository(
+                client,
+                LocalDataSource(FakeCredentialStore(), FakeFormatPreferences(), FakeTeamStore()),
+                FakeWebSession(),
+                TeamImporter.create(FakePasteFetcher()),
+                eventScope,
+            ),
             FakeMoveDex(),
             FakeItemDex(),
             FakeAbilityDex(),
@@ -184,7 +193,7 @@ class GameViewModelMenuTest {
             FormatInfo("gen9randomdoublesbattle", "[Gen 9] Random Doubles Battle", SV_DOUBLES, presetTeam = true, searchable = true)
         val CATALOGUE = ShowdownEvent.Formats(listOf(FORMAT, OU, BLITZ, RANDOM_DOUBLES))
         val RANDOM_BATTLE_OPTION = FormatOption(FORMAT.id, FORMAT.name, FormatSupport.Playable)
-        val OU_OPTION = FormatOption(OU.id, OU.name, FormatSupport.NeedsTeam)
+        val OU_OPTION = FormatOption(OU.id, OU.name, FormatSupport.Playable)
         val RANDOM_DOUBLES_OPTION = FormatOption(RANDOM_DOUBLES.id, RANDOM_DOUBLES.name, FormatSupport.NotSingles)
         val BLITZ_OPTION = FormatOption(BLITZ.id, BLITZ.name, FormatSupport.Playable)
         const val PASSWORD = "hunter2"

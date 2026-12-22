@@ -6,7 +6,9 @@ import com.example.thorshowdown.fakes.FakeShowdownClient
 import com.example.thorshowdown.fakes.FakeShowdownClient.RoomCommand
 import com.example.thorshowdown.showdown.BattleRequest
 import com.example.thorshowdown.showdown.Choice
+import com.example.thorshowdown.showdown.Gender
 import com.example.thorshowdown.showdown.NotConnectedException
+import com.example.thorshowdown.showdown.PokemonDetails
 import com.example.thorshowdown.showdown.PokemonRef
 import com.example.thorshowdown.showdown.RoomType
 import com.example.thorshowdown.showdown.ShowdownEvent
@@ -572,14 +574,93 @@ class SessionManagerTest {
             )
         }
 
+    @Test
+    fun SessionManager_PreviewPokemon_AreKeptPerSideInOrder() {
+        startBattles(BATTLE_1)
+
+        sessions.handle(ShowdownEvent.PreviewPokemon(BATTLE_1, SIDE_ID, GENGAR))
+        sessions.handle(ShowdownEvent.PreviewPokemon(BATTLE_1, OPPONENT_SIDE_ID, GARCHOMP))
+        sessions.handle(ShowdownEvent.PreviewPokemon(BATTLE_1, SIDE_ID, PELIPPER))
+
+        val preview =
+            sessions.state.value.sessions
+                .getValue(BATTLE_1)
+                .preview
+        assertEquals(listOf(GENGAR, PELIPPER), preview.pokemonOf(SIDE_ID))
+        assertEquals(listOf(GARCHOMP), preview.pokemonOf(OPPONENT_SIDE_ID))
+    }
+
+    @Test
+    fun SessionManager_ClearPoke_ForgetsPreviewedPokemon() {
+        startBattles(BATTLE_1)
+        sessions.handle(ShowdownEvent.PreviewPokemon(BATTLE_1, SIDE_ID, GENGAR))
+
+        sessions.handle(ShowdownEvent.ClearPoke(BATTLE_1))
+
+        assertEquals(
+            TeamPreview(),
+            sessions.state.value.sessions
+                .getValue(BATTLE_1)
+                .preview,
+        )
+    }
+
+    @Test
+    fun SessionManager_TeamPreviewWithCount_StoresTheCount() {
+        startBattles(BATTLE_1)
+
+        sessions.handle(ShowdownEvent.TeamPreview(BATTLE_1, 3))
+
+        assertEquals(
+            3,
+            sessions.state.value.sessions
+                .getValue(BATTLE_1)
+                .preview.count,
+        )
+    }
+
+    @Test
+    fun SessionManager_ChooseTeamOrderAtTeamPreview_SendsTeamWithRqidAndWaits() =
+        runTest {
+            startBattles(BATTLE_1)
+            sessions.handle(requestEvent(BATTLE_1, rqid = 2, teamPreview = true))
+
+            sessions.chooseTeamOrder(BATTLE_1, listOf(3, 1, 2))
+
+            assertEquals(listOf(RoomCommand.Choose(BATTLE_1, Choice.Team(listOf(3, 1, 2)), 2)), client.roomCommands)
+            assertTrue(
+                sessions.state.value.sessions
+                    .getValue(BATTLE_1)
+                    .canUndo,
+            )
+        }
+
+    @Test
+    fun SessionManager_UndoTeamOrder_SendsUndoAndAwaitsChoiceAgain() =
+        runTest {
+            startBattles(BATTLE_1)
+            sessions.handle(requestEvent(BATTLE_1, rqid = 2, teamPreview = true))
+            sessions.chooseTeamOrder(BATTLE_1, listOf(3, 1, 2))
+
+            sessions.undo(BATTLE_1)
+
+            assertEquals(RoomCommand.Choose(BATTLE_1, Choice.Undo, 2), client.roomCommands.last())
+            assertTrue(
+                sessions.state.value.sessions
+                    .getValue(BATTLE_1)
+                    .awaitingChoice,
+            )
+        }
+
     private fun requestEvent(
         roomId: String,
         rqid: Int,
         wait: Boolean = false,
+        teamPreview: Boolean = false,
     ): ShowdownEvent.Request =
         ShowdownEvent.Request(
             roomId,
-            BattleRequest(wait = wait, side = Side(OUR_SIDE_NAME, SIDE_ID), rqid = rqid),
+            BattleRequest(wait = wait, side = Side(OUR_SIDE_NAME, SIDE_ID), teamPreview = teamPreview, rqid = rqid),
             rawJson = RAW_JSON,
         )
 
@@ -597,6 +678,10 @@ class SessionManagerTest {
         const val OUR_DISPLAY_NAME = "Alice"
         const val OPPONENT = "Bob"
         const val SIDE_ID = "p1"
+        const val OPPONENT_SIDE_ID = "p2"
+        val GENGAR = PokemonDetails("Gengar", 50, Gender.Male)
+        val PELIPPER = PokemonDetails("Pelipper", 50, Gender.Female)
+        val GARCHOMP = PokemonDetails("Garchomp", 50, null)
         const val RAW_JSON = "{}"
         const val SOCKET_CLOSED = "socket closed"
         const val TIMER_ON_MESSAGE = "Battle timer is ON: inactive players will automatically lose when time's up."

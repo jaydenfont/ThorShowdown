@@ -122,6 +122,22 @@ class GameViewModelBattleTest {
         }
 
     @Test
+    fun GameViewModel_ChooseTeamOrderAtTeamPreview_SendsTeamToCurrentBattleAndShowsWaiting() =
+        runTest {
+            val viewModel = loggedInViewModel()
+            startBattle(request().copy(active = emptyList(), teamPreview = true, maxChosenTeamSize = 3))
+
+            viewModel.onAction(UserAction.ChooseTeamOrder(listOf(3, 1, 2)))
+
+            assertEquals(listOf(RoomCommand.Choose(BATTLE_1, Choice.Team(listOf(3, 1, 2)), RQID)), client.roomCommands)
+            assertEquals(
+                BattlePhase.Waiting,
+                viewModel.bottomState.value.battle
+                    ?.phase,
+            )
+        }
+
+    @Test
     fun GameViewModel_UndoAfterChoosing_SendsUndoAndMenuCanChooseAgain() =
         runTest {
             val viewModel = loggedInViewModel()
@@ -169,10 +185,10 @@ class GameViewModelBattleTest {
         assertEquals(emptyList<RoomCommand>(), client.roomCommands)
     }
 
-    private suspend fun startBattle() {
+    private suspend fun startBattle(firstRequest: BattleRequest = request()) {
         client.emit(ShowdownEvent.RoomInit(BATTLE_1, RoomType.BATTLE))
         client.emit(ShowdownEvent.Title(BATTLE_1, BATTLE_TITLE))
-        client.emit(ShowdownEvent.Request(BATTLE_1, request(), RAW_JSON))
+        client.emit(ShowdownEvent.Request(BATTLE_1, firstRequest, RAW_JSON))
     }
 
     private fun request() =

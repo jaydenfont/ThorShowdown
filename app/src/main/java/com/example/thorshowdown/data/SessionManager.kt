@@ -39,6 +39,10 @@ class SessionManager(
             is ShowdownEvent.Tie -> updateSession(event.roomId) { it.copy(result = BattleResult.Tied) }
             is ShowdownEvent.Inactive -> updateSession(event.roomId) { it.withTimerMessage(event.message) }
             is ShowdownEvent.InactiveOff -> updateSession(event.roomId) { it.copy(timerOn = false, timeLeft = null) }
+            is ShowdownEvent.ClearPoke -> updateSession(event.roomId) { it.copy(preview = TeamPreview()) }
+            is ShowdownEvent.PreviewPokemon ->
+                updateSession(event.roomId) { it.copy(preview = it.preview.with(event.side, event.details)) }
+            is ShowdownEvent.TeamPreview -> updateSession(event.roomId) { it.copy(preview = it.preview.copy(count = event.count)) }
             else -> addToLog(event)
         }
     }
@@ -81,6 +85,12 @@ class SessionManager(
         roomId: String,
         slot: Int,
     ) = choose(roomId, Choice.Switch(slot))
+
+    /** At team preview: brings the Pokémon at [slots] (1-based, team order), the first one leading. */
+    suspend fun chooseTeamOrder(
+        roomId: String,
+        slots: List<Int>,
+    ) = choose(roomId, Choice.Team(slots))
 
     /**
      * Takes back the choice sent for the current request, so the player can choose again.

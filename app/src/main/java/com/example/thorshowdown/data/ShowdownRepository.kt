@@ -165,6 +165,12 @@ class ShowdownRepository(
         slot: Int,
     ) = sessionManager.switchTo(roomId, slot)
 
+    /** At team preview in battle [roomId]: brings party [slots] (1-based) in this order, the first one leading. */
+    suspend fun chooseTeamOrder(
+        roomId: String,
+        slots: List<Int>,
+    ) = sessionManager.chooseTeamOrder(roomId, slots)
+
     /** Turns on the battle timer in [roomId]. */
     suspend fun startTimer(roomId: String) = sessionManager.startTimer(roomId)
 

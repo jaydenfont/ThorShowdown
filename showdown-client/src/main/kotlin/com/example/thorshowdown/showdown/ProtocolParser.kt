@@ -75,6 +75,9 @@ public object ProtocolParser {
                 Protocol.MessageType.UPDATE_SEARCH -> updateSearch(fields.first())
                 Protocol.MessageType.FORMATS -> FormatsParser.parse(fields)
                 Protocol.MessageType.REQUEST -> request(roomId, fields.first())
+                Protocol.MessageType.CLEAR_POKE -> ShowdownEvent.ClearPoke(roomId)
+                Protocol.MessageType.POKE -> previewPokemon(roomId, fields)
+                Protocol.MessageType.TEAM_PREVIEW -> teamPreview(roomId, fields)
                 else -> return if (BattleLineParser.handles(type)) battleLine(roomId, type, fields) else null
             }
         if (event == null) logger.warning("Malformed |$type| line in room '$roomId'; keeping it as Unparsed")
@@ -108,6 +111,24 @@ public object ProtocolParser {
         ProtocolJson.decodeOrNull(BattleRequest.serializer(), json)?.let {
             ShowdownEvent.Request(roomId, it, json)
         }
+
+    private fun previewPokemon(
+        roomId: String,
+        fields: List<String>,
+    ): ShowdownEvent.PreviewPokemon? {
+        if (fields.size < 2 || fields[1].isBlank()) return null
+        return ShowdownEvent.PreviewPokemon(roomId, fields[0], PokemonDetails.parse(fields[1]))
+    }
+
+    /** `|teampreview|N` limits the pick to N; a bare `|teampreview` (OU) has no limit. */
+    private fun teamPreview(
+        roomId: String,
+        fields: List<String>,
+    ): ShowdownEvent.TeamPreview? {
+        val count = fields.firstOrNull()?.takeIf { it.isNotEmpty() }
+        if (count == null) return ShowdownEvent.TeamPreview(roomId, null)
+        return count.toIntOrNull()?.let { ShowdownEvent.TeamPreview(roomId, it) }
+    }
 
     private fun privateMessage(fields: List<String>): ShowdownEvent.PrivateMessage? {
         if (fields.size < 3) return null

@@ -90,6 +90,7 @@ class ShowdownClientTest {
             client.choose(BATTLE_ROOM, Choice.Switch(slot = 3), rqid = 8)
             client.choose(BATTLE_ROOM, Choice.Default, rqid = null)
             client.choose(BATTLE_ROOM, Choice.Undo, rqid = 8)
+            client.choose(BATTLE_ROOM, Choice.Team(listOf(3, 1, 2)), rqid = 2)
             client.forfeit(BATTLE_ROOM)
 
             val expected =
@@ -99,6 +100,7 @@ class ShowdownClientTest {
                     "$BATTLE_ROOM|/choose switch 3|8",
                     "$BATTLE_ROOM|/choose default",
                     "$BATTLE_ROOM|/choose undo|8",
+                    "$BATTLE_ROOM|/choose team 3,1,2|2",
                     "$BATTLE_ROOM|/forfeit",
                 )
             assertEquals(expected, server.sent)

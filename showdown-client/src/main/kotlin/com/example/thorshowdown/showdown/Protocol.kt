@@ -34,12 +34,19 @@ internal object Protocol {
         const val TERASTALLIZE = "terastallize"
         const val DEFAULT = "default"
         const val UNDO = "undo"
+        const val TEAM = "team"
+
+        /** Joins the slots of a team order, e.g. `3,1,2`. */
+        const val TEAM_SLOT_SEPARATOR = ","
     }
 
     /** Message types the parser turns into typed events. */
     object MessageType {
         const val CHALLSTR = "challstr"
         const val TURN = "turn"
+        const val CLEAR_POKE = "clearpoke"
+        const val POKE = "poke"
+        const val TEAM_PREVIEW = "teampreview"
         const val UPDATE_USER = "updateuser"
         const val NAME_TAKEN = "nametaken"
         const val POPUP = "popup"

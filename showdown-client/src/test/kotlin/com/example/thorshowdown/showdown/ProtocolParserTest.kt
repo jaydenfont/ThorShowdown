@@ -229,6 +229,62 @@ class ProtocolParserTest {
         assertEquals(listOf(ShowdownEvent.Formats(listOf(expected))), events)
     }
 
+    @Test
+    fun ProtocolParser_ClearPoke_ReturnsClearPoke() {
+        val raw = ">$BATTLE_ROOM\n|clearpoke"
+
+        val events = ProtocolParser.parse(raw)
+
+        assertEquals(listOf(ShowdownEvent.ClearPoke(BATTLE_ROOM)), events)
+    }
+
+    @Test
+    fun ProtocolParser_PokeWithItemFlag_ReturnsPreviewPokemonForThatSide() {
+        val raw = ">$BATTLE_ROOM\n|poke|p2|Garchomp, L50, F|item"
+
+        val events = ProtocolParser.parse(raw)
+
+        val expected = ShowdownEvent.PreviewPokemon(BATTLE_ROOM, "p2", PokemonDetails("Garchomp", 50, Gender.Female))
+        assertEquals(listOf(expected), events)
+    }
+
+    @Test
+    fun ProtocolParser_PokeWithHiddenForme_KeepsTheWildcardSpecies() {
+        val raw = ">$BATTLE_ROOM\n|poke|p1|Urshifu-*, L50, M|"
+
+        val events = ProtocolParser.parse(raw)
+
+        val expected = ShowdownEvent.PreviewPokemon(BATTLE_ROOM, "p1", PokemonDetails("Urshifu-*", 50, Gender.Male))
+        assertEquals(listOf(expected), events)
+    }
+
+    @Test
+    fun ProtocolParser_PokeWithoutDetails_IsKeptUnparsed() {
+        val raw = ">$BATTLE_ROOM\n|poke|p1"
+
+        val events = ProtocolParser.parse(raw)
+
+        assertEquals(listOf(ShowdownEvent.Unparsed(BATTLE_ROOM, "poke", listOf("p1"), emptyMap())), events)
+    }
+
+    @Test
+    fun ProtocolParser_TeamPreviewWithCount_ReturnsTeamPreviewWithThatCount() {
+        val raw = ">$BATTLE_ROOM\n|teampreview|3"
+
+        val events = ProtocolParser.parse(raw)
+
+        assertEquals(listOf(ShowdownEvent.TeamPreview(BATTLE_ROOM, 3)), events)
+    }
+
+    @Test
+    fun ProtocolParser_TeamPreviewWithoutCount_ReturnsTeamPreviewWithNoCount() {
+        val raw = ">$BATTLE_ROOM\n|teampreview"
+
+        val events = ProtocolParser.parse(raw)
+
+        assertEquals(listOf(ShowdownEvent.TeamPreview(BATTLE_ROOM, null)), events)
+    }
+
     private companion object {
         const val BATTLE_ROOM = "battle-gen9randombattle-123"
         const val FEATURED = "Featured Tiers"

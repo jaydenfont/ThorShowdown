@@ -256,4 +256,43 @@ public sealed interface ShowdownEvent {
         val pokemon: PokemonRef,
         val type: String,
     ) : ShowdownEvent
+
+    /**
+     * [pokemon] (named by the position it left) moved to active [position] on its side, 0 being the
+     * leftmost; the Pokémon there takes its old place (`|swap|`, e.g. Ally Switch).
+     */
+    public data class Swapped(
+        override val roomId: String,
+        val pokemon: PokemonRef,
+        val position: Int,
+    ) : ShowdownEvent
+
+    /**
+     * [pokemon] changed forme to [species]: [permanent] for `|detailschange|` (e.g. Mimikyu-Busted),
+     * false for `|-formechange|` (e.g. Aegislash-Blade, reverted on switching out).
+     */
+    public data class FormeChanged(
+        override val roomId: String,
+        val pokemon: PokemonRef,
+        val species: String,
+        val permanent: Boolean,
+    ) : ShowdownEvent
+
+    /** [pokemon]'s Illusion ended (`|replace|`): it was really [details]; [pokemon] carries the real name. */
+    public data class IllusionEnded(
+        override val roomId: String,
+        val pokemon: PokemonRef,
+        val details: PokemonDetails,
+    ) : ShowdownEvent
+
+    /**
+     * An [effect] (e.g. `ability: Commander`, `move: Protect`) activated on [pokemon] (`|-activate|`);
+     * [of] is the other Pokémon involved, if any.
+     */
+    public data class Activated(
+        override val roomId: String,
+        val pokemon: PokemonRef,
+        val effect: String,
+        val of: PokemonRef?,
+    ) : ShowdownEvent
 }

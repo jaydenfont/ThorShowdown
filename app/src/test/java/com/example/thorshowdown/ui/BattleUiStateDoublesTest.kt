@@ -142,6 +142,51 @@ class BattleUiStateDoublesTest {
         assertTrue(state.slots.flatMap { it.moves }.none { it.enabled })
     }
 
+    @Test
+    fun BattleUiState_OurPokemonCommanding_ThatSlotPassesAndIsMarked() {
+        val request = moveRequest().copy(side = side(commandingSlot = 2))
+
+        val state = BattleUiState.from(session(request))
+
+        assertEquals(listOf(SlotMode.Choose, SlotMode.Pass), state.slots.map { it.mode })
+        assertEquals(listOf(false, true), state.slots.map { it.commanding })
+        assertEquals(null, state.slots[1].teraType)
+        assertFalse(state.slots[1].canSwitch)
+    }
+
+    @Test
+    fun BattleUiState_FoeCommanding_IsAnEnabledTargetMarkedCommanding() {
+        val field =
+            field().handle(
+                ShowdownEvent.Activated(ROOM, PokemonRef(FOE, "b", INCINEROAR), COMMANDER, PokemonRef(FOE, "a", GARCHOMP)),
+            )
+
+        val state = BattleUiState.from(session(moveRequest()).copy(field = field))
+
+        val target =
+            state.slots[0]
+                .moves[1]
+                .targets
+                .single { it.target == TargetLoc.foe(2) }
+        assertTrue(target.enabled)
+        assertTrue(target.commanding)
+    }
+
+    @Test
+    fun BattleUiState_AllyCommanding_IsAnEnabledTargetMarkedCommanding() {
+        val request = moveRequest().copy(side = side(commandingSlot = 2))
+
+        val state = BattleUiState.from(session(request))
+
+        val target =
+            state.slots[0]
+                .moves[1]
+                .targets
+                .single { it.target == TargetLoc.ally(2) }
+        assertTrue(target.enabled)
+        assertTrue(target.commanding)
+    }
+
     private fun session(request: BattleRequest) = BattleSession(ROOM, title = TITLE, request = request, turn = 1, field = field())
 
     private fun field() =
@@ -182,17 +227,28 @@ class BattleUiStateDoublesTest {
             canTerastallize = WATER,
         )
 
-    /** Our four: the first [activeCount] are on the field; [faintedSlot] (1-based), if any, has fainted. */
+    /**
+     * Our four: the first [activeCount] are on the field; [faintedSlot] (1-based), if any, has fainted;
+     * [commandingSlot], if any, is a Tatsugiri inside its ally.
+     */
     private fun side(
         activeCount: Int = 2,
         faintedSlot: Int? = null,
+        commandingSlot: Int? = null,
     ) = Side(
         name = PLAYER,
         id = US,
         pokemon =
             listOf(GHOLDENGO, AMOONGUSS, RILLABOOM, URSHIFU).mapIndexed { index, species ->
                 val condition = if (index + 1 == faintedSlot) FAINTED else FULL_HP
-                SidePokemon("$US: $species", "$species, L$LEVEL", condition, active = index < activeCount)
+                SidePokemon(
+                    "$US: $species",
+                    "$species, L$LEVEL",
+                    condition,
+                    active = index < activeCount,
+                    commanding =
+                        index + 1 == commandingSlot,
+                )
             },
     )
 
@@ -217,5 +273,6 @@ class BattleUiStateDoublesTest {
         const val SPORE = "Spore"
         const val STEEL = "Steel"
         const val WATER = "Water"
+        const val COMMANDER = "ability: Commander"
     }
 }

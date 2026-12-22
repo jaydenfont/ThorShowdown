@@ -39,10 +39,19 @@ data class BattleLog(
             is ShowdownEvent.WeatherChanged -> BattleLogEntry.WeatherChanged(event.weather).takeUnless { event.upkeep }
             is ShowdownEvent.CouldntMove -> BattleLogEntry.CouldntMove(event.pokemon, event.reason, event.move)
             is ShowdownEvent.Terastallized -> BattleLogEntry.Terastallized(event.pokemon, event.type)
+            is ShowdownEvent.Swapped -> BattleLogEntry.SwappedPlaces(event.pokemon)
+            is ShowdownEvent.FormeChanged -> BattleLogEntry.FormeChanged(event.pokemon, event.species)
+            is ShowdownEvent.IllusionEnded -> BattleLogEntry.IllusionEnded(event.pokemon)
+            is ShowdownEvent.Activated -> commanding(event)
             else -> null
         }
 
+    /** Of the `-activate` lines only Commander is logged, and only when it names the Dondozo. */
+    private fun commanding(event: ShowdownEvent.Activated): BattleLogEntry? =
+        event.of?.takeIf { event.effect == COMMANDER }?.let { BattleLogEntry.Commanding(event.pokemon, it) }
+
     private companion object {
         const val OPENING_TURN = 0
+        const val COMMANDER = "ability: Commander"
     }
 }

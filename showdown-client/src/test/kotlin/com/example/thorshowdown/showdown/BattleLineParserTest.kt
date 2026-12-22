@@ -206,6 +206,80 @@ class BattleLineParserTest {
         assertEquals(listOf(ShowdownEvent.Unparsed(ROOM, "switch", listOf("p1a: Gengar"), emptyMap())), events)
     }
 
+    @Test
+    fun ProtocolParser_AllySwitchSwapLine_BecomesSwappedToTheNewPosition() {
+        val events = parse("|swap|p1a: Pikachu|1|[from] move: Ally Switch")
+
+        assertEquals(listOf(ShowdownEvent.Swapped(ROOM, PokemonRef("p1", "a", "Pikachu"), position = 1)), events)
+    }
+
+    @Test
+    fun ProtocolParser_DetailsChangeLine_BecomesPermanentFormeChange() {
+        val events = parse("|detailschange|p1a: Mimikyu|Mimikyu-Busted, L82, M")
+
+        assertEquals(
+            listOf(ShowdownEvent.FormeChanged(ROOM, PokemonRef("p1", "a", "Mimikyu"), "Mimikyu-Busted", permanent = true)),
+            events,
+        )
+    }
+
+    @Test
+    fun ProtocolParser_FormeChangeLine_BecomesTemporaryFormeChange() {
+        val events = parse("|-formechange|p2b: Aegislash|Aegislash-Blade||[from] ability: Stance Change")
+
+        assertEquals(
+            listOf(ShowdownEvent.FormeChanged(ROOM, PokemonRef("p2", "b", "Aegislash"), "Aegislash-Blade", permanent = false)),
+            events,
+        )
+    }
+
+    @Test
+    fun ProtocolParser_ReplaceLine_BecomesIllusionEndedWithTheRealPokemon() {
+        val events = parse("|replace|p2a: Zoroark|Zoroark-Hisui, L50, F")
+
+        assertEquals(
+            listOf(
+                ShowdownEvent.IllusionEnded(
+                    ROOM,
+                    PokemonRef("p2", "a", "Zoroark"),
+                    PokemonDetails("Zoroark-Hisui", 50, Gender.Female),
+                ),
+            ),
+            events,
+        )
+    }
+
+    @Test
+    fun ProtocolParser_CommanderActivateLine_BecomesActivatedWithTheOtherPokemon() {
+        val events = parse("|-activate|p2a: Tatsugiri|ability: Commander|[of] p2b: Dondozo")
+
+        assertEquals(
+            listOf(
+                ShowdownEvent.Activated(
+                    ROOM,
+                    PokemonRef("p2", "a", "Tatsugiri"),
+                    "ability: Commander",
+                    of = PokemonRef("p2", "b", "Dondozo"),
+                ),
+            ),
+            events,
+        )
+    }
+
+    @Test
+    fun ProtocolParser_ActivateLineWithoutOther_HasNoOther() {
+        val events = parse("|-activate|p1a: Amoonguss|move: Protect")
+
+        assertEquals(listOf(ShowdownEvent.Activated(ROOM, PokemonRef("p1", "a", "Amoonguss"), "move: Protect", of = null)), events)
+    }
+
+    @Test
+    fun ProtocolParser_SwapLineWithoutAPosition_StaysUnparsed() {
+        val events = parse("|swap|p1a: Pikachu|left")
+
+        assertEquals(ShowdownEvent.Unparsed::class, events.single()::class)
+    }
+
     private fun parse(line: String): List<ShowdownEvent> = ProtocolParser.parse(">$ROOM\n$line")
 
     private companion object {

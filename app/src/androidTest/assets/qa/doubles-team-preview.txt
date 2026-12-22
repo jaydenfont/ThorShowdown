@@ -8,8 +8,8 @@
 |poke|p1|Flutter Mane, L50|item
 |poke|p2|Garchomp, L50, M|item
 |poke|p2|Incineroar, L50, M|item
-|poke|p2|Tornadus, L50, M|item
-|poke|p2|Iron Hands, L50|item
+|poke|p2|Tatsugiri, L50, M|item
+|poke|p2|Dondozo, L50, M|item
 |poke|p2|Farigiraf, L50, F|item
 |poke|p2|Ogerpon, L50, F|item
 |teampreview|4

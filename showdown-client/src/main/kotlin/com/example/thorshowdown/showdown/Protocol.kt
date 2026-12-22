@@ -79,5 +79,10 @@ internal object Protocol {
         const val WEATHER = "-weather"
         const val CANT = "cant"
         const val TERASTALLIZE = "-terastallize"
+        const val SWAP = "swap"
+        const val DETAILS_CHANGE = "detailschange"
+        const val FORME_CHANGE = "-formechange"
+        const val REPLACE = "replace"
+        const val ACTIVATE = "-activate"
     }
 }

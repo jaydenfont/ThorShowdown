@@ -12,7 +12,9 @@ import org.junit.runner.RunWith
 /**
  * A VGC doubles battle (#28): bring four at team preview; on turn 1 aim Gholdengo's Shadow Ball, go
  * Back, Terastallize into Make It Rain instead, aim Amoonguss's Spore, and send both as one choice;
- * later both faint with one Pokémon left, so one slot switches and the other passes.
+ * later both faint with one Pokémon left, so one slot switches and the other passes. Then (#37) the
+ * opponent's Ally Switch swaps the names in the target picker, their Tatsugiri commands their Dondozo
+ * (still a target, labelled), and the log shows both.
  * Spec: qa/scenarios/DoublesTurn.md.
  */
 @RunWith(AndroidJUnit4::class)
@@ -36,7 +38,7 @@ class DoublesTurnScenario {
             qa.checkpoint(DoublesTurnCheckpoint.FirstSlot)
 
             qa.battle.chooseMove(SHADOW_BALL)
-            qa.battle.assertTargets(enabled = listOf(GARCHOMP, INCINEROAR, AMOONGUSS))
+            qa.battle.assertTargets(enabled = listOf(GARCHOMP, FARIGIRAF, AMOONGUSS))
             qa.checkpoint(DoublesTurnCheckpoint.TargetPicker)
             qa.battle.chooseTarget(GARCHOMP)
             qa.battle.assertSlotPrompt(AMOONGUSS_NAME)
@@ -57,10 +59,10 @@ class DoublesTurnScenario {
             qa.checkpoint(DoublesTurnCheckpoint.TeraTaken)
 
             qa.battle.chooseMove(SPORE)
-            qa.battle.assertTargets(enabled = listOf(GARCHOMP, INCINEROAR, GHOLDENGO_ALLY))
+            qa.battle.assertTargets(enabled = listOf(GARCHOMP, FARIGIRAF, GHOLDENGO_ALLY))
             qa.battle.assertNoSlotBack()
             qa.checkpoint(DoublesTurnCheckpoint.SecondTargetPicker)
-            qa.battle.chooseTarget(INCINEROAR)
+            qa.battle.chooseTarget(FARIGIRAF)
             qa.server.awaitSent(TURN_ONE)
             qa.battle.assertWaitingWithUndo()
             qa.checkpoint(DoublesTurnCheckpoint.ChoiceSent)
@@ -78,6 +80,34 @@ class DoublesTurnScenario {
             qa.checkpoint(DoublesTurnCheckpoint.PassOnly)
             qa.battle.pass()
             qa.server.awaitSent(SWITCH_AND_PASS)
+
+            Fixture.DoublesAllySwitch.pushTo(qa.server)
+            qa.battle.assertSlotPrompt(RILLABOOM_NAME)
+            qa.battle.chooseMove(WOOD_HAMMER)
+            qa.battle.assertTargets(enabled = listOf(FOE_RIGHT, FOE_LEFT), disabled = listOf(AMOONGUSS))
+            qa.battle.assertTargetLabel(FOE_LEFT, GARCHOMP_SWAPPED)
+            qa.checkpoint(DoublesTurnCheckpoint.SwappedTargets)
+            qa.battle.chooseTarget(FOE_LEFT)
+            qa.server.awaitSent(WOOD_HAMMER_LEFT)
+
+            Fixture.DoublesCommander.pushTo(qa.server)
+            qa.battle.assertSlotPrompt(RILLABOOM_NAME)
+            qa.battle.chooseMove(WOOD_HAMMER)
+            qa.battle.assertTargets(enabled = listOf(FOE_RIGHT, FOE_LEFT), disabled = listOf(AMOONGUSS))
+            qa.battle.assertTargetLabel(FOE_RIGHT, TATSUGIRI_COMMANDING)
+            qa.checkpoint(DoublesTurnCheckpoint.CommandingTarget)
+            qa.battle.cancelTarget()
+            qa.battle.assertSlotPrompt(RILLABOOM_NAME)
+
+            qa.battle.openLog()
+            qa.battle.assertLogShows(COMMANDING_LINE)
+            qa.battle.assertLogShows(SWAP_LINE)
+            qa.checkpoint(DoublesTurnCheckpoint.CommanderLogged)
+            qa.battle.back()
+            qa.battle.assertSlotPrompt(RILLABOOM_NAME)
+            qa.battle.chooseMove(WOOD_HAMMER)
+            qa.battle.chooseTarget(FOE_RIGHT)
+            qa.server.awaitSent(WOOD_HAMMER_RIGHT)
         }
 
     private companion object {
@@ -93,7 +123,7 @@ class DoublesTurnScenario {
         const val SHADOW_BALL = 2
         const val SPORE = 1
         val GARCHOMP = TargetLoc.foe(1)
-        val INCINEROAR = TargetLoc.foe(2)
+        val FARIGIRAF = TargetLoc.foe(2)
         val AMOONGUSS = TargetLoc.ally(2)
         val GHOLDENGO_ALLY = TargetLoc.ally(1)
         const val TURN_ONE = "/choose move 1 terastallize, move 1 +2"
@@ -101,6 +131,23 @@ class DoublesTurnScenario {
         /** Party slot 3 in the request after the faint (the brought four, in team order). */
         const val RILLABOOM = 3
         const val SWITCH_AND_PASS = "/choose switch 3, pass"
+
+        const val RILLABOOM_NAME = "Rillaboom"
+        const val WOOD_HAMMER = 3
+
+        /** The opponent's positions as the player sees them: +1 is on the right, across from our -2. */
+        val FOE_RIGHT = TargetLoc.foe(1)
+        val FOE_LEFT = TargetLoc.foe(2)
+
+        /** After Ally Switch Garchomp is in p2b, which is on the left. */
+        const val GARCHOMP_SWAPPED = "Garchomp (foe, left)"
+        const val TATSUGIRI_COMMANDING = "Tatsugiri (foe, right, commanding)"
+        const val COMMANDING_LINE = "The opposing Tatsugiri is now commanding its ally Dondozo."
+        const val SWAP_LINE = "The opposing Farigiraf switched places with its ally."
+
+        /** Amoonguss's slot fainted with nobody to replace it, so it passes. */
+        const val WOOD_HAMMER_LEFT = "/choose move 3 +2, pass"
+        const val WOOD_HAMMER_RIGHT = "/choose move 3 +1, pass"
     }
 }
 
@@ -116,4 +163,7 @@ enum class DoublesTurnCheckpoint {
     ChoiceSent,
     ReplaceFirst,
     PassOnly,
+    SwappedTargets,
+    CommandingTarget,
+    CommanderLogged,
 }

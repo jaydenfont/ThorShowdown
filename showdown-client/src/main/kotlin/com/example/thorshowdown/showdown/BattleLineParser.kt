@@ -7,6 +7,7 @@ internal object BattleLineParser {
     private val logger = Logger.getLogger(BattleLineParser::class.java.name)
     private val TAG = Regex("""^\[([a-z-]+)]\s?(.*)$""")
     private const val FROM_TAG = "from"
+    private const val OF_TAG = "of"
 
     /** Whether [type] is a battle line this parser turns into an event. */
     fun handles(type: String): Boolean = type in PARSERS
@@ -39,6 +40,11 @@ internal object BattleLineParser {
             Protocol.MessageType.WEATHER to { room, type, fields -> weatherChanged(room, fields) },
             Protocol.MessageType.CANT to { room, type, fields -> couldntMove(room, fields) },
             Protocol.MessageType.TERASTALLIZE to { room, type, fields -> terastallized(room, fields) },
+            Protocol.MessageType.SWAP to { room, type, fields -> swapped(room, fields) },
+            Protocol.MessageType.DETAILS_CHANGE to { room, type, fields -> formeChanged(room, fields, permanent = true) },
+            Protocol.MessageType.FORME_CHANGE to { room, type, fields -> formeChanged(room, fields, permanent = false) },
+            Protocol.MessageType.REPLACE to { room, type, fields -> illusionEnded(room, fields) },
+            Protocol.MessageType.ACTIVATE to { room, type, fields -> activated(room, fields) },
             Protocol.MessageType.FAINT to
                 { room, type, fields -> fields.firstOrNull()?.let { ShowdownEvent.Fainted(room, PokemonRef.parse(it)) } },
         )
@@ -135,6 +141,43 @@ internal object BattleLineParser {
         return ShowdownEvent.Terastallized(roomId, PokemonRef.parse(fields[0]), fields[1])
     }
 
+    private fun swapped(
+        roomId: String,
+        fields: List<String>,
+    ): ShowdownEvent.Swapped? {
+        if (fields.size < SWAP_FIELDS) return null
+        val position = fields[1].toIntOrNull() ?: return null
+        return ShowdownEvent.Swapped(roomId, PokemonRef.parse(fields[0]), position)
+    }
+
+    /** `|detailschange|` gives full details (`Mimikyu-Busted, L82, M`), `|-formechange|` just the species. */
+    private fun formeChanged(
+        roomId: String,
+        fields: List<String>,
+        permanent: Boolean,
+    ): ShowdownEvent.FormeChanged? {
+        if (fields.size < FORME_FIELDS || fields[1].isBlank()) return null
+        val species = PokemonDetails.parse(fields[1]).species
+        return ShowdownEvent.FormeChanged(roomId, PokemonRef.parse(fields[0]), species, permanent)
+    }
+
+    private fun illusionEnded(
+        roomId: String,
+        fields: List<String>,
+    ): ShowdownEvent.IllusionEnded? {
+        if (fields.size < FORME_FIELDS || fields[1].isBlank()) return null
+        return ShowdownEvent.IllusionEnded(roomId, PokemonRef.parse(fields[0]), PokemonDetails.parse(fields[1]))
+    }
+
+    private fun activated(
+        roomId: String,
+        fields: List<String>,
+    ): ShowdownEvent.Activated? {
+        if (fields.size < ACTIVATE_FIELDS || fields[0].isBlank()) return null
+        val of = tag(fields, OF_TAG)?.takeIf { it.isNotBlank() }?.let(PokemonRef::parse)
+        return ShowdownEvent.Activated(roomId, PokemonRef.parse(fields[0]), fields[1], of)
+    }
+
     private fun statusOf(code: String): Status? = Status.entries.firstOrNull { it.code == code }
 
     private fun isTarget(field: String): Boolean = field.isNotEmpty() && !TAG.matches(field)
@@ -160,4 +203,7 @@ internal object BattleLineParser {
     private const val SWITCH_FIELDS = 3
     private const val MOVE_FIELDS = 2
     private const val HP_CHANGE_FIELDS = 2
+    private const val SWAP_FIELDS = 2
+    private const val FORME_FIELDS = 2
+    private const val ACTIVATE_FIELDS = 2
 }

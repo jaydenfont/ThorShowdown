@@ -59,6 +59,9 @@ object TestTags {
     const val BATTLE_SLOT_PROMPT = "battle.slotPrompt"
     const val BATTLE_SLOT_BACK = "battle.slotBack"
     const val BATTLE_PASS = "battle.pass"
+
+    /** The note that our Tatsugiri is commanding the Pokémon whose move is being chosen. */
+    const val BATTLE_COMMANDING = "battle.commanding"
     const val BATTLE_PARTY_REPLACING = "battle.partyReplacing"
     const val BATTLE_TERA = "battle.tera"
     const val BATTLE_TARGET_PICKER = "battle.targetPicker"

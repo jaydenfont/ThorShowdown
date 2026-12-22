@@ -116,6 +116,40 @@ class BattleLogTest {
     }
 
     @Test
+    fun BattleLog_SwapFormeIllusionAndCommander_AreRecorded() {
+        val log =
+            BattleLog()
+                .handle(ShowdownEvent.Swapped(ROOM, GENGAR, position = 1))
+                .handle(ShowdownEvent.FormeChanged(ROOM, GARCHOMP, "Garchomp-Mega", permanent = true))
+                .handle(ShowdownEvent.IllusionEnded(ROOM, ZOROARK, ZOROARK_DETAILS))
+                .handle(ShowdownEvent.Activated(ROOM, TATSUGIRI, COMMANDER, of = DONDOZO))
+
+        assertEquals(
+            listOf(
+                BattleLogEntry.SwappedPlaces(GENGAR),
+                BattleLogEntry.FormeChanged(GARCHOMP, "Garchomp-Mega"),
+                BattleLogEntry.IllusionEnded(ZOROARK),
+                BattleLogEntry.Commanding(TATSUGIRI, DONDOZO),
+            ),
+            log.turns.single().entries,
+        )
+    }
+
+    @Test
+    fun BattleLog_OtherActivation_IsNotRecorded() {
+        val log = BattleLog().handle(ShowdownEvent.Activated(ROOM, GENGAR, "move: Protect", of = null))
+
+        assertEquals(BattleLog(), log)
+    }
+
+    @Test
+    fun BattleLog_CommanderWithoutAlly_IsNotRecorded() {
+        val log = BattleLog().handle(ShowdownEvent.Activated(ROOM, TATSUGIRI, COMMANDER, of = null))
+
+        assertEquals(BattleLog(), log)
+    }
+
+    @Test
     fun BattleLog_EventsWithNothingToLog_LeaveItUnchanged() {
         val log = BattleLog().handle(ShowdownEvent.Unparsed(ROOM, "upkeep", emptyList(), emptyMap())).handle(ShowdownEvent.Win(ROOM, "me"))
 
@@ -128,5 +162,10 @@ class BattleLogTest {
         val GARCHOMP = PokemonRef("p2", "a", "Garchomp")
         val DETAILS = PokemonDetails("Gengar", 82, Gender.Male)
         val CONDITION = PokemonCondition(241, 241, null, fainted = false)
+        val ZOROARK = PokemonRef("p2", "b", "Zoroark")
+        val ZOROARK_DETAILS = PokemonDetails("Zoroark", 50, Gender.Male)
+        val TATSUGIRI = PokemonRef("p2", "a", "Tatsugiri")
+        val DONDOZO = PokemonRef("p2", "b", "Dondozo")
+        const val COMMANDER = "ability: Commander"
     }
 }

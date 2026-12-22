@@ -134,6 +134,24 @@ class BattleRobot(
         disabled.forEach { compose.onNodeWithTag(TestTags.target(it)).assertIsNotEnabled() }
     }
 
+    /** Waits until the target button for [target] reads [label], e.g. "Tatsugiri (foe, right, commanding)". */
+    fun assertTargetLabel(
+        target: TargetLoc,
+        label: String,
+    ) {
+        compose.awaitText(TestTags.target(target), label)
+    }
+
+    /** Closes the target picker with its own Back, returning to the moves. */
+    fun cancelTarget() {
+        compose.onNodeWithTag(TestTags.BATTLE_TARGET_CANCEL).performClick()
+    }
+
+    /** Waits until the open log panel shows [text] in one of its lines. */
+    fun assertLogShows(text: String) {
+        compose.awaitTextWithin(TestTags.BATTLE_LOG_PANEL, text)
+    }
+
     fun chooseTarget(target: TargetLoc) {
         compose.onNodeWithTag(TestTags.target(target)).performClick()
     }

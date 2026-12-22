@@ -4,6 +4,7 @@ import com.example.thorshowdown.data.BattleSession
 import com.example.thorshowdown.data.log.BattleLog
 import com.example.thorshowdown.showdown.BattleRequest
 import com.example.thorshowdown.showdown.PokemonCondition
+import com.example.thorshowdown.showdown.PokemonDetails
 import com.example.thorshowdown.showdown.PokemonRef
 import com.example.thorshowdown.showdown.ShowdownEvent
 import com.example.thorshowdown.showdown.Side
@@ -110,6 +111,27 @@ class BattleLogUiTest {
     }
 
     @Test
+    fun BattleLogUi_SwapFormeIllusionAndCommander_KeepTheirFacts() {
+        val log =
+            ui(
+                ShowdownEvent.Swapped(ROOM, MINE, position = 1),
+                ShowdownEvent.FormeChanged(ROOM, THEIRS, "Garchomp-Mega", permanent = true),
+                ShowdownEvent.IllusionEnded(ROOM, THEIRS, PokemonDetails("Garchomp", 50, null)),
+                ShowdownEvent.Activated(ROOM, THEIRS, "ability: Commander", of = THEIR_ALLY),
+            )
+
+        assertEquals(
+            listOf(
+                LogLine.SwappedPlaces(LogActor(Owner.You, "Gengar")),
+                LogLine.FormeChanged(LogActor(Owner.Opponent, "Garchomp"), "Garchomp-Mega"),
+                LogLine.IllusionEnded(LogActor(Owner.Opponent, "Garchomp")),
+                LogLine.Commanding(LogActor(Owner.Opponent, "Garchomp"), LogActor(Owner.Opponent, "Dondozo")),
+            ),
+            log.single().lines,
+        )
+    }
+
+    @Test
     fun BattleLogUi_Turns_KeepTheirNumbersAndSkipEmptySections() {
         val log = ui(ShowdownEvent.Turn(ROOM, 1), ShowdownEvent.Fainted(ROOM, THEIRS), ShowdownEvent.Turn(ROOM, 2))
 
@@ -132,5 +154,6 @@ class BattleLogUiTest {
         const val ROOM = "battle-gen9randombattle-1"
         val MINE = PokemonRef("p1", "a", "Gengar")
         val THEIRS = PokemonRef("p2", "a", "Garchomp")
+        val THEIR_ALLY = PokemonRef("p2", "b", "Dondozo")
     }
 }

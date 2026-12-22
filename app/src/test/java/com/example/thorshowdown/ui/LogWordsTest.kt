@@ -18,6 +18,12 @@ class LogWordsTest {
     }
 
     @Test
+    fun LogWords_FormChangeSource_IsNoSource() {
+        // Disguise breaking: `|-damage|p1a: Mimikyu|174/224|[from] pokemon: Mimikyu-Busted`
+        assertNull(LogWords.source("pokemon: Mimikyu-Busted"))
+    }
+
+    @Test
     fun LogWords_PlainSource_IsUnchanged() {
         assertEquals("Stealth Rock", LogWords.source("Stealth Rock"))
     }

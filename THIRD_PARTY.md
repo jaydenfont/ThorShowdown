@@ -64,6 +64,14 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
+## Pokémon Showdown move target rules
+
+- File: `showdown-client/src/main/kotlin/com/example/thorshowdown/showdown/MoveTarget.kt` (port of
+  `validTargetLoc` and `targetTypeChoices`)
+- Source: https://github.com/smogon/pokemon-showdown, `sim/battle.ts` and `sim/battle-actions.ts` (the
+  server repo; the AGPL client repo is not used)
+- License: MIT, the same notice as "Pokémon Showdown team import and packing" below.
+
 ## Pokémon Showdown team import and packing
 
 - Files: `teams/src/main/kotlin/com/example/thorshowdown/teams/ExportTextParser.kt` (port of

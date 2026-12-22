@@ -5,6 +5,9 @@ import com.example.thorshowdown.R
 
 private val SOURCE_PREFIXES = listOf("item: ", "ability: ", "move: ")
 
+/** A form change (e.g. Disguise breaking: `[from] pokemon: Mimikyu-Busted`): nothing hurt or healed the Pokémon. */
+private const val FORM_CHANGE_PREFIX = "pokemon: "
+
 private val WEATHER_NAMES =
     mapOf(
         "RainDance" to R.string.log_weather_rain,
@@ -31,8 +34,15 @@ private val CONDITION_NAMES =
 
 /** Turns the codes and prefixes Showdown sends into names a player reads; the words are in string resources. */
 internal object LogWords {
-    /** A `[from]` source without its `item: `, `ability: ` or `move: ` prefix. */
-    fun source(raw: String): String = SOURCE_PREFIXES.firstOrNull { raw.startsWith(it) }?.let { raw.removePrefix(it) } ?: raw
+    /**
+     * A `[from]` source without its `item: `, `ability: ` or `move: ` prefix; null for a form change
+     * (`pokemon: Mimikyu-Busted`), which the log words as plain damage.
+     */
+    fun source(raw: String): String? =
+        when {
+            raw.startsWith(FORM_CHANGE_PREFIX) -> null
+            else -> SOURCE_PREFIXES.firstOrNull { raw.startsWith(it) }?.let { raw.removePrefix(it) } ?: raw
+        }
 
     /** The display name of a weather as Showdown names it (`RainDance`), or null if we don't know it. */
     @StringRes

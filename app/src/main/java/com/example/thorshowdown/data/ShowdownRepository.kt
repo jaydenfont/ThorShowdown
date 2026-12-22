@@ -8,6 +8,7 @@ import com.example.thorshowdown.showdown.FormatInfo
 import com.example.thorshowdown.showdown.LoginFailure
 import com.example.thorshowdown.showdown.LoginResult
 import com.example.thorshowdown.showdown.ShowdownClient
+import com.example.thorshowdown.showdown.SlotChoice
 import com.example.thorshowdown.teams.ExportTextParser
 import com.example.thorshowdown.teams.TeamImporter
 import kotlinx.coroutines.CoroutineScope
@@ -152,18 +153,11 @@ class ShowdownRepository(
         _loginState.value = LoginState.LoggedOut(null)
     }
 
-    /** Uses move [slot] (1-based) in battle [roomId] if a choice is awaited. */
-    suspend fun chooseMove(
+    /** Sends this turn's [actions] (one per active slot, left to right) in battle [roomId] if a choice is awaited. */
+    suspend fun chooseTurn(
         roomId: String,
-        slot: Int,
-        terastallize: Boolean,
-    ) = sessionManager.chooseMove(roomId, slot, terastallize)
-
-    /** Switches to party [slot] (1-based) in battle [roomId] if a choice is awaited. */
-    suspend fun switchTo(
-        roomId: String,
-        slot: Int,
-    ) = sessionManager.switchTo(roomId, slot)
+        actions: List<SlotChoice>,
+    ) = sessionManager.chooseTurn(roomId, actions)
 
     /** At team preview in battle [roomId]: brings party [slots] (1-based) in this order, the first one leading. */
     suspend fun chooseTeamOrder(

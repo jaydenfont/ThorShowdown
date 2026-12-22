@@ -85,9 +85,10 @@ class ShowdownClientTest {
             val client = newClient()
             client.connect()
 
-            client.choose(BATTLE_ROOM, Choice.Move(slot = 1, terastallize = true), rqid = 7)
-            client.choose(BATTLE_ROOM, Choice.Move(slot = 4), rqid = 7)
-            client.choose(BATTLE_ROOM, Choice.Switch(slot = 3), rqid = 8)
+            client.choose(BATTLE_ROOM, Choice.Actions(listOf(SlotChoice.Move(slot = 1, terastallize = true))), rqid = 7)
+            client.choose(BATTLE_ROOM, Choice.Actions(listOf(SlotChoice.Move(slot = 4))), rqid = 7)
+            client.choose(BATTLE_ROOM, Choice.Actions(listOf(SlotChoice.Switch(slot = 3))), rqid = 8)
+            client.choose(BATTLE_ROOM, Choice.Actions(listOf(SlotChoice.Move(2, TargetLoc.foe(1)), SlotChoice.Pass)), rqid = 9)
             client.choose(BATTLE_ROOM, Choice.Default, rqid = null)
             client.choose(BATTLE_ROOM, Choice.Undo, rqid = 8)
             client.choose(BATTLE_ROOM, Choice.Team(listOf(3, 1, 2)), rqid = 2)
@@ -98,6 +99,7 @@ class ShowdownClientTest {
                     "$BATTLE_ROOM|/choose move 1 terastallize|7",
                     "$BATTLE_ROOM|/choose move 4|7",
                     "$BATTLE_ROOM|/choose switch 3|8",
+                    "$BATTLE_ROOM|/choose move 2 +1, pass|9",
                     "$BATTLE_ROOM|/choose default",
                     "$BATTLE_ROOM|/choose undo|8",
                     "$BATTLE_ROOM|/choose team 3,1,2|2",

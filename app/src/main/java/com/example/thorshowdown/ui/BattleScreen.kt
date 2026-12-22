@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -40,7 +41,9 @@ import androidx.compose.ui.unit.dp
 import com.example.thorshowdown.R
 import com.example.thorshowdown.data.BattleResult
 import com.example.thorshowdown.data.moves.MoveInfo
+import com.example.thorshowdown.showdown.SlotChoice
 import com.example.thorshowdown.showdown.Status
+import com.example.thorshowdown.showdown.TargetLoc
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.seconds
 
@@ -55,6 +58,9 @@ private const val SECONDS_PER_MINUTE = 60
 private const val CLOCK_FORMAT = "%d:%02d"
 private const val DISABLED_ALPHA = 0.6f
 
+/** In doubles, the target column on the player's left. */
+private const val LEFT_COLUMN = 1
+
 /** Bottom-screen battle menu (#7, functional pass): moves, Tera, party, switching, undo, forfeit. */
 @Composable
 fun BattleScreen(
@@ -65,6 +71,28 @@ fun BattleScreen(
     var showingLog by rememberSaveable(state.roomId) { mutableStateOf(false) }
     var confirmingForfeit by rememberSaveable(state.roomId) { mutableStateOf(false) }
     var describedSlot by rememberSaveable(state.roomId) { mutableStateOf<Int?>(null) }
+    val bench =
+        remember(state.party) {
+            state.party
+                .filter { it.canSwitchIn }
+                .map { it.slot }
+                .toSet()
+        }
+    // A new request (or the phase changing, e.g. after Cancel choice) starts the turn over.
+    var draft by remember(state.roomId, state.phase, state.slots, bench) { mutableStateOf(TurnDraft.start(state.slots, bench)) }
+    val pick: (SlotChoice) -> Unit = { choice ->
+        // Each pick moves on to the next slot's moves, not the party; the last one sends the turn.
+        showingParty = false
+        val next = draft.pick(choice)
+        draft =
+            if (next.isComplete) {
+                onAction(UserAction.ChooseTurn(next.picks))
+                TurnDraft.start(state.slots, bench)
+            } else {
+                next
+            }
+    }
+    val shownSlot = if (state.phase == BattlePhase.Waiting) state.slots.firstOrNull() else draft.current
 
     DialogHost {
         Column(
@@ -83,21 +111,24 @@ fun BattleScreen(
                 showingLog -> LogPanel(state.log, onBack = { showingLog = false })
                 state.teamPreview != null -> TeamPreviewPanel(state, state.teamPreview, onAction)
                 state.phase == BattlePhase.Finished -> Finished(state, onAction)
-                state.phase == BattlePhase.MustSwitch -> MustSwitch(state, onAction)
+                state.phase == BattlePhase.MustSwitch -> MustSwitch(state, draft, onPick = pick, onBack = { draft = draft.back() })
                 showingParty ->
                     PartyPanel(
+                        // In doubles, name who would be switched out.
+                        replacing = draft.current?.species?.takeIf { state.slots.size > 1 },
                         party = state.party,
-                        // A switch ends the turn's choice, so the next turn opens on the moves, not the party.
-                        onAction = { action ->
-                            if (action is UserAction.SwitchTo) showingParty = false
-                            onAction(action)
-                        },
+                        canSwitchIn = draft::canSwitchIn,
+                        onSwitchIn = { slot -> pick(SlotChoice.Switch(slot)) },
                         onBack = { showingParty = false },
                     )
                 else ->
                     ChooseOrWait(
                         state = state,
+                        slot = shownSlot,
+                        draft = draft,
                         onAction = onAction,
+                        onPick = pick,
+                        onBack = { draft = draft.back() },
                         onShowParty = { showingParty = true },
                         onForfeit = { confirmingForfeit = true },
                         onDescribe = { slot -> describedSlot = slot },
@@ -105,7 +136,7 @@ fun BattleScreen(
             }
         }
 
-        state.moves.firstOrNull { it.slot == describedSlot }?.let { MoveInfoDialog(it, onDismiss = { describedSlot = null }) }
+        shownSlot?.moves?.firstOrNull { it.slot == describedSlot }?.let { MoveInfoDialog(it, onDismiss = { describedSlot = null }) }
         if (confirmingForfeit) {
             ForfeitDialog(
                 onConfirm = {
@@ -142,29 +173,63 @@ private fun Header(
     }
 }
 
+/**
+ * The moves of [slot] (the slot being decided, or while waiting the first one, greyed out). In doubles a
+ * prompt names whose move it is, Back returns to the previous slot, and a move that needs a target
+ * opens the target picker in place of the moves.
+ */
 @Composable
 private fun ColumnScope.ChooseOrWait(
     state: BattleUiState,
+    slot: SlotUi?,
+    draft: TurnDraft,
     onAction: (UserAction) -> Unit,
+    onPick: (SlotChoice) -> Unit,
+    onBack: () -> Unit,
     onShowParty: () -> Unit,
     onForfeit: () -> Unit,
     onDescribe: (slot: Int) -> Unit,
 ) {
-    // Tera applies to the next move only, so the toggle resets every turn.
-    var terastallize by rememberSaveable(state.roomId, state.turn) { mutableStateOf(false) }
+    // Tera applies to this slot's next move only, so the toggle resets every turn and every slot.
+    var terastallize by rememberSaveable(state.roomId, state.turn, slot?.position) { mutableStateOf(false) }
+    var aimingSlot by rememberSaveable(state.roomId, state.turn, slot?.position) { mutableStateOf<Int?>(null) }
+    val choosing = state.phase == BattlePhase.Choose && slot != null
+    val teraType = draft.teraType.takeIf { choosing }
+    val useMove: (MoveButton, TargetLoc?) -> Unit = { move, target ->
+        aimingSlot = null
+        onPick(SlotChoice.Move(move.slot, target, terastallize = terastallize && teraType != null))
+    }
 
+    val aimed = slot?.moves?.firstOrNull { it.slot == aimingSlot }
     if (state.phase == BattlePhase.Waiting) WaitingStatus(state, onAction)
-    state.teraType?.let { type ->
+    if (choosing && state.slots.size > 1) {
+        // While aiming, the picker's own Back is the way out, so the slot's Back isn't offered too.
+        val canGoBack = draft.canGoBack && aimed == null
+        SlotHeader(stringResource(R.string.battle_slot_prompt, slot.species), canGoBack, onBack, TestTags.BATTLE_SLOT_PROMPT)
+    }
+    if (aimed != null) {
+        TargetPicker(aimed, onTarget = { target -> useMove(aimed, target) }, onCancel = { aimingSlot = null })
+        return
+    }
+    teraType?.let { type ->
         FilterChip(
             selected = terastallize,
             onClick = { terastallize = !terastallize },
             label = { Text(stringResource(R.string.battle_terastallize, type)) },
+            modifier = Modifier.testTag(TestTags.BATTLE_TERA),
         )
     }
     MoveGrid(
-        moves = state.moves,
+        moves = slot?.moves.orEmpty(),
         modifier = Modifier.weight(1f),
-        onChoose = { slot -> onAction(UserAction.ChooseMove(slot, terastallize)) },
+        onChoose = { moveSlot ->
+            val move = slot?.moves?.firstOrNull { it.slot == moveSlot }
+            when {
+                move == null -> Unit
+                move.targets.isEmpty() -> useMove(move, null)
+                else -> aimingSlot = moveSlot
+            }
+        },
         onDescribe = onDescribe,
     )
     Row(horizontalArrangement = Arrangement.spacedBy(ITEM_SPACING)) {
@@ -188,7 +253,8 @@ internal fun WaitingStatus(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CircularProgressIndicator()
-        val waitingFor = if (state.moves.isEmpty() && state.teamPreview == null) R.string.battle_starting else R.string.battle_waiting
+        val noMoves = state.slots.all { it.moves.isEmpty() }
+        val waitingFor = if (noMoves && state.teamPreview == null) R.string.battle_starting else R.string.battle_waiting
         Text(stringResource(waitingFor), modifier = Modifier.weight(1f))
         if (state.canUndo) {
             TextButton(onClick = { onAction(UserAction.UndoChoice) }, modifier = Modifier.testTag(TestTags.BATTLE_UNDO)) {
@@ -281,36 +347,133 @@ private fun moveSummary(info: MoveInfo): String {
     return stringResource(R.string.move_summary, info.type, info.category, power, accuracy)
 }
 
+/** A slot must be replaced: in doubles, named, with Back and (when the bench is short) Pass. */
 @Composable
-private fun MustSwitch(
+private fun ColumnScope.MustSwitch(
     state: BattleUiState,
-    onAction: (UserAction) -> Unit,
-) {
-    Text(
-        stringResource(R.string.battle_must_switch),
-        style = MaterialTheme.typography.titleSmall,
-        modifier = Modifier.testTag(TestTags.BATTLE_MUST_SWITCH),
-    )
-    PartyList(state.party, onAction)
-}
-
-@Composable
-private fun ColumnScope.PartyPanel(
-    party: List<PartyMember>,
-    onAction: (UserAction) -> Unit,
+    draft: TurnDraft,
+    onPick: (SlotChoice) -> Unit,
     onBack: () -> Unit,
 ) {
-    Column(modifier = Modifier.weight(1f)) { PartyList(party, onAction) }
+    val slot = draft.current
+    val prompt =
+        if (slot != null && state.slots.size > 1) {
+            stringResource(R.string.battle_slot_replace, slot.species)
+        } else {
+            stringResource(R.string.battle_must_switch)
+        }
+    SlotHeader(prompt, draft.canGoBack, onBack, TestTags.BATTLE_MUST_SWITCH)
+    Column(modifier = Modifier.weight(1f)) {
+        PartyList(state.party, canSwitchIn = draft::canSwitchIn, onSwitchIn = { partySlot -> onPick(SlotChoice.Switch(partySlot)) })
+    }
+    if (draft.canPass) {
+        OutlinedButton(onClick = { onPick(SlotChoice.Pass) }, modifier = Modifier.fillMaxWidth().testTag(TestTags.BATTLE_PASS)) {
+            Text(stringResource(R.string.battle_pass))
+        }
+    }
+}
+
+/** Whose choice it is ([testTag] on the text), with Back to the previous slot when there is one. */
+@Composable
+private fun SlotHeader(
+    text: String,
+    canGoBack: Boolean,
+    onBack: () -> Unit,
+    testTag: String,
+) {
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(text, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f).testTag(testTag))
+        if (canGoBack) {
+            TextButton(
+                onClick = onBack,
+                modifier = Modifier.testTag(TestTags.BATTLE_SLOT_BACK),
+            ) { Text(stringResource(R.string.battle_back)) }
+        }
+    }
+}
+
+/**
+ * Where to aim [move]: the opponent's side on top, ours below, each laid out left to right as on the
+ * field. Empty and fainted positions are greyed out.
+ */
+@Composable
+private fun ColumnScope.TargetPicker(
+    move: MoveButton,
+    onTarget: (TargetLoc) -> Unit,
+    onCancel: () -> Unit,
+) {
+    Text(
+        stringResource(R.string.battle_pick_target, move.name),
+        style = MaterialTheme.typography.titleSmall,
+        modifier = Modifier.testTag(TestTags.BATTLE_TARGET_PICKER),
+    )
+    val columns = move.targets.maxOf { it.column }
+    val (foes, ours) = move.targets.partition { it.side == TargetSide.Foe }
+    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(ITEM_SPACING)) {
+        listOf(foes, ours).filter { it.isNotEmpty() }.forEach { row ->
+            Row(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(ITEM_SPACING)) {
+                (1..columns).forEach { column ->
+                    val option = row.firstOrNull { it.column == column }
+                    if (option == null) {
+                        Spacer(Modifier.weight(1f))
+                    } else {
+                        Button(
+                            onClick = { onTarget(option.target) },
+                            enabled = option.enabled,
+                            modifier = Modifier.weight(1f).fillMaxSize().testTag(TestTags.target(option.target)),
+                        ) { Text(targetLabel(option)) }
+                    }
+                }
+            }
+        }
+    }
+    OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth().testTag(TestTags.BATTLE_TARGET_CANCEL)) {
+        Text(stringResource(R.string.battle_back))
+    }
+}
+
+/** e.g. "Garchomp (foe, right)"; "Empty" names a position nobody has entered. */
+@Composable
+private fun targetLabel(option: TargetOption): String {
+    val name = option.species ?: stringResource(R.string.battle_target_empty)
+    val left = option.column == LEFT_COLUMN
+    val place =
+        when (option.side) {
+            TargetSide.Foe -> if (left) R.string.battle_target_foe_left else R.string.battle_target_foe_right
+            TargetSide.Ally -> if (left) R.string.battle_target_ally_left else R.string.battle_target_ally_right
+            TargetSide.Self -> R.string.battle_target_self
+        }
+    return stringResource(place, name)
+}
+
+/** The party, to switch the current slot's Pokémon ([replacing], named in doubles) out for one of them. */
+@Composable
+private fun ColumnScope.PartyPanel(
+    replacing: String?,
+    party: List<PartyMember>,
+    canSwitchIn: (partySlot: Int) -> Boolean,
+    onSwitchIn: (partySlot: Int) -> Unit,
+    onBack: () -> Unit,
+) {
+    replacing?.let {
+        Text(
+            stringResource(R.string.battle_slot_replace, it),
+            style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.testTag(TestTags.BATTLE_PARTY_REPLACING),
+        )
+    }
+    Column(modifier = Modifier.weight(1f)) { PartyList(party, canSwitchIn, onSwitchIn) }
     OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth().testTag(TestTags.BATTLE_BACK)) {
         Text(stringResource(R.string.battle_back))
     }
 }
 
-/** All six Pokémon; tapping one shows its details and, when allowed, Switch in. */
+/** All six Pokémon; tapping one shows its details and, when [canSwitchIn] allows, Switch in. */
 @Composable
 private fun PartyList(
     party: List<PartyMember>,
-    onAction: (UserAction) -> Unit,
+    canSwitchIn: (partySlot: Int) -> Boolean,
+    onSwitchIn: (partySlot: Int) -> Unit,
 ) {
     var expandedSlot by rememberSaveable { mutableStateOf<Int?>(null) }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(ITEM_SPACING)) {
@@ -318,8 +481,9 @@ private fun PartyList(
             PartyMemberCard(
                 member = member,
                 expanded = expandedSlot == member.slot,
+                canSwitchIn = canSwitchIn(member.slot),
                 onToggle = { expandedSlot = member.slot.takeUnless { it == expandedSlot } },
-                onSwitchIn = { onAction(UserAction.SwitchTo(member.slot)) },
+                onSwitchIn = { onSwitchIn(member.slot) },
             )
         }
     }
@@ -329,6 +493,7 @@ private fun PartyList(
 private fun PartyMemberCard(
     member: PartyMember,
     expanded: Boolean,
+    canSwitchIn: Boolean,
     onToggle: () -> Unit,
     onSwitchIn: () -> Unit,
 ) {
@@ -347,7 +512,7 @@ private fun PartyMemberCard(
                     member.active -> Text(stringResource(R.string.party_active), color = MaterialTheme.colorScheme.primary)
                 }
             }
-            if (expanded) MemberDetails(member, Modifier.testTag(TestTags.switchIn(member.slot)), onSwitchIn)
+            if (expanded) MemberDetails(member, canSwitchIn, Modifier.testTag(TestTags.switchIn(member.slot)), onSwitchIn)
         }
     }
 }
@@ -355,6 +520,7 @@ private fun PartyMemberCard(
 @Composable
 private fun MemberDetails(
     member: PartyMember,
+    canSwitchIn: Boolean,
     switchInModifier: Modifier,
     onSwitchIn: () -> Unit,
 ) {
@@ -364,7 +530,7 @@ private fun MemberDetails(
     member.teraType?.let { Text(stringResource(R.string.party_tera, it), style = small) }
     member.stats?.let { Text(stringResource(R.string.party_stats, it.atk, it.def, it.spa, it.spd, it.spe), style = small) }
     if (member.moves.isNotEmpty()) Text(stringResource(R.string.party_moves, member.moves.joinToString(MOVE_LIST_SEPARATOR)), style = small)
-    if (member.canSwitchIn) {
+    if (canSwitchIn) {
         Button(onClick = onSwitchIn, modifier = switchInModifier.fillMaxWidth()) { Text(stringResource(R.string.battle_switch_in)) }
     }
 }

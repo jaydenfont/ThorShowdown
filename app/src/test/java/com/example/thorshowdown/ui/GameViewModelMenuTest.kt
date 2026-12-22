@@ -194,7 +194,7 @@ class GameViewModelMenuTest {
         val CATALOGUE = ShowdownEvent.Formats(listOf(FORMAT, OU, BLITZ, RANDOM_DOUBLES))
         val RANDOM_BATTLE_OPTION = FormatOption(FORMAT.id, FORMAT.name, FormatSupport.Playable)
         val OU_OPTION = FormatOption(OU.id, OU.name, FormatSupport.Playable)
-        val RANDOM_DOUBLES_OPTION = FormatOption(RANDOM_DOUBLES.id, RANDOM_DOUBLES.name, FormatSupport.NotSingles)
+        val RANDOM_DOUBLES_OPTION = FormatOption(RANDOM_DOUBLES.id, RANDOM_DOUBLES.name, FormatSupport.Playable)
         val BLITZ_OPTION = FormatOption(BLITZ.id, BLITZ.name, FormatSupport.Playable)
         const val PASSWORD = "hunter2"
         const val BATTLE_1 = "battle-gen9randombattle-1"

@@ -18,6 +18,7 @@ import com.example.thorshowdown.data.moves.MoveDex
 import com.example.thorshowdown.data.moves.MoveInfo
 import com.example.thorshowdown.data.names.AbilityDex
 import com.example.thorshowdown.data.names.ItemDex
+import com.example.thorshowdown.showdown.SlotChoice
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -101,15 +102,9 @@ sealed interface UserAction {
         val roomId: String,
     ) : UserAction
 
-    /** Use move [slot] (1-based) in the current battle, Terastallizing first if [terastallize]. */
-    data class ChooseMove(
-        val slot: Int,
-        val terastallize: Boolean,
-    ) : UserAction
-
-    /** Switch to party [slot] (1-based) in the current battle. */
-    data class SwitchTo(
-        val slot: Int,
+    /** Send this turn's [actions] in the current battle: one per active slot, left to right. */
+    data class ChooseTurn(
+        val actions: List<SlotChoice>,
     ) : UserAction
 
     /** At team preview in the current battle: bring party [slots] (1-based) in this order; the first leads. */
@@ -259,8 +254,7 @@ class GameViewModel(
             is UserAction.DeleteTeam -> viewModelScope.launch { repository.deleteTeam(action.teamId) }
             UserAction.CancelSearch -> viewModelScope.launch { repository.cancelSearch() }
             is UserAction.LeaveBattle -> viewModelScope.launch { repository.leave(action.roomId) }
-            is UserAction.ChooseMove -> inCurrentBattle { repository.chooseMove(it, action.slot, action.terastallize) }
-            is UserAction.SwitchTo -> inCurrentBattle { repository.switchTo(it, action.slot) }
+            is UserAction.ChooseTurn -> inCurrentBattle { repository.chooseTurn(it, action.actions) }
             is UserAction.ChooseTeamOrder -> inCurrentBattle { repository.chooseTeamOrder(it, action.slots) }
             UserAction.UndoChoice -> inCurrentBattle { repository.undo(it) }
             UserAction.Forfeit -> inCurrentBattle { repository.forfeit(it) }

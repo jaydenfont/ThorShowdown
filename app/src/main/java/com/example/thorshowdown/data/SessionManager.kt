@@ -6,6 +6,7 @@ import com.example.thorshowdown.showdown.NotConnectedException
 import com.example.thorshowdown.showdown.RoomType
 import com.example.thorshowdown.showdown.ShowdownClient
 import com.example.thorshowdown.showdown.ShowdownEvent
+import com.example.thorshowdown.showdown.SlotChoice
 import com.example.thorshowdown.showdown.TimeLeft
 import com.example.thorshowdown.showdown.toId
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -47,12 +48,17 @@ class SessionManager(
         }
     }
 
-    /** Adds a battle line to its room's log; lines for unknown rooms and lines that aren't part of the story are dropped quietly. */
+    /**
+     * Adds a battle line to its room's log and field; lines for unknown rooms and lines that change
+     * neither are dropped quietly.
+     */
     private fun addToLog(event: ShowdownEvent) {
         mutableState.update { state ->
             val session = state.sessions[event.roomId] ?: return@update state
             val log = session.log.handle(event)
-            if (log === session.log) state else state.copy(sessions = state.sessions + (event.roomId to session.copy(log = log)))
+            val field = session.field.handle(event)
+            if (log === session.log && field === session.field) return@update state
+            state.copy(sessions = state.sessions + (event.roomId to session.copy(log = log, field = field)))
         }
     }
 
@@ -73,18 +79,14 @@ class SessionManager(
         }
     }
 
-    /** Uses move [slot] (1-based) if the player has a choice to make in [roomId]. */
-    suspend fun chooseMove(
+    /**
+     * Sends this turn's [actions], one per active slot left to right, if the player has a choice to make
+     * in [roomId].
+     */
+    suspend fun chooseTurn(
         roomId: String,
-        slot: Int,
-        terastallize: Boolean,
-    ) = choose(roomId, Choice.Move(slot, terastallize))
-
-    /** Switches to party [slot] (1-based) if the player has a choice to make in [roomId]. */
-    suspend fun switchTo(
-        roomId: String,
-        slot: Int,
-    ) = choose(roomId, Choice.Switch(slot))
+        actions: List<SlotChoice>,
+    ) = choose(roomId, Choice.Actions(actions))
 
     /** At team preview: brings the Pokémon at [slots] (1-based, team order), the first one leading. */
     suspend fun chooseTeamOrder(

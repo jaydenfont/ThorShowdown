@@ -1,5 +1,7 @@
 package com.example.thorshowdown.ui
 
+import com.example.thorshowdown.showdown.TargetLoc
+
 /**
  * Semantics tags that workflow tests find elements by. Kept in one place so a redesign
  * only has to keep these on the right elements (and the tests' robots in step).
@@ -54,18 +56,29 @@ object TestTags {
     const val BATTLE_FORFEIT = "battle.forfeit"
     const val BATTLE_FORFEIT_CONFIRM = "battle.forfeitConfirm"
     const val BATTLE_MUST_SWITCH = "battle.mustSwitch"
+    const val BATTLE_SLOT_PROMPT = "battle.slotPrompt"
+    const val BATTLE_SLOT_BACK = "battle.slotBack"
+    const val BATTLE_PASS = "battle.pass"
+    const val BATTLE_PARTY_REPLACING = "battle.partyReplacing"
+    const val BATTLE_TERA = "battle.tera"
+    const val BATTLE_TARGET_PICKER = "battle.targetPicker"
+    const val BATTLE_TARGET_CANCEL = "battle.targetCancel"
     const val BATTLE_RESULT = "battle.result"
     const val BATTLE_LEAVE = "battle.leave"
     const val PREVIEW_CONFIRM = "preview.confirm"
     const val PREVIEW_OPPONENT = "preview.opponent"
 
     private const val MOVE_PREFIX = "battle.move."
+    private const val TARGET_PREFIX = "battle.target."
     private const val PARTY_MEMBER_PREFIX = "party.member."
     private const val SWITCH_IN_PREFIX = "party.switchIn."
     private const val PREVIEW_MEMBER_PREFIX = "preview.member."
 
     /** The move tile for request slot [slot] (1-based). */
     fun move(slot: Int): String = "$MOVE_PREFIX$slot"
+
+    /** The target picker's button for [target], e.g. `battle.target.+1`. */
+    fun target(target: TargetLoc): String = "$TARGET_PREFIX${target.toProtocol()}"
 
     /** The party card for party slot [slot] (1-based, request order). */
     fun partyMember(slot: Int): String = "$PARTY_MEMBER_PREFIX$slot"

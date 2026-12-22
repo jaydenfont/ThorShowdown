@@ -24,6 +24,8 @@ data class BattleSession(
     val timeLeft: TimeLeft? = null,
     /** What has happened in the battle so far, from the server's battle lines. */
     val log: BattleLog = BattleLog(),
+    /** Who is in each active position, from the battle lines. */
+    val field: BattleField = BattleField(),
     /** Both teams as team preview showed them; empty in formats without team preview. */
     val preview: TeamPreview = TeamPreview(),
 ) {

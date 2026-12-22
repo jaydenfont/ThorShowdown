@@ -34,6 +34,10 @@ internal object Protocol {
         const val TERASTALLIZE = "terastallize"
         const val DEFAULT = "default"
         const val UNDO = "undo"
+        const val PASS = "pass"
+
+        /** Joins the slots' actions in one choice, e.g. `move 1 +1, pass`. */
+        const val SLOT_SEPARATOR = ", "
         const val TEAM = "team"
 
         /** Joins the slots of a team order, e.g. `3,1,2`. */

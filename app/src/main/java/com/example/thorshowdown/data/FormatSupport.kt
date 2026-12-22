@@ -2,29 +2,25 @@ package com.example.thorshowdown.data
 
 import com.example.thorshowdown.showdown.FormatInfo
 
-/** Whether the app can play a format yet, and if not, why. */
+/** Whether the app can play a format, and if not, why. */
 enum class FormatSupport {
+    /** Singles or doubles (including VGC and 2v2), which the battle menu plays. */
     Playable,
 
-    /** Doubles, triples, multi or free-for-all; the battle menu plays singles only until #28. */
-    NotSingles,
+    /** Triples, multi or free-for-all: more than two active Pokémon a side, or more than two players. */
+    Unsupported,
 }
 
 /**
- * The catalogue doesn't say how many Pokémon are active, so, like Showdown's own client, this
- * guesses from the name and section. Doubles formats are listed outside doubles sections too
- * (e.g. VGC under "Featured Tiers"), so the name is checked as well as the section.
+ * The catalogue doesn't say how many Pokémon are active, so, like Showdown's own client, this guesses
+ * from the name and section. Whole words only, so that e.g. "Multibility" (a singles format) isn't
+ * taken for a multi battle.
  */
-private val NOT_SINGLES_MARKERS = listOf("doubles", "vgc", "triples", "multi", "free-for-all", "2v2")
+private val UNSUPPORTED_MARKERS = Regex("""\b(triples|multi|free-for-all)\b""")
 
 /** What the app can do with this format today. */
 fun FormatInfo.support(): FormatSupport =
     when {
-        isNotSingles() -> FormatSupport.NotSingles
+        UNSUPPORTED_MARKERS.containsMatchIn("$name $section".lowercase()) -> FormatSupport.Unsupported
         else -> FormatSupport.Playable
     }
-
-private fun FormatInfo.isNotSingles(): Boolean {
-    val text = "$name $section".lowercase()
-    return NOT_SINGLES_MARKERS.any { it in text }
-}

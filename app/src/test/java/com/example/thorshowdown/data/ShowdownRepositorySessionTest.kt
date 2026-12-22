@@ -12,6 +12,7 @@ import com.example.thorshowdown.showdown.BattleRequest
 import com.example.thorshowdown.showdown.Choice
 import com.example.thorshowdown.showdown.RoomType
 import com.example.thorshowdown.showdown.ShowdownEvent
+import com.example.thorshowdown.showdown.SlotChoice
 import com.example.thorshowdown.teams.TeamImporter
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -52,27 +53,27 @@ class ShowdownRepositorySessionTest {
         }
 
     @Test
-    fun ShowdownRepository_ChooseMove_SendsThroughSessionWithLatestRqid() =
+    fun ShowdownRepository_ChooseTurnMove_SendsThroughSessionWithLatestRqid() =
         runTest(UnconfinedTestDispatcher()) {
             val repository = newRepository()
             client.emit(ShowdownEvent.RoomInit(BATTLE_1, RoomType.BATTLE))
             client.emit(ShowdownEvent.Request(BATTLE_1, BattleRequest(rqid = 5), RAW_JSON))
 
-            repository.chooseMove(BATTLE_1, slot = 1, terastallize = false)
+            repository.chooseTurn(BATTLE_1, listOf(SlotChoice.Move(1, terastallize = false)))
 
-            assertEquals(listOf(RoomCommand.Choose(BATTLE_1, Choice.Move(1), 5)), client.roomCommands)
+            assertEquals(listOf(RoomCommand.Choose(BATTLE_1, Choice.Actions(listOf(SlotChoice.Move(1))), 5)), client.roomCommands)
         }
 
     @Test
-    fun ShowdownRepository_SwitchTo_SendsSwitchThroughSession() =
+    fun ShowdownRepository_ChooseTurnSwitch_SendsSwitchThroughSession() =
         runTest(UnconfinedTestDispatcher()) {
             val repository = newRepository()
             client.emit(ShowdownEvent.RoomInit(BATTLE_1, RoomType.BATTLE))
             client.emit(ShowdownEvent.Request(BATTLE_1, BattleRequest(rqid = 5), RAW_JSON))
 
-            repository.switchTo(BATTLE_1, slot = 3)
+            repository.chooseTurn(BATTLE_1, listOf(SlotChoice.Switch(3)))
 
-            assertEquals(listOf(RoomCommand.Choose(BATTLE_1, Choice.Switch(3), 5)), client.roomCommands)
+            assertEquals(listOf(RoomCommand.Choose(BATTLE_1, Choice.Actions(listOf(SlotChoice.Switch(3))), 5)), client.roomCommands)
         }
 
     @Test

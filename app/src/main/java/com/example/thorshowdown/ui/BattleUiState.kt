@@ -3,9 +3,7 @@ package com.example.thorshowdown.ui
 import com.example.thorshowdown.data.BattleResult
 import com.example.thorshowdown.data.BattleSession
 import com.example.thorshowdown.data.moves.MoveInfo
-import com.example.thorshowdown.showdown.ActivePokemon
 import com.example.thorshowdown.showdown.Gender
-import com.example.thorshowdown.showdown.MoveDisabled
 import com.example.thorshowdown.showdown.PokemonCondition
 import com.example.thorshowdown.showdown.PokemonDetails
 import com.example.thorshowdown.showdown.SidePokemon
@@ -23,9 +21,8 @@ data class BattleUiState(
     val title: String?,
     val turn: Int,
     val phase: BattlePhase,
-    val moves: List<MoveButton>,
-    /** Non-null when Terastallizing is allowed this turn. */
-    val teraType: String?,
+    /** One per active position, left to right: one in singles, two in doubles; empty with no request. */
+    val slots: List<SlotUi>,
     val party: List<PartyMember>,
     val canUndo: Boolean,
     /** Whether the Timer button is shown: the timer is off and the battle isn't over. */
@@ -48,15 +45,14 @@ data class BattleUiState(
             abilityNames: Map<String, String> = emptyMap(),
         ): BattleUiState {
             val phase = phaseOf(session)
-            val active = session.request?.active?.firstOrNull()
+            val slots = SlotsBuilder(session, phase, moveData).build()
             return BattleUiState(
                 roomId = session.roomId,
                 title = session.title,
                 turn = session.turn,
                 phase = phase,
-                moves = movesOf(active, phase, moveData),
-                teraType = active?.canTerastallize.takeIf { phase == BattlePhase.Choose },
-                party = partyOf(session, phase, trapped = active?.trapped == true, moveData, itemNames, abilityNames),
+                slots = slots,
+                party = partyOf(session, phase, slots, moveData, itemNames, abilityNames),
                 canUndo = session.canUndo,
                 canStartTimer = !session.timerOn && phase != BattlePhase.Finished,
                 timer =
@@ -107,32 +103,18 @@ data class BattleUiState(
             }
         }
 
-        private fun movesOf(
-            active: ActivePokemon?,
-            phase: BattlePhase,
-            moveData: Map<String, MoveInfo>,
-        ): List<MoveButton> =
-            active?.moves.orEmpty().mapIndexed { index, move ->
-                MoveButton(
-                    slot = index + 1,
-                    name = move.move,
-                    pp = move.pp,
-                    maxPp = move.maxPp,
-                    enabled = phase == BattlePhase.Choose && move.disabled == MoveDisabled.Enabled,
-                    info = moveData[move.id],
-                    disabledReason = (move.disabled as? MoveDisabled.Disabled)?.reason,
-                )
-            }
-
+        /** Whether any slot may switch: always when forced to, else while choosing if a slot isn't trapped. */
         private fun partyOf(
             session: BattleSession,
             phase: BattlePhase,
-            trapped: Boolean,
+            slots: List<SlotUi>,
             moveData: Map<String, MoveInfo>,
             itemNames: Map<String, String>,
             abilityNames: Map<String, String>,
         ): List<PartyMember> {
-            val switchingAllowed = phase == BattlePhase.MustSwitch || (phase == BattlePhase.Choose && !trapped)
+            val switchingAllowed =
+                phase == BattlePhase.MustSwitch ||
+                    (phase == BattlePhase.Choose && slots.any { it.mode == SlotMode.Choose && it.canSwitch })
             return session.request?.side?.pokemon.orEmpty().mapIndexed { index, pokemon ->
                 memberOf(index + 1, pokemon, switchingAllowed, moveData, itemNames, abilityNames)
             }
@@ -210,6 +192,8 @@ data class MoveButton(
     val info: MoveInfo? = null,
     /** Why the server disabled the move, if it said. */
     val disabledReason: String? = null,
+    /** Who the player picks between when using it; empty when the move needs no target (singles, spread moves). */
+    val targets: List<TargetOption> = emptyList(),
 )
 
 /** One of the player's Pokémon; [slot] is 1-based in the request's team order, as sent in a switch. */

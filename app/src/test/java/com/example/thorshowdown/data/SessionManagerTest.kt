@@ -8,11 +8,13 @@ import com.example.thorshowdown.showdown.BattleRequest
 import com.example.thorshowdown.showdown.Choice
 import com.example.thorshowdown.showdown.Gender
 import com.example.thorshowdown.showdown.NotConnectedException
+import com.example.thorshowdown.showdown.PokemonCondition
 import com.example.thorshowdown.showdown.PokemonDetails
 import com.example.thorshowdown.showdown.PokemonRef
 import com.example.thorshowdown.showdown.RoomType
 import com.example.thorshowdown.showdown.ShowdownEvent
 import com.example.thorshowdown.showdown.Side
+import com.example.thorshowdown.showdown.SlotChoice
 import com.example.thorshowdown.showdown.TimeLeft
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -265,14 +267,17 @@ class SessionManagerTest {
     }
 
     @Test
-    fun SessionManager_ChooseMoveWhenAwaitingChoice_SendsMoveWithRqidAndWaits() =
+    fun SessionManager_ChooseTurnMoveWhenAwaitingChoice_SendsMoveWithRqidAndWaits() =
         runTest {
             startBattles(BATTLE_1)
             sessions.handle(requestEvent(BATTLE_1, rqid = 3))
 
-            sessions.chooseMove(BATTLE_1, slot = 2, terastallize = true)
+            sessions.chooseTurn(BATTLE_1, listOf(SlotChoice.Move(2, terastallize = true)))
 
-            assertEquals(listOf(RoomCommand.Choose(BATTLE_1, Choice.Move(2, terastallize = true), 3)), client.roomCommands)
+            assertEquals(
+                listOf(RoomCommand.Choose(BATTLE_1, Choice.Actions(listOf(SlotChoice.Move(2, terastallize = true))), 3)),
+                client.roomCommands,
+            )
             assertTrue(
                 sessions.state.value.sessions
                     .getValue(BATTLE_1)
@@ -281,14 +286,14 @@ class SessionManagerTest {
         }
 
     @Test
-    fun SessionManager_SwitchToWhenAwaitingChoice_SendsSwitchWithRqid() =
+    fun SessionManager_ChooseTurnSwitchWhenAwaitingChoice_SendsSwitchWithRqid() =
         runTest {
             startBattles(BATTLE_1)
             sessions.handle(requestEvent(BATTLE_1, rqid = 3))
 
-            sessions.switchTo(BATTLE_1, slot = 4)
+            sessions.chooseTurn(BATTLE_1, listOf(SlotChoice.Switch(4)))
 
-            assertEquals(listOf(RoomCommand.Choose(BATTLE_1, Choice.Switch(4), 3)), client.roomCommands)
+            assertEquals(listOf(RoomCommand.Choose(BATTLE_1, Choice.Actions(listOf(SlotChoice.Switch(4))), 3)), client.roomCommands)
         }
 
     @Test
@@ -296,9 +301,9 @@ class SessionManagerTest {
         runTest {
             startBattles(BATTLE_1)
             sessions.handle(requestEvent(BATTLE_1, rqid = 3))
-            sessions.chooseMove(BATTLE_1, slot = 1, terastallize = false)
+            sessions.chooseTurn(BATTLE_1, listOf(SlotChoice.Move(1, terastallize = false)))
 
-            sessions.chooseMove(BATTLE_1, slot = 2, terastallize = false)
+            sessions.chooseTurn(BATTLE_1, listOf(SlotChoice.Move(2, terastallize = false)))
 
             assertEquals(1, client.roomCommands.size)
         }
@@ -308,7 +313,7 @@ class SessionManagerTest {
         runTest {
             startBattles(BATTLE_1)
 
-            sessions.chooseMove(BATTLE_1, slot = 1, terastallize = false)
+            sessions.chooseTurn(BATTLE_1, listOf(SlotChoice.Move(1, terastallize = false)))
 
             assertEquals(emptyList<RoomCommand>(), client.roomCommands)
         }
@@ -316,7 +321,7 @@ class SessionManagerTest {
     @Test
     fun SessionManager_ChooseInUnknownRoom_SendsNothing() =
         runTest {
-            sessions.switchTo(BATTLE_1, slot = 2)
+            sessions.chooseTurn(BATTLE_1, listOf(SlotChoice.Switch(2)))
 
             assertEquals(emptyList<RoomCommand>(), client.roomCommands)
         }
@@ -328,7 +333,7 @@ class SessionManagerTest {
             sessions.handle(requestEvent(BATTLE_1, rqid = 3))
             sessions.handle(ShowdownEvent.Win(BATTLE_1, OPPONENT))
 
-            sessions.chooseMove(BATTLE_1, slot = 1, terastallize = false)
+            sessions.chooseTurn(BATTLE_1, listOf(SlotChoice.Move(1, terastallize = false)))
 
             assertEquals(emptyList<RoomCommand>(), client.roomCommands)
         }
@@ -340,7 +345,7 @@ class SessionManagerTest {
             sessions.handle(requestEvent(BATTLE_1, rqid = 3))
             client.commandFailure = NotConnectedException()
 
-            sessions.chooseMove(BATTLE_1, slot = 1, terastallize = false)
+            sessions.chooseTurn(BATTLE_1, listOf(SlotChoice.Move(1, terastallize = false)))
 
             val session =
                 sessions.state.value.sessions
@@ -423,7 +428,7 @@ class SessionManagerTest {
         runTest {
             startBattles(BATTLE_1)
             sessions.handle(requestEvent(BATTLE_1, rqid = 7))
-            sessions.chooseMove(BATTLE_1, slot = 1, terastallize = false)
+            sessions.chooseTurn(BATTLE_1, listOf(SlotChoice.Move(1, terastallize = false)))
 
             sessions.undo(BATTLE_1)
 
@@ -440,12 +445,12 @@ class SessionManagerTest {
         runTest {
             startBattles(BATTLE_1)
             sessions.handle(requestEvent(BATTLE_1, rqid = 7))
-            sessions.chooseMove(BATTLE_1, slot = 1, terastallize = false)
+            sessions.chooseTurn(BATTLE_1, listOf(SlotChoice.Move(1, terastallize = false)))
             sessions.undo(BATTLE_1)
 
-            sessions.switchTo(BATTLE_1, slot = 3)
+            sessions.chooseTurn(BATTLE_1, listOf(SlotChoice.Switch(3)))
 
-            assertEquals(RoomCommand.Choose(BATTLE_1, Choice.Switch(3), 7), client.roomCommands.last())
+            assertEquals(RoomCommand.Choose(BATTLE_1, Choice.Actions(listOf(SlotChoice.Switch(3))), 7), client.roomCommands.last())
         }
 
     @Test
@@ -475,7 +480,7 @@ class SessionManagerTest {
         runTest {
             startBattles(BATTLE_1)
             sessions.handle(requestEvent(BATTLE_1, rqid = 7))
-            sessions.chooseMove(BATTLE_1, slot = 1, terastallize = false)
+            sessions.chooseTurn(BATTLE_1, listOf(SlotChoice.Move(1, terastallize = false)))
             sessions.handle(ShowdownEvent.Win(BATTLE_1, OPPONENT))
             val sentBefore = client.roomCommands.size
 
@@ -489,7 +494,7 @@ class SessionManagerTest {
         runTest {
             startBattles(BATTLE_1)
             sessions.handle(requestEvent(BATTLE_1, rqid = 7))
-            sessions.chooseMove(BATTLE_1, slot = 1, terastallize = false)
+            sessions.chooseTurn(BATTLE_1, listOf(SlotChoice.Move(1, terastallize = false)))
             client.commandFailure = IOException(SOCKET_CLOSED)
 
             sessions.undo(BATTLE_1)
@@ -651,6 +656,32 @@ class SessionManagerTest {
                     .awaitingChoice,
             )
         }
+
+    @Test
+    fun SessionManager_SwitchLine_UpdatesTheFieldAndTheLog() {
+        startBattles(BATTLE_1)
+        val switched =
+            ShowdownEvent.Switched(
+                BATTLE_1,
+                PokemonRef(OPPONENT_SIDE_ID, "b", "Garchomp"),
+                GARCHOMP,
+                PokemonCondition.parse("100/100"),
+                dragged = false,
+            )
+
+        sessions.handle(switched)
+
+        val session =
+            sessions.state.value.sessions
+                .getValue(BATTLE_1)
+        assertEquals(FieldPokemon("Garchomp", fainted = false), session.field.at(OPPONENT_SIDE_ID, 2))
+        assertEquals(
+            1,
+            session.log.turns
+                .single()
+                .entries.size,
+        )
+    }
 
     private fun requestEvent(
         roomId: String,

@@ -1,7 +1,7 @@
 # ForfeitAndLeave
 
 Forfeit a battle (with confirmation), see the loss, then leave the room and land back on the main menu.
-Test: `app/src/androidTest/.../qa/scenarios/ForfeitAndLeaveScenario.kt`.
+Test: `app/src/e2e/kotlin/.../qa/scenarios/ForfeitAndLeaveScenario.kt`.
 
 ## ConfirmForfeit
 - Bottom: a dialog "Forfeit this battle?" with "It counts as a loss." and two buttons, "Keep playing" and "Forfeit", over the battle menu.

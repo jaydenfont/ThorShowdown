@@ -10,7 +10,7 @@ private const val INIT_FILE = "battle-init.txt"
 private const val TURN_ONE_FILE = "battle-turn-one.txt"
 
 /**
- * Recorded server messages in `androidTest/assets/qa/`, cut from a real battle with the players
+ * Recorded server messages in `e2e/assets/qa/`, cut from a real battle with the players
  * renamed. Each file holds one or more WebSocket messages separated by `---` lines; a fixture pushes
  * its files in order.
  */

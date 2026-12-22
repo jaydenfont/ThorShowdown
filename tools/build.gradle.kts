@@ -16,6 +16,14 @@ kotlin {
     }
 }
 
+// The QA runner and report live under src/e2e so review tools that sort files by path count them as tests (#41).
+sourceSets {
+    main {
+        kotlin.srcDir("src/e2e/kotlin")
+        resources.srcDir("src/e2e/resources")
+    }
+}
+
 application {
     mainClass.set("com.example.thorshowdown.tools.GenerateMoveDataKt")
 }
@@ -49,7 +57,7 @@ fun adbPath(): String {
 }
 
 /**
- * Runs the emulator workflow scenarios (one per spec in qa/scenarios) with screenshots, video and log checks,
+ * Runs the emulator workflow scenarios (one per spec in e2e/qa/scenarios) with screenshots, video and log checks,
  * and writes qa-runs/<timestamp>/report.html. Emulator only; never part of the build or CI.
  * Options: -Pscenarios=Login,BattleTurn (default all), -Pserial=emulator-5554.
  * A real device (the Thor) needs both -Pserial=<its serial> and -PallowDevice=true.
@@ -77,9 +85,9 @@ tasks.register<JavaExec>("qaRun") {
                 "adb=$adb",
                 "serial=${serial.get()}",
                 "allowDevice=${allowDevice.get()}",
-                "specs=${File(root, "qa/scenarios")}",
+                "specs=${File(root, "e2e/qa/scenarios")}",
                 "runs=${File(root, "qa-runs")}",
-                "canaries=${File(root, "app/src/androidTest/java/com/example/thorshowdown/qa/Canaries.kt")}",
+                "canaries=${File(root, "app/src/e2e/kotlin/com/example/thorshowdown/qa/Canaries.kt")}",
                 "commit=${commit.get()}",
                 "scenarios=${scenarios.get()}",
             )

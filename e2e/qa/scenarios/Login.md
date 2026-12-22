@@ -1,7 +1,7 @@
 # Login
 
 A first-time login with the username and password form, landing on the main menu.
-Test: `app/src/androidTest/.../qa/scenarios/LoginScenario.kt`.
+Test: `app/src/e2e/kotlin/.../qa/scenarios/LoginScenario.kt`.
 
 ## FormShown
 - Bottom: "Log in to Pokémon Showdown" title, Username and Password fields, a disabled Log in button. No error text.

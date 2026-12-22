@@ -11,7 +11,7 @@ import org.junit.runner.RunWith
 
 /**
  * From a battle to the main menu and the active rooms list and back, then log out through the
- * dialog. Spec: qa/scenarios/MainMenu.md.
+ * dialog. Spec: e2e/qa/scenarios/MainMenu.md.
  */
 @RunWith(AndroidJUnit4::class)
 class MainMenuScenario {
@@ -49,5 +49,5 @@ class MainMenuScenario {
     }
 }
 
-/** Screenshot points; each has a heading in qa/scenarios/MainMenu.md. */
+/** Screenshot points; each has a heading in e2e/qa/scenarios/MainMenu.md. */
 enum class MainMenuCheckpoint { MenuIdle, MenuInBattle, ActiveRooms, LogoutConfirm, LoggedOut }

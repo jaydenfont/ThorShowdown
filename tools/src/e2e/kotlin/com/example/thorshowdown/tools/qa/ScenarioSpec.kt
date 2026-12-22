@@ -1,7 +1,7 @@
 package com.example.thorshowdown.tools.qa
 
 /**
- * A scenario's spec, `qa/scenarios/<Name>.md`: `# Name`, a summary, then one `## Checkpoint`
+ * A scenario's spec, `e2e/qa/scenarios/<Name>.md`: `# Name`, a summary, then one `## Checkpoint`
  * heading per checkpoint enum constant with what the screens should show.
  */
 data class ScenarioSpec(

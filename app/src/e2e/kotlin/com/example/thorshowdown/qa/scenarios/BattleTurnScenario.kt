@@ -11,7 +11,7 @@ import org.junit.runner.RunWith
 /**
  * Team preview, then one turn of a battle: pick Gengar to lead, confirm, undo and confirm again;
  * then choose a move and undo it, switch to Lucario, which faints, then the
- * forced switch to Landorus-Therian, then opens the battle log. Spec: qa/scenarios/BattleTurn.md.
+ * forced switch to Landorus-Therian, then opens the battle log. Spec: e2e/qa/scenarios/BattleTurn.md.
  */
 @RunWith(AndroidJUnit4::class)
 class BattleTurnScenario {
@@ -89,5 +89,5 @@ class BattleTurnScenario {
     }
 }
 
-/** Screenshot points; each has a heading in qa/scenarios/BattleTurn.md. */
+/** Screenshot points; each has a heading in e2e/qa/scenarios/BattleTurn.md. */
 enum class BattleTurnCheckpoint { PreviewShown, LeadPicked, PreviewSent, MovesShown, ChoiceSent, PartyOpen, ForcedSwitch, TurnTwo, LogOpen }

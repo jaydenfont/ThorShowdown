@@ -9,7 +9,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Forfeit a battle after confirming, see the loss, then leave back to the menu. Spec: qa/scenarios/ForfeitAndLeave.md. */
+/** Forfeit a battle after confirming, see the loss, then leave back to the menu. Spec: e2e/qa/scenarios/ForfeitAndLeave.md. */
 @RunWith(AndroidJUnit4::class)
 class ForfeitAndLeaveScenario {
     @get:Rule val qa = QaRule()
@@ -44,5 +44,5 @@ class ForfeitAndLeaveScenario {
     }
 }
 
-/** Screenshot points; each has a heading in qa/scenarios/ForfeitAndLeave.md. */
+/** Screenshot points; each has a heading in e2e/qa/scenarios/ForfeitAndLeave.md. */
 enum class ForfeitAndLeaveCheckpoint { ConfirmForfeit, Lost, BackInMenu }

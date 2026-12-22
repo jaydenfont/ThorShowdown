@@ -6,7 +6,7 @@ Then import a team (#17): a refused link first, then a pokepast.es link the fake
 `/utm` sent before `/search gen9ou`), cancel, and delete the team.
 The fake server sends the `qa/formats.txt` catalogue (Featured Tiers, S/V Singles and S/V Doubles from
 the live server) on connect.
-Test: `app/src/androidTest/.../qa/scenarios/SearchAndCancelScenario.kt`.
+Test: `app/src/e2e/kotlin/.../qa/scenarios/SearchAndCancelScenario.kt`.
 
 ## Picker
 - Bottom: the "Choose a format" dialog over the main menu, just opened (scrolled to the top), with the Close

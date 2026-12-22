@@ -36,6 +36,14 @@ android {
     buildFeatures {
         compose = true
     }
+    // The workflow (QA) tests live under src/e2e so review tools that sort files by path count them as tests
+    // (#41); they still build and run as instrumented tests.
+    sourceSets {
+        getByName("androidTest") {
+            kotlin.directories.add("src/e2e/kotlin")
+            assets.directories.add("src/e2e/assets")
+        }
+    }
 }
 
 dependencies {

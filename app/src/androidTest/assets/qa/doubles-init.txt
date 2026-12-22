@@ -1,0 +1,10 @@
+>battle-gen9vgc2026regi-qa2
+|init|battle
+|title|qa-player vs. qa-opponent
+|player|p1|qa-player|1|
+|player|p2|qa-opponent|2|
+|teamsize|p1|6
+|teamsize|p2|6
+|gametype|doubles
+|gen|9
+|tier|[Gen 9] VGC 2026 Reg I

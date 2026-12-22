@@ -57,20 +57,21 @@ ShowdownClient->Server: roomId|/choose team 3,1,2|rqid
 end
 
 loop each turn
-Server-->ShowdownClient: |request| {active, moves, switches}
+Server-->ShowdownClient: |request| {active (one per slot), moves with targets, switches}
 ShowdownClient-->Repository: messages flow
 Repository->SessionManager: handle(Request)
 SessionManager-->GameViewModel: battleState
-GameViewModel-->BottomScreen: bottomState (available moves)
-BottomScreen->GameViewModel: onAction(ChooseMove(1))
-GameViewModel->Repository: chooseMove(roomId, 1)
-Repository->SessionManager: chooseMove(roomId, 1)
-SessionManager->ShowdownClient: send("roomId|/choose move 1|rqid")
-ShowdownClient->Server: roomId|/choose move 1|rqid
+GameViewModel-->BottomScreen: bottomState (a slot per active Pokémon, targets named from the field)
+note over BottomScreen: TurnDraft: a pick per slot; a single-target move opens the target picker;\nBack returns to the previous slot; fainted / unflagged slots pass
+BottomScreen->GameViewModel: onAction(ChooseTurn([Move(1, +2), Switch(3)]))
+GameViewModel->Repository: chooseTurn(roomId, actions)
+Repository->SessionManager: chooseTurn(roomId, actions)
+SessionManager->ShowdownClient: choose(Actions(actions), rqid)
+ShowdownClient->Server: roomId|/choose move 1 +2, switch 3|rqid
 note over Server: waits for opponent, then runs the turn
 Server-->ShowdownClient: turn events (|move|, |-damage|, |turn|)
 ShowdownClient-->Repository: typed events (MoveUsed, Damaged, Turn)
-Repository->SessionManager: handle(events): appended to the session's BattleLog
+Repository->SessionManager: handle(events): appended to the session's BattleLog; switch / faint update its BattleField
 Server-->WebView: same turn events (animates)
 end
 

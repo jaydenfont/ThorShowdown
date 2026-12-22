@@ -18,7 +18,7 @@ without an app update. Formats the app can't play yet are listed but disabled, w
 | Source | The server's `\|formats\|` message, sent on every connect. The client parses it into `ShowdownEvent.Formats(List<FormatInfo>)`. |
 | Parsing | Flat `\|`-separated list. An empty field or one starting with `,` (e.g. `,1`) is a section marker, and the next field is the section name. `,LL` (local ladder) is skipped. Every other field is `<name>,<hex flags>`: bit `1` preset team, bit `2` searchable. The ID is `toId(name)`. An entry without hex flags is skipped and logged. The legacy suffix forms (`,#`, `,,`) aren't handled: the live server no longer sends them. |
 | Listed | Only searchable formats, in the server's order and grouped by section. The live list (December 2026) has 351 formats, 89 of them searchable. |
-| Support | `FormatInfo.support()`: `NotSingles` if the name or section mentions doubles, VGC, triples, multi, free-for-all or 2v2; otherwise `Playable`. (Until #17 a format without a preset team was `NeedsTeam`; teams are now imported and chosen, see [team_selection.md](team_selection.md).) The catalogue doesn't give the game type, and "Featured Tiers" mixes singles with VGC, so the name is checked as well as the section, like Showdown's own client does. The rule loosens again when #28 (doubles) lands. |
+| Support | `FormatInfo.support()`: `Unsupported` ("Triples, multi and free-for-all aren't supported") if the name or section has the whole word triples, multi or free-for-all; otherwise `Playable`, singles and doubles alike. (Until #17 a format without a preset team was `NeedsTeam`; until #28 doubles, VGC and 2v2 were `NotSingles`. See [team_selection.md](team_selection.md) and [doubles.md](doubles.md).) The catalogue doesn't give the game type, so the name is checked as well as the section, like Showdown's own client does. Whole words, so "Multibility" (singles) stays playable. |
 | Owner | `FormatCatalog`, a small class owned by the Repository next to the `Matchmaker`. It keeps the catalogue and the pick. The Matchmaker only searches, and looks formats up through `FormatCatalog::find`. |
 | Pick | `FormatsState.selected`: the most recent playable pick that's still in the catalogue; otherwise `gen9randombattle`; otherwise the first playable format. A pick that isn't catalogued or playable is ignored. |
 | Recent | The last 3 picks, most recent first, saved as format IDs through `LocalDataSource` (`FormatPreferences`, DataStore file `formats`). Saved IDs that aren't in the catalogue stay saved but aren't shown. |
@@ -100,7 +100,7 @@ ProtocolParser.parse("|formats|,1|Featured Tiers|[Gen 9] Random Battle,4f|[Gen 9
 
 ```kotlin
 // :app data
-enum class FormatSupport { Playable, NotSingles }
+enum class FormatSupport { Playable, Unsupported }
 fun FormatInfo.support(): FormatSupport
 
 data class FormatsState(
@@ -130,9 +130,9 @@ sealed interface UserAction {
 
 ## Tests
 - `ProtocolParserTest`: a live `|formats|` excerpt, the `,LL` marker, an entry without flags.
-- `FormatSupportTest`: cases from the live catalogue (VGC under Featured Tiers, Random Doubles, Multi and Free-For-All, BSS).
+- `FormatSupportTest`: cases from the live catalogue (VGC under Featured Tiers, Random Doubles and 2v2 playable; Triples, Multi and Free-For-All unsupported; Multibility and BSS playable).
 - `ShowdownRepositoryFormatsTest`: catalogue, default and saved picks, recent order and limit, ignored picks, disconnect, searching the pick.
 - `DataStoreFormatPreferencesTest`: a JVM test against a temporary DataStore file.
 - `GameViewModelMenuTest`: picker state, select, find.
-- QA: the fake server sends `qa/formats.txt` (Featured Tiers, S/V Singles and S/V Doubles from the live list) on connect, so the menu scenarios start with Random Battle picked. `SearchAndCancel` opens the picker (Random Battle playable, OU and VGC disabled), picks Random Battle (Blitz), checks `/search gen9randombattleblitz`, cancels, and reopens the picker to see it under Recent.
+- QA: the fake server sends `qa/formats.txt` (Featured Tiers, S/V Singles and S/V Doubles from the live list) on connect, so the menu scenarios start with Random Battle picked. `SearchAndCancel` opens the picker (Random Battle, OU and VGC playable, Free-For-All disabled), picks Random Battle (Blitz), checks `/search gen9randombattleblitz`, cancels, and reopens the picker to see it under Recent.
 - The picker is a lazy list inside `InlineDialog`, whose content area now shrinks to fit so the Close button stays on the bottom screen (found by QA).

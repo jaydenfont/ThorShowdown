@@ -1,0 +1,119 @@
+package com.example.thorshowdown.qa.scenarios
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.example.thorshowdown.qa.Fixture
+import com.example.thorshowdown.qa.QaRule
+import com.example.thorshowdown.showdown.TargetLoc
+import kotlinx.coroutines.runBlocking
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * A VGC doubles battle (#28): bring four at team preview; on turn 1 aim Gholdengo's Shadow Ball, go
+ * Back, Terastallize into Make It Rain instead, aim Amoonguss's Spore, and send both as one choice;
+ * later both faint with one Pokémon left, so one slot switches and the other passes.
+ * Spec: qa/scenarios/DoublesTurn.md.
+ */
+@RunWith(AndroidJUnit4::class)
+class DoublesTurnScenario {
+    @get:Rule val qa = QaRule()
+
+    @Test
+    fun DoublesTurn_PickTargetsGoBackTeraAndPass_SendsOneChoicePerTurn() =
+        runBlocking<Unit> {
+            qa.logInToMenu()
+            Fixture.DoublesTeamPreview.pushTo(qa.server)
+            qa.battle.assertTeamPreview(teamSize = TEAM_SIZE)
+            BROUGHT.forEach(qa.battle::pickForTeam)
+            qa.checkpoint(DoublesTurnCheckpoint.FourPicked)
+            qa.battle.confirmTeam()
+            qa.server.awaitSent(TEAM)
+
+            Fixture.DoublesTurnOne.pushTo(qa.server)
+            qa.battle.assertSlotPrompt(GHOLDENGO)
+            qa.battle.assertMovesShown(count = MOVE_COUNT)
+            qa.checkpoint(DoublesTurnCheckpoint.FirstSlot)
+
+            qa.battle.chooseMove(SHADOW_BALL)
+            qa.battle.assertTargets(enabled = listOf(GARCHOMP, INCINEROAR, AMOONGUSS))
+            qa.checkpoint(DoublesTurnCheckpoint.TargetPicker)
+            qa.battle.chooseTarget(GARCHOMP)
+            qa.battle.assertSlotPrompt(AMOONGUSS_NAME)
+            qa.checkpoint(DoublesTurnCheckpoint.SecondSlot)
+
+            qa.battle.openParty()
+            qa.battle.assertPartyReplacing(AMOONGUSS_NAME)
+            qa.checkpoint(DoublesTurnCheckpoint.PartyForSecondSlot)
+            qa.battle.back()
+            qa.battle.assertSlotPrompt(AMOONGUSS_NAME)
+
+            qa.battle.backToPreviousSlot()
+            qa.battle.assertSlotPrompt(GHOLDENGO)
+            qa.battle.toggleTera()
+            qa.battle.chooseMove(MAKE_IT_RAIN)
+            qa.battle.assertSlotPrompt(AMOONGUSS_NAME)
+            qa.battle.assertNoTera()
+            qa.checkpoint(DoublesTurnCheckpoint.TeraTaken)
+
+            qa.battle.chooseMove(SPORE)
+            qa.battle.assertTargets(enabled = listOf(GARCHOMP, INCINEROAR, GHOLDENGO_ALLY))
+            qa.battle.assertNoSlotBack()
+            qa.checkpoint(DoublesTurnCheckpoint.SecondTargetPicker)
+            qa.battle.chooseTarget(INCINEROAR)
+            qa.server.awaitSent(TURN_ONE)
+            qa.battle.assertWaitingWithUndo()
+            qa.checkpoint(DoublesTurnCheckpoint.ChoiceSent)
+
+            Fixture.DoublesBothFaint.pushTo(qa.server)
+            qa.battle.assertMustReplace(GHOLDENGO)
+            qa.battle.assertPassOffered()
+            qa.checkpoint(DoublesTurnCheckpoint.ReplaceFirst)
+
+            qa.battle.expandMember(RILLABOOM)
+            qa.battle.switchIn(RILLABOOM)
+            qa.battle.assertMustReplace(AMOONGUSS_NAME)
+            qa.battle.assertPassOffered()
+            qa.battle.assertCannotSwitchIn(RILLABOOM)
+            qa.checkpoint(DoublesTurnCheckpoint.PassOnly)
+            qa.battle.pass()
+            qa.server.awaitSent(SWITCH_AND_PASS)
+        }
+
+    private companion object {
+        const val TEAM_SIZE = 6
+        const val MOVE_COUNT = 4
+
+        /** Gholdengo, Amoonguss, Rillaboom and Incineroar, in team order. */
+        val BROUGHT = listOf(1, 2, 3, 5)
+        const val TEAM = "/choose team 1,2,3,5"
+        const val GHOLDENGO = "Gholdengo"
+        const val AMOONGUSS_NAME = "Amoonguss"
+        const val MAKE_IT_RAIN = 1
+        const val SHADOW_BALL = 2
+        const val SPORE = 1
+        val GARCHOMP = TargetLoc.foe(1)
+        val INCINEROAR = TargetLoc.foe(2)
+        val AMOONGUSS = TargetLoc.ally(2)
+        val GHOLDENGO_ALLY = TargetLoc.ally(1)
+        const val TURN_ONE = "/choose move 1 terastallize, move 1 +2"
+
+        /** Party slot 3 in the request after the faint (the brought four, in team order). */
+        const val RILLABOOM = 3
+        const val SWITCH_AND_PASS = "/choose switch 3, pass"
+    }
+}
+
+/** Screenshot points; each has a heading in qa/scenarios/DoublesTurn.md. */
+enum class DoublesTurnCheckpoint {
+    FourPicked,
+    FirstSlot,
+    TargetPicker,
+    SecondSlot,
+    PartyForSecondSlot,
+    TeraTaken,
+    SecondTargetPicker,
+    ChoiceSent,
+    ReplaceFirst,
+    PassOnly,
+}

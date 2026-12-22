@@ -7,7 +7,7 @@ Battle flow: [battle_sequence.txt](battle_sequence.txt).
 
 ## Purpose
 
-Formats with the Team Preview rule (OU, Ubers, BSS, and VGC once #28 lands) start with both teams
+Formats with the Team Preview rule (OU, Ubers, BSS, and VGC since #28) start with both teams
 shown and each player picking who to bring and who leads. Before #27 the app had no handling for it:
 the preview request looked like a move request with no moves, so the player was stuck. The bottom
 screen now shows our six and the opponent's six, lets the player pick N in order, and sends
@@ -165,6 +165,6 @@ fun togglePick(picks: List<Int>, slot: Int, count: Int): List<Int> =
 
 ## Limits
 
-- Doubles formats (VGC) stay unplayable until #28; the pick count already follows `maxChosenTeamSize`, so VGC's 4 works once they can be searched.
+- Doubles formats (VGC) became playable in #28 ([doubles.md](doubles.md)); the pick count follows `maxChosenTeamSize`, so VGC brings 4.
 - The opponent's hidden formes show as written (`Urshifu-*`).
 - The opponent's team isn't shown during the battle yet (#23).

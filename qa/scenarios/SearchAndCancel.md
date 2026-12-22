@@ -13,7 +13,8 @@ Test: `app/src/androidTest/.../qa/scenarios/SearchAndCancelScenario.kt`.
   button visible at the bottom right. No "Recent" section yet. The first section is "Featured Tiers",
   starting with "[Gen 9] Random Battle" in bold (picked). "[Gen 9] OU" below it is a normal, pickable
   entry (singles formats that need your own team are playable since #17). (The scenario then checks,
-  off-screen, that "[Gen 9 Champions] VGC 2026 Reg M-D" is disabled.)
+  off-screen, that "[Gen 9 Champions] VGC 2026 Reg M-D" is playable (doubles since #28) and
+  "[Gen 9] Free-For-All Random Battle" is disabled.)
 - Top: the idle status line (no battle yet).
 
 ## Searching

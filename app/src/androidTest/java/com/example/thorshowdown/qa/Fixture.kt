@@ -47,6 +47,26 @@ enum class Fixture(
 
     /** The room closing after Leave. */
     Deinit("battle-deinit.txt"),
+
+    /**
+     * A VGC doubles battle, hand-written (#28): room init (`|gametype|doubles`), then team preview with
+     * both sides' six and `|teampreview|4`, and the preview request (rqid 1, `maxChosenTeamSize` 4).
+     * Room [DOUBLES_ROOM_ID].
+     */
+    DoublesTeamPreview("doubles-init.txt", "doubles-team-preview.txt"),
+
+    /**
+     * After bringing Gholdengo, Amoonguss, Rillaboom and Incineroar: the turn-1 request (rqid 2; both
+     * slots, moves with their targets, Tera for both) and the four switch-ins (Garchomp in p2a,
+     * Incineroar in p2b).
+     */
+    DoublesTurnOne("doubles-turn-one.txt"),
+
+    /**
+     * A later turn (the turns between are skipped, so our Incineroar has already fainted): Gholdengo
+     * and Amoonguss faint and both slots must switch (rqid 3) with only Rillaboom left.
+     */
+    DoublesBothFaint("doubles-both-faint.txt"),
     ;
 
     /** Pushes every message in this fixture to the app, in order. */
@@ -66,6 +86,9 @@ enum class Fixture(
     companion object {
         /** The fixtures' room ID. */
         const val ROOM_ID = "battle-gen9randombattle-qa1"
+
+        /** The doubles fixtures' room ID. */
+        const val DOUBLES_ROOM_ID = "battle-gen9vgc2026regi-qa2"
         private const val ASSET_DIR = "qa"
         private const val MESSAGE_SEPARATOR = "\n---\n"
         private const val WINDOWS_NEWLINE = "\r\n"

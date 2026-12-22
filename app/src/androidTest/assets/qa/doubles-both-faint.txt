@@ -1,0 +1,11 @@
+>battle-gen9vgc2026regi-qa2
+|request|{"forceSwitch":[true,true],"side":{"name":"qa-player","id":"p1","pokemon":[{"ident":"p1: Gholdengo","details":"Gholdengo, L50","condition":"0 fnt","active":true,"stats":{"atk":72,"def":115,"spa":185,"spd":111,"spe":104},"moves":["makeitrain","shadowball","nastyplot","protect"],"baseAbility":"goodasgold","item":"choicespecs","pokeball":"pokeball","ability":"goodasgold","teraType":"Steel"},{"ident":"p1: Amoonguss","details":"Amoonguss, L50, F","condition":"0 fnt","active":true,"stats":{"atk":105,"def":91,"spa":105,"spd":100,"spe":50},"moves":["spore","ragepowder","pollenpuff","protect"],"baseAbility":"regenerator","item":"rockyhelmet","pokeball":"pokeball","ability":"regenerator","teraType":"Water"},{"ident":"p1: Rillaboom","details":"Rillaboom, L50, M","condition":"175/175","active":false,"stats":{"atk":177,"def":110,"spa":72,"spd":90,"spe":105},"moves":["fakeout","grassyglide","woodhammer","uturn"],"baseAbility":"grassysurge","item":"assaultvest","pokeball":"pokeball","ability":"grassysurge","teraType":"Fire"},{"ident":"p1: Incineroar","details":"Incineroar, L50, M","condition":"0 fnt","active":false,"stats":{"atk":135,"def":110,"spa":100,"spd":110,"spe":80},"moves":["fakeout","flareblitz","partingshot","knockoff"],"baseAbility":"intimidate","item":"sitrusberry","pokeball":"pokeball","ability":"intimidate","teraType":"Ghost"}]},"rqid":3}
+---
+>battle-gen9vgc2026regi-qa2
+|
+|move|p2a: Garchomp|Earthquake|p1a: Gholdengo|[spread] p1a,p1b
+|-damage|p1a: Gholdengo|0 fnt
+|-damage|p1b: Amoonguss|0 fnt
+|faint|p1a: Gholdengo
+|faint|p1b: Amoonguss
+|upkeep

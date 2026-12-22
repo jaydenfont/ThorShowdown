@@ -1,9 +1,11 @@
 package com.example.thorshowdown.qa.robots
 
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import com.example.thorshowdown.showdown.TargetLoc
 import com.example.thorshowdown.ui.TestTags
 
 /** The bottom-screen battle menu. The only place workflow tests learn how it is laid out. */
@@ -85,6 +87,69 @@ class BattleRobot(
     /** Waits for the forced-switch prompt after our Pokémon fainted. */
     fun assertMustSwitch() {
         compose.awaitTag(TestTags.BATTLE_MUST_SWITCH)
+    }
+
+    /** Doubles: waits for the forced-switch prompt naming the fainted [species] to replace. */
+    fun assertMustReplace(species: String) {
+        compose.awaitText(TestTags.BATTLE_MUST_SWITCH, species)
+    }
+
+    /** Doubles: waits for the prompt asking what [species] will do. */
+    fun assertSlotPrompt(species: String) {
+        compose.awaitText(TestTags.BATTLE_SLOT_PROMPT, species)
+    }
+
+    /** Doubles: checks the slot prompt offers no Back, e.g. while the target picker (with its own Back) is open. */
+    fun assertNoSlotBack() {
+        compose.onNodeWithTag(TestTags.BATTLE_SLOT_BACK).assertDoesNotExist()
+    }
+
+    /** Doubles: waits for the party panel to name [species] as the Pokémon being switched out. */
+    fun assertPartyReplacing(species: String) {
+        compose.awaitText(TestTags.BATTLE_PARTY_REPLACING, species)
+    }
+
+    /** Doubles: goes back to the previous slot's choice. */
+    fun backToPreviousSlot() {
+        compose.onNodeWithTag(TestTags.BATTLE_SLOT_BACK).performClick()
+    }
+
+    /** Turns Terastallize on for the slot being decided. */
+    fun toggleTera() {
+        compose.onNodeWithTag(TestTags.BATTLE_TERA).performClick()
+    }
+
+    /** Checks no Terastallize chip is offered for the slot being decided. */
+    fun assertNoTera() {
+        compose.onNodeWithTag(TestTags.BATTLE_TERA).assertDoesNotExist()
+    }
+
+    /** Waits for the target picker with [enabled] targets that can be picked and [disabled] ones that can't. */
+    fun assertTargets(
+        enabled: List<TargetLoc>,
+        disabled: List<TargetLoc> = emptyList(),
+    ) {
+        compose.awaitTag(TestTags.BATTLE_TARGET_PICKER)
+        enabled.forEach { compose.onNodeWithTag(TestTags.target(it)).assertIsEnabled() }
+        disabled.forEach { compose.onNodeWithTag(TestTags.target(it)).assertIsNotEnabled() }
+    }
+
+    fun chooseTarget(target: TargetLoc) {
+        compose.onNodeWithTag(TestTags.target(target)).performClick()
+    }
+
+    /** Waits for the forced-switch Pass button ("Send no one"), shown when the bench is short. */
+    fun assertPassOffered() {
+        compose.awaitTag(TestTags.BATTLE_PASS)
+    }
+
+    fun pass() {
+        compose.onNodeWithTag(TestTags.BATTLE_PASS).performClick()
+    }
+
+    /** Checks party slot [slot]'s expanded card has no Switch in button. */
+    fun assertCannotSwitchIn(slot: Int) {
+        compose.onNodeWithTag(TestTags.switchIn(slot)).assertDoesNotExist()
     }
 
     /** Opens the forfeit confirmation and confirms it. */

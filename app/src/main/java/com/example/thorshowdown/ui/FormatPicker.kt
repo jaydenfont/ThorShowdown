@@ -110,5 +110,5 @@ private fun FormatOptionRow(
 private fun unsupportedReason(support: FormatSupport): String? =
     when (support) {
         FormatSupport.Playable -> null
-        FormatSupport.NotSingles -> stringResource(R.string.format_not_singles)
+        FormatSupport.Unsupported -> stringResource(R.string.format_unsupported)
     }

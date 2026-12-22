@@ -52,7 +52,7 @@ class ShowdownRepositoryFormatsTest {
 
             client.emit(CATALOGUE)
 
-            assertEquals(listOf(RANDOM_BATTLE, OU, BLITZ, UNRATED, RANDOM_DOUBLES), repository.formats.value.formats)
+            assertEquals(listOf(RANDOM_BATTLE, OU, BLITZ, UNRATED, MULTI_RANDOM), repository.formats.value.formats)
         }
 
     @Test
@@ -132,7 +132,7 @@ class ShowdownRepositoryFormatsTest {
             val repository = repository()
             client.emit(CATALOGUE)
 
-            repository.selectFormat(RANDOM_DOUBLES.id)
+            repository.selectFormat(MULTI_RANDOM.id)
 
             assertEquals(RANDOM_BATTLE, repository.formats.value.selected)
             assertEquals(emptyList<String>(), preferences.saved)
@@ -188,7 +188,6 @@ class ShowdownRepositoryFormatsTest {
         const val PASSWORD = "hunter2"
         const val FEATURED = "Featured Tiers"
         const val SV_SINGLES = "S/V Singles"
-        const val SV_DOUBLES = "S/V Doubles"
         const val RETIRED_ID = "gen8randombattle"
         val RANDOM_BATTLE = FormatInfo("gen9randombattle", "[Gen 9] Random Battle", FEATURED, presetTeam = true, searchable = true)
         val OU = FormatInfo("gen9ou", "[Gen 9] OU", FEATURED, presetTeam = false, searchable = true)
@@ -197,10 +196,10 @@ class ShowdownRepositoryFormatsTest {
         val UNRATED =
             FormatInfo("gen9unratedrandombattle", "[Gen 9] Unrated Random Battle", SV_SINGLES, presetTeam = true, searchable = true)
         val CAP = FormatInfo("gen9cap", "[Gen 9] CAP", SV_SINGLES, presetTeam = false, searchable = false)
-        val RANDOM_DOUBLES =
-            FormatInfo("gen9randomdoublesbattle", "[Gen 9] Random Doubles Battle", SV_DOUBLES, presetTeam = true, searchable = true)
+        val MULTI_RANDOM =
+            FormatInfo("gen9multirandombattle", "[Gen 9] Multi Random Battle", SV_SINGLES, presetTeam = true, searchable = true)
         val LAST_PLAYABLE =
             FormatInfo("gen9championsrandombattle", "[Gen 9 Champions] Random Battle", SV_SINGLES, presetTeam = true, searchable = true)
-        val CATALOGUE = ShowdownEvent.Formats(listOf(RANDOM_BATTLE, OU, BLITZ, UNRATED, CAP, RANDOM_DOUBLES))
+        val CATALOGUE = ShowdownEvent.Formats(listOf(RANDOM_BATTLE, OU, BLITZ, UNRATED, CAP, MULTI_RANDOM))
     }
 }

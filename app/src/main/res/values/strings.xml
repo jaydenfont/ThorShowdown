@@ -30,7 +30,7 @@
     <string name="format_picker_title">Choose a format</string>
     <string name="format_picker_recent">Recent</string>
     <string name="format_picker_close">Close</string>
-    <string name="format_not_singles">Doubles and multi battles (coming soon)</string>
+    <string name="format_unsupported">Triples, multi and free-for-all aren\'t supported</string>
     <string name="menu_team">Team: %1$s</string>
     <string name="menu_team_none">Team: none yet</string>
     <string name="team_picker_title">Choose a team</string>
@@ -116,6 +116,16 @@
     <string name="battle_undo">Cancel choice</string>
     <string name="battle_must_switch">Choose a Pokémon to send in</string>
     <string name="battle_switch_in">Switch in</string>
+    <string name="battle_slot_prompt">What will %1$s do?</string>
+    <string name="battle_slot_replace">Choose a Pokémon to replace %1$s</string>
+    <string name="battle_pass">Send no one</string>
+    <string name="battle_pick_target">Use %1$s on…</string>
+    <string name="battle_target_foe_left">%1$s (foe, left)</string>
+    <string name="battle_target_foe_right">%1$s (foe, right)</string>
+    <string name="battle_target_ally_left">%1$s (ally, left)</string>
+    <string name="battle_target_ally_right">%1$s (ally, right)</string>
+    <string name="battle_target_self">%1$s (self)</string>
+    <string name="battle_target_empty">Empty</string>
     <string name="preview_pick_lead">Choose your lead</string>
     <plurals name="preview_pick_team">
         <item quantity="one">Choose %1$d Pokémon to bring. The first one leads.</item>

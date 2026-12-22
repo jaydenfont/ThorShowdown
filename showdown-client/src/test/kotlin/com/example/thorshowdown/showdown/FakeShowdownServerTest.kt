@@ -50,7 +50,7 @@ class FakeShowdownServerTest {
         runTest(UnconfinedTestDispatcher()) {
             val client = newClient()
             client.connect()
-            client.choose(BATTLE_ROOM, Choice.Move(1), RQID)
+            client.choose(BATTLE_ROOM, Choice.Actions(listOf(SlotChoice.Move(1))), RQID)
 
             val message = server.awaitSent(CHOOSE_MOVE_1)
 
@@ -64,7 +64,7 @@ class FakeShowdownServerTest {
             client.connect()
             val awaited = async { server.awaitSent(CHOOSE_MOVE_1) }
 
-            client.choose(BATTLE_ROOM, Choice.Move(1), RQID)
+            client.choose(BATTLE_ROOM, Choice.Actions(listOf(SlotChoice.Move(1))), RQID)
 
             assertEquals("$BATTLE_ROOM|$CHOOSE_MOVE_1|$RQID", awaited.await())
         }
@@ -74,9 +74,9 @@ class FakeShowdownServerTest {
         runTest(UnconfinedTestDispatcher()) {
             val client = newClient()
             client.connect()
-            client.choose(BATTLE_ROOM, Choice.Move(1), RQID)
+            client.choose(BATTLE_ROOM, Choice.Actions(listOf(SlotChoice.Move(1))), RQID)
             client.choose(BATTLE_ROOM, Choice.Undo, RQID)
-            client.choose(BATTLE_ROOM, Choice.Move(1), NEXT_RQID)
+            client.choose(BATTLE_ROOM, Choice.Actions(listOf(SlotChoice.Move(1))), NEXT_RQID)
 
             val first = server.awaitSent(CHOOSE_MOVE_1)
             val second = server.awaitSent(CHOOSE_MOVE_1)

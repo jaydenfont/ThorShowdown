@@ -22,7 +22,8 @@ about Android, the UI or battle state.
 | Typed events | `Connected`, `Disconnected`, `ChallStr`, `UpdateUser`, `NameTaken`, `UpdateSearch`, `Formats` (the `|formats|` catalogue as `FormatInfo`s, #30), `Popup`, `PrivateMessage`, `RoomInit`, `RoomDeinit`, `Title`, `Request`, `Turn`, `Win`, `Tie`, `BattleError`, `Inactive`, `InactiveOff`, team preview's `ClearPoke`, `PreviewPokemon(side, PokemonDetails)` and `TeamPreview(count?)` (#27), and the battle lines the log needs: `Switched` (switch/drag), `MoveUsed`, `Damaged`, `Healed`, `Fainted`, `StatusInflicted`, `StatusCured`, `StatChanged` (`-boost` / `-unboost`), `WeatherChanged`, `CouldntMove` (`cant`), `Terastallized`. Pokémon in those lines are `PokemonRef(side, position, name)` (`p1a: Gengar`); a malformed battle line stays `Unparsed`. Everything else: `Unparsed(roomId, type, args, tags)`. Nothing is dropped. |
 | Login | `suspend login(name, password): LoginResult`. Waits for this connection's challstr, 20 s timeout. `;;`-prefixed or empty assertion = `WrongPassword`. `Success` carries the `sid` session cookie from `/api/login` (for the WebView, #4); it is never logged. |
 | Commands | Return `Unit`; throw `NotConnectedException` with no open socket. Server rejections arrive as events (`BattleError`, `Popup`, `PrivateMessage` from `~`). |
-| Choices | `Choice.Move(slot, terastallize)`, `Choice.Switch(slot)`, `Choice.Team(slots)` (team preview, `team 3,1,2`, #27), `Choice.Default`, `Choice.Undo` (singles). |
+| Choices | `Choice.Actions(slots)`: one `SlotChoice` per active slot (`Move(slot, target?, terastallize)`, `Switch(slot)`, `Pass`), joined with `", "` (`move 1 +2 terastallize, switch 3`; singles sends one; #28, see [doubles.md](doubles.md)). `Choice.Team(slots)` (team preview, `team 3,1,2`, #27), `Choice.Default`, `Choice.Undo`. |
+| Targets | `MoveSlot.target: MoveTarget` from the request. `MoveTarget.validTargets(ourSlot, slotsPerSide)` (a port of the MIT server's `validTargetLoc`) lists the `TargetLoc`s (`+1`, `-2`) a move can be aimed at; empty when it takes none. |
 | `\|request\|` | Typed P0 fields + the raw JSON string. Unknown keys ignored. `disabled` is bool-or-reason. |
 | Config | `ShowdownConfig` data class: socket URL, login URL, User-Agent, timeouts. Protocol strings live in one `Protocol` constants object. |
 | Logging | `java.util.logging`. Passwords and assertions are never logged; outbound `/trn` is redacted. |
@@ -139,7 +140,7 @@ sequenceDiagram
 
     S-->>C: >battle-...-123<br/>|request|{...,"rqid":7}
     C-->>R: Request(roomId, request, rawJson)
-    R->>C: choose(roomId, Choice.Move(1, terastallize = true), rqid = 7)
+    R->>C: choose(roomId, Choice.Actions([Move(1, terastallize = true)]), rqid = 7)
     C->>S: battle-...-123|/choose move 1 terastallize|7
     Note over S: waits for opponent, runs the turn
     S-->>C: |move|... |-damage|... |turn|8
@@ -257,8 +258,11 @@ send exactly these frames:
 client.search("gen9randombattle")
 // sends "|/search gen9randombattle"            (global: empty room, leading pipe)
 
-client.choose("battle-gen9randombattle-123", Choice.Move(1, terastallize = true), rqid = 7)
+client.choose("battle-gen9randombattle-123", Choice.Actions(listOf(SlotChoice.Move(1, terastallize = true))), rqid = 7)
 // sends "battle-gen9randombattle-123|/choose move 1 terastallize|7"
+
+client.choose("battle-gen9vgc2026regi-9", Choice.Actions(listOf(SlotChoice.Move(2, TargetLoc.foe(1)), SlotChoice.Pass)), rqid = 4)
+// sends "battle-gen9vgc2026regi-9|/choose move 2 +1, pass|4"
 ```
 
 ### Wiring it up in the app
@@ -280,12 +284,12 @@ class ShowdownRepository(private val client: ShowdownClient, scope: CoroutineSco
         }
     }
 
-    suspend fun chooseMove(roomId: String, slot: Int, rqid: Int) =
-        client.choose(roomId, Choice.Move(slot), rqid)
+    suspend fun chooseTurn(roomId: String, actions: List<SlotChoice>, rqid: Int) =
+        client.choose(roomId, Choice.Actions(actions), rqid)
 }
 ```
 
 ## Out of scope (tracked elsewhere)
 - Reconnect with backoff, rejoining rooms: [#12](https://github.com/jaydenfont/ThorShowdown/issues/12).
 - Per-room battle state: [#6](https://github.com/jaydenfont/ThorShowdown/issues/6).
-- Teams other than `null` (packed format), challenges, doubles, other gimmicks: when a feature needs them.
+- Challenges, triples / multi / free-for-all, other gimmicks (Mega Evolution is #29): when a feature needs them.

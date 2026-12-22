@@ -27,7 +27,8 @@ class SearchAndCancelScenario {
             qa.checkpoint(SearchAndCancelCheckpoint.Picker)
             qa.menu.assertFormatPlayable(RANDOM_BATTLE_ID)
             qa.menu.assertFormatPlayable(OU_ID)
-            qa.menu.assertFormatDisabled(VGC_ID)
+            qa.menu.assertFormatPlayable(VGC_ID)
+            qa.menu.assertFormatDisabled(FREE_FOR_ALL_ID)
 
             qa.menu.pickFormat(BLITZ_ID)
             qa.menu.assertFormatPicked(BLITZ_NAME)
@@ -102,6 +103,7 @@ class SearchAndCancelScenario {
         const val OU_ID = "gen9ou"
         const val OU_NAME = "[Gen 9] OU"
         const val VGC_ID = "gen9championsvgc2026regmd"
+        const val FREE_FOR_ALL_ID = "gen9freeforallrandombattle"
         const val BLITZ_ID = "gen9randombattleblitz"
         const val BLITZ_NAME = "[Gen 9] Random Battle (Blitz)"
         const val SEARCH_BLITZ = "/search $BLITZ_ID"

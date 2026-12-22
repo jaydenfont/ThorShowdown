@@ -49,6 +49,8 @@ public data class MoveSlot(
     val id: String,
     val pp: Int = 0,
     @SerialName("maxpp") val maxPp: Int = 0,
+    /** Who the move can hit; decides whether a target is picked in doubles. */
+    val target: MoveTarget = MoveTarget.Unknown,
     val disabled: MoveDisabled = MoveDisabled.Enabled,
 )
 

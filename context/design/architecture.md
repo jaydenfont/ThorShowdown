@@ -13,6 +13,7 @@ Status: high-level design plus stub scaffolding in `app/`. Component designs:
 - [format_picker.md](format_picker.md): the server's format catalogue and the ladder format picker (#30).
 - [team_selection.md](team_selection.md): the `:teams` library, importing, saving and choosing teams (#17).
 - [team_preview.md](team_preview.md): team preview, picking who to bring and the lead (#27).
+- [doubles.md](doubles.md): doubles turns, per-slot choices and target selection (#28).
 
 ## Key decision: native client + view-only WebView (option A1)
 
@@ -134,16 +135,17 @@ sequenceDiagram
         C-->>R: Request(roomId, ...)
         R->>SM: handle(Request)
         SM-->>VM: battleState
-        VM-->>B: bottomState (available moves)
-        B->>VM: onAction(ChooseMove(1))
-        VM->>R: chooseMove(roomId, 1)
-        R->>SM: chooseMove(roomId, 1)
-        SM->>C: choose(roomId, Move(1), rqid)
-        C->>S: roomId|/choose move 1|rqid
+        VM-->>B: bottomState (a slot per active Pokémon, moves with targets)
+        Note over B: TurnDraft: one pick per slot (doubles: target picker, Back)
+        B->>VM: onAction(ChooseTurn([Move(1, +2), Switch(3)]))
+        VM->>R: chooseTurn(roomId, actions)
+        R->>SM: chooseTurn(roomId, actions)
+        SM->>C: choose(roomId, Actions(actions), rqid)
+        C->>S: roomId|/choose move 1 +2, switch 3|rqid
         Note over S: waits for opponent, runs the turn
         S-->>C: turn events (|move|, |-damage|, |turn|)
         C-->>R: typed events (MoveUsed, Damaged, Turn)
-        R->>SM: handle(events): appended to the session's BattleLog
+        R->>SM: handle(events): appended to the session's BattleLog and BattleField
         S-->>W: same turn events (animates)
     end
 
@@ -189,7 +191,10 @@ sequenceDiagram
 
 ### BottomScreen (display 1, touch)
 - Stateless composable: move buttons (name, type, power, PP), switch menu, forfeit, timer, and a Log panel (opened from the header).
-- Built entirely from `|request|` data held in the SessionManager.
+- Built entirely from `|request|` data held in the SessionManager (plus the `BattleField` to name targets).
+- **Doubles (#28):** one slot per active Pokémon (`BattleUiState.slots`). The only screen-held battle state is
+  the turn being put together (`TurnDraft`: a pick per slot, Back, one Tera, Pass only on a short bench); a
+  move that needs a target opens a target picker, and the last slot's pick sends the turn. See [doubles.md](doubles.md).
 - Reports user actions via `onAction(UserAction)`. Never talks to the WebView.
 - **Main menu (#8):** once logged in and not in a battle it shows the main menu: "Format: <name>" (opens the
   format picker, #30), "Team: <name>" for formats without preset teams (opens the team picker, #17), Start
@@ -223,7 +228,7 @@ sequenceDiagram
   `loginState`. Connects (idempotently) at the start of each login. See [login.md](login.md).
 - Exposes `StateFlow`s (`loginState`, `formats`, `teams`, `searchState`, `sessions`); offers suspend functions
   for commands (`selectFormat`, `importTeam`, `chooseTeam`, `deleteTeam`, `startSearch`, `cancelSearch`,
-  `chooseMove`, `switchTo`, `chooseTeamOrder`, `forfeit`, `leave`, `logout`).
+  `chooseTurn`, `chooseTeamOrder`, `forfeit`, `leave`, `logout`).
 - Sends login to the ShowdownClient itself; search commands (`useTeam`, `search`,
   `cancelSearch`) go through the Matchmaker (#10), room commands (`choose`, `forfeit`,
   `leave`) through the SessionManager (#6). `startSearch` is ignored unless logged in.
@@ -243,9 +248,10 @@ sequenceDiagram
   kept across disconnects.
 - The pick is the most recent playable one still catalogued, else Random Battle. The last 3 picks
   are saved through `LocalDataSource`.
-- `FormatInfo.support()` says whether the app can play a format: `Playable` or `NotSingles` (until #28,
-  guessed from the name and section). Only playable formats can be picked; formats without preset teams
-  are playable since #17. Details: [format_picker.md](format_picker.md).
+- `FormatInfo.support()` says whether the app can play a format: `Playable` (singles and doubles) or
+  `Unsupported` (triples, multi, free-for-all; guessed from the name and section). Only playable formats
+  can be picked; formats without preset teams are playable since #17, doubles since #28.
+  Details: [format_picker.md](format_picker.md), [doubles.md](doubles.md).
 
 ### TeamLibrary (owned by Repository, #17)
 - Keeps the saved teams (one ladder format each, newest first) and the team chosen per format:
@@ -269,13 +275,16 @@ sequenceDiagram
 - Each session tracks: latest `|request|` (active Pokémon, moves, switches, rqid),
   turn number, whether we're waiting on the opponent, the result, and a `BattleLog`
   (typed entries by turn, fed by the client's typed battle lines; see [battle_menu.md](battle_menu.md)),
-  and the `TeamPreview` (both sides' previewed Pokémon from `|poke|`, reset by `|clearpoke|`, and the
-  `|teampreview|N` count; see [team_preview.md](team_preview.md)).
+  the `TeamPreview` (both sides' previewed Pokémon from `|poke|`, reset by `|clearpoke|`, and the
+  `|teampreview|N` count; see [team_preview.md](team_preview.md)), and the `BattleField` (who is in
+  each active position, from `|switch|`, `|drag|` and `|faint|`, to name targets in doubles; see
+  [doubles.md](doubles.md)).
 - Exposes one `StateFlow<SessionsState>`: the sessions plus `currentRoomId`.
 - Creates sessions on `RoomInit(battle)` (the new one becomes current), updates them on
   `Request`, `Turn`, `|error|` and `Win` / `Tie` (the result is kept for display), and
   removes them only on `|deinit|`.
-- Sends room commands, filling in the latest `rqid`. `leave` forfeits an unfinished
+- Sends room commands, filling in the latest `rqid`. A turn is one `Choice.Actions` with an action per
+  active slot (`move 1 +2, switch 3`), so singles and doubles share the path. `leave` forfeits an unfinished
   battle first; `selectRoom` switches rooms without leaving.
 - Holds room IDs and state only, never the WebView. Details: [session_manager.md](session_manager.md).
 
@@ -337,8 +346,7 @@ sealed interface UserAction {
     data class DeleteTeam(val teamId: String) : UserAction
     data object CancelSearch : UserAction
     data class LeaveBattle(val roomId: String) : UserAction
-    data class ChooseMove(val slot: Int, val terastallize: Boolean = false) : UserAction
-    data class SwitchTo(val slot: Int) : UserAction
+    data class ChooseTurn(val actions: List<SlotChoice>) : UserAction  // one per active slot, left to right
     data class ChooseTeamOrder(val slots: List<Int>) : UserAction  // team preview; the first one leads
     data object Forfeit : UserAction
     data object OpenMenu : UserAction
@@ -355,6 +363,7 @@ data class BattleSession(
     val turn: Int,
     val waitingForOpponent: Boolean,
     val result: BattleResult?,     // set on |win| / |tie|
+    val field: BattleField,        // who is in each active position (#28)
     val preview: TeamPreview,      // |poke| per side and the |teampreview| count
 )
 ```
@@ -387,8 +396,7 @@ fun onAction(action: UserAction) {
             UserAction.FindBattle -> repository.startSearch()
             UserAction.CancelSearch -> repository.cancelSearch()
             is UserAction.LeaveBattle -> repository.leave(action.roomId)
-            is UserAction.ChooseMove -> repository.chooseMove(currentRoomId, action.slot, action.terastallize)
-            is UserAction.SwitchTo -> repository.switchTo(currentRoomId, action.slot)
+            is UserAction.ChooseTurn -> repository.chooseTurn(currentRoomId, action.actions)
             is UserAction.ChooseTeamOrder -> repository.chooseTeamOrder(currentRoomId, action.slots)
             UserAction.Forfeit -> repository.forfeit(currentRoomId)
         }

@@ -22,32 +22,46 @@ class FormatSupportTest {
     }
 
     @Test
-    fun FormatSupport_VgcInFeaturedSection_IsNotSingles() {
+    fun FormatSupport_VgcInFeaturedSection_IsPlayable() {
         val format = format("[Gen 9 Champions] VGC 2026 Reg M-D", FEATURED, presetTeam = false)
 
-        assertEquals(FormatSupport.NotSingles, format.support())
+        assertEquals(FormatSupport.Playable, format.support())
     }
 
     @Test
-    fun FormatSupport_RandomDoublesBattle_IsNotSingles() {
+    fun FormatSupport_RandomDoublesBattle_IsPlayable() {
         val format = format("[Gen 9] Random Doubles Battle", SV_DOUBLES, presetTeam = true)
 
-        assertEquals(FormatSupport.NotSingles, format.support())
+        assertEquals(FormatSupport.Playable, format.support())
     }
 
     @Test
-    fun FormatSupport_DoublesSectionFormatWithoutDoublesInName_IsNotSingles() {
-        val format = format("[Gen 9] Custom Game Two", SV_DOUBLES, presetTeam = true)
+    fun FormatSupport_TwoVersusTwoDoubles_IsPlayable() {
+        val format = format("[Gen 9] 2v2 Doubles", SV_DOUBLES, presetTeam = false)
 
-        assertEquals(FormatSupport.NotSingles, format.support())
+        assertEquals(FormatSupport.Playable, format.support())
     }
 
     @Test
-    fun FormatSupport_MultiAndFreeForAllRandomBattles_AreNotSingles() {
+    fun FormatSupport_TriplesFormat_IsUnsupported() {
+        val format = format("[Gen 7] Triples Custom Game", PAST_GENS, presetTeam = false)
+
+        assertEquals(FormatSupport.Unsupported, format.support())
+    }
+
+    @Test
+    fun FormatSupport_FormatNameContainingMultiInAWord_IsPlayable() {
+        val format = format("[Gen 9] Multibility", OTHER_METAGAMES, presetTeam = false)
+
+        assertEquals(FormatSupport.Playable, format.support())
+    }
+
+    @Test
+    fun FormatSupport_MultiAndFreeForAllRandomBattles_AreUnsupported() {
         val multi = format("[Gen 9] Multi Random Battle", SV_SINGLES, presetTeam = true)
         val freeForAll = format("[Gen 9] Free-For-All Random Battle", SV_SINGLES, presetTeam = true)
 
-        assertEquals(listOf(FormatSupport.NotSingles, FormatSupport.NotSingles), listOf(multi.support(), freeForAll.support()))
+        assertEquals(listOf(FormatSupport.Unsupported, FormatSupport.Unsupported), listOf(multi.support(), freeForAll.support()))
     }
 
     @Test
@@ -67,5 +81,7 @@ class FormatSupportTest {
         const val FEATURED = "Featured Tiers"
         const val SV_SINGLES = "S/V Singles"
         const val SV_DOUBLES = "S/V Doubles"
+        const val PAST_GENS = "Past Gens Doubles"
+        const val OTHER_METAGAMES = "S/V Other Metagames"
     }
 }

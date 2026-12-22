@@ -22,6 +22,8 @@ import com.example.thorshowdown.showdown.MoveSlot
 import com.example.thorshowdown.showdown.RoomType
 import com.example.thorshowdown.showdown.ShowdownEvent
 import com.example.thorshowdown.showdown.Side
+import com.example.thorshowdown.showdown.SlotChoice
+import com.example.thorshowdown.showdown.TargetLoc
 import com.example.thorshowdown.teams.TeamImporter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancel
@@ -93,6 +95,8 @@ class GameViewModelBattleTest {
             assertEquals(
                 MOVE_INFO,
                 viewModel.bottomState.value.battle
+                    ?.slots
+                    ?.single()
                     ?.moves
                     ?.first()
                     ?.info,
@@ -100,25 +104,40 @@ class GameViewModelBattleTest {
         }
 
     @Test
-    fun GameViewModel_ChooseMoveWithTera_SendsMoveToCurrentBattle() =
+    fun GameViewModel_ChooseTurnMoveWithTera_SendsMoveToCurrentBattle() =
         runTest {
             val viewModel = loggedInViewModel()
             startBattle()
 
-            viewModel.onAction(UserAction.ChooseMove(slot = 1, terastallize = true))
+            viewModel.onAction(UserAction.ChooseTurn(listOf(SlotChoice.Move(1, terastallize = true))))
 
-            assertEquals(listOf(RoomCommand.Choose(BATTLE_1, Choice.Move(1, terastallize = true), RQID)), client.roomCommands)
+            assertEquals(
+                listOf(RoomCommand.Choose(BATTLE_1, Choice.Actions(listOf(SlotChoice.Move(1, terastallize = true))), RQID)),
+                client.roomCommands,
+            )
         }
 
     @Test
-    fun GameViewModel_SwitchTo_SendsSwitchToCurrentBattle() =
+    fun GameViewModel_ChooseTurnSwitch_SendsSwitchToCurrentBattle() =
         runTest {
             val viewModel = loggedInViewModel()
             startBattle()
 
-            viewModel.onAction(UserAction.SwitchTo(slot = 2))
+            viewModel.onAction(UserAction.ChooseTurn(listOf(SlotChoice.Switch(2))))
 
-            assertEquals(listOf(RoomCommand.Choose(BATTLE_1, Choice.Switch(2), RQID)), client.roomCommands)
+            assertEquals(listOf(RoomCommand.Choose(BATTLE_1, Choice.Actions(listOf(SlotChoice.Switch(2))), RQID)), client.roomCommands)
+        }
+
+    @Test
+    fun GameViewModel_ChooseTurnForBothDoublesSlots_SendsThemAsOneChoice() =
+        runTest {
+            val viewModel = loggedInViewModel()
+            startBattle()
+            val turn = listOf(SlotChoice.Move(1, TargetLoc.foe(2), terastallize = true), SlotChoice.Switch(3))
+
+            viewModel.onAction(UserAction.ChooseTurn(turn))
+
+            assertEquals(listOf(RoomCommand.Choose(BATTLE_1, Choice.Actions(turn), RQID)), client.roomCommands)
         }
 
     @Test
@@ -142,7 +161,7 @@ class GameViewModelBattleTest {
         runTest {
             val viewModel = loggedInViewModel()
             startBattle()
-            viewModel.onAction(UserAction.ChooseMove(slot = 1, terastallize = false))
+            viewModel.onAction(UserAction.ChooseTurn(listOf(SlotChoice.Move(1, terastallize = false))))
 
             viewModel.onAction(UserAction.UndoChoice)
 
@@ -177,10 +196,10 @@ class GameViewModelBattleTest {
         }
 
     @Test
-    fun GameViewModel_ChooseMoveWithoutBattle_SendsNothing() {
+    fun GameViewModel_ChooseTurnWithoutBattle_SendsNothing() {
         val viewModel = loggedInViewModel()
 
-        viewModel.onAction(UserAction.ChooseMove(slot = 1, terastallize = false))
+        viewModel.onAction(UserAction.ChooseTurn(listOf(SlotChoice.Move(1, terastallize = false))))
 
         assertEquals(emptyList<RoomCommand>(), client.roomCommands)
     }

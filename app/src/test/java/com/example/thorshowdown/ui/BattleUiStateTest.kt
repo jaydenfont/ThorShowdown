@@ -34,7 +34,7 @@ class BattleUiStateTest {
         val state = BattleUiState.from(BattleSession(ROOM, title = TITLE))
 
         assertEquals(BattlePhase.Waiting, state.phase)
-        assertEquals(emptyList<MoveButton>(), state.moves)
+        assertEquals(emptyList<SlotUi>(), state.slots)
         assertEquals(TITLE, state.title)
     }
 
@@ -45,7 +45,7 @@ class BattleUiStateTest {
         assertEquals(BattlePhase.Choose, state.phase)
         assertEquals(
             listOf(MoveButton(1, THUNDERBOLT, 15, 24, enabled = true), MoveButton(2, PROTECT, 0, 16, enabled = false)),
-            state.moves,
+            state.slots.single().moves,
         )
     }
 
@@ -53,14 +53,14 @@ class BattleUiStateTest {
     fun BattleUiState_TerastallizeAllowed_ShowsTeraType() {
         val state = BattleUiState.from(session(chooseRequest(canTerastallize = TERA_TYPE)))
 
-        assertEquals(TERA_TYPE, state.teraType)
+        assertEquals(TERA_TYPE, state.slots.single().teraType)
     }
 
     @Test
     fun BattleUiState_TerastallizeNotAllowed_HasNoTeraType() {
         val state = BattleUiState.from(session(chooseRequest(canTerastallize = null)))
 
-        assertEquals(null, state.teraType)
+        assertEquals(null, state.slots.single().teraType)
     }
 
     @Test
@@ -68,7 +68,7 @@ class BattleUiStateTest {
         val state = BattleUiState.from(session(chooseRequest()).copy(waitingForOpponent = true))
 
         assertEquals(BattlePhase.Waiting, state.phase)
-        assertTrue(state.moves.none { it.enabled })
+        assertTrue(state.slots.flatMap { it.moves }.none { it.enabled })
         assertTrue(state.party.none { it.canSwitchIn })
         assertTrue(state.canUndo)
     }
@@ -102,7 +102,7 @@ class BattleUiStateTest {
         val state = BattleUiState.from(session(request))
 
         assertEquals(BattlePhase.MustSwitch, state.phase)
-        assertTrue(state.moves.none { it.enabled })
+        assertTrue(state.slots.flatMap { it.moves }.none { it.enabled })
         assertEquals(listOf(false, true, false), state.party.map { it.canSwitchIn })
     }
 
@@ -121,7 +121,7 @@ class BattleUiStateTest {
 
         assertEquals(BattlePhase.Finished, state.phase)
         assertEquals(BattleResult.Won, state.result)
-        assertTrue(state.moves.none { it.enabled })
+        assertTrue(state.slots.flatMap { it.moves }.none { it.enabled })
         assertFalse(state.canUndo)
     }
 
@@ -155,14 +155,27 @@ class BattleUiStateTest {
     fun BattleUiState_WithMoveData_MoveButtonCarriesInfo() {
         val state = BattleUiState.from(session(chooseRequest()), MOVE_DATA)
 
-        assertEquals(THUNDERBOLT_INFO, state.moves.first().info)
+        assertEquals(
+            THUNDERBOLT_INFO,
+            state.slots
+                .single()
+                .moves
+                .first()
+                .info,
+        )
     }
 
     @Test
     fun BattleUiState_MoveNotInData_HasNoInfo() {
         val state = BattleUiState.from(session(chooseRequest()), MOVE_DATA)
 
-        assertEquals(null, state.moves[1].info)
+        assertEquals(
+            null,
+            state.slots
+                .single()
+                .moves[1]
+                .info,
+        )
     }
 
     @Test
@@ -216,7 +229,14 @@ class BattleUiStateTest {
 
         val state = BattleUiState.from(session(request))
 
-        assertEquals(TAUNTED, state.moves.first().disabledReason)
+        assertEquals(
+            TAUNTED,
+            state.slots
+                .single()
+                .moves
+                .first()
+                .disabledReason,
+        )
     }
 
     @Test
@@ -300,7 +320,12 @@ class BattleUiStateTest {
             )
 
         assertEquals(BattlePhase.Choose, state.phase)
-        assertEquals(4, state.moves.size)
+        assertEquals(
+            4,
+            state.slots
+                .single()
+                .moves.size,
+        )
         assertEquals(6, state.party.size)
         assertEquals(1, state.party.count { it.active && !it.canSwitchIn })
     }
@@ -316,7 +341,7 @@ class BattleUiStateTest {
         assertEquals(TeamPreviewUi(pickCount = 3, opponent = listOf(GARCHOMP)), state.teamPreview)
         assertEquals(3, state.party.size)
         assertTrue(state.party.none { it.canSwitchIn })
-        assertEquals(emptyList<MoveButton>(), state.moves)
+        assertEquals(emptyList<SlotUi>(), state.slots)
     }
 
     @Test

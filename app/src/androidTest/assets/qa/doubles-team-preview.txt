@@ -1,0 +1,18 @@
+>battle-gen9vgc2026regi-qa2
+|clearpoke
+|poke|p1|Gholdengo, L50|item
+|poke|p1|Amoonguss, L50, F|item
+|poke|p1|Rillaboom, L50, M|item
+|poke|p1|Urshifu-Rapid-Strike, L50, M|item
+|poke|p1|Incineroar, L50, M|item
+|poke|p1|Flutter Mane, L50|item
+|poke|p2|Garchomp, L50, M|item
+|poke|p2|Incineroar, L50, M|item
+|poke|p2|Tornadus, L50, M|item
+|poke|p2|Iron Hands, L50|item
+|poke|p2|Farigiraf, L50, F|item
+|poke|p2|Ogerpon, L50, F|item
+|teampreview|4
+---
+>battle-gen9vgc2026regi-qa2
+|request|{"teamPreview":true,"maxChosenTeamSize":4,"side":{"name":"qa-player","id":"p1","pokemon":[{"ident":"p1: Gholdengo","details":"Gholdengo, L50","condition":"155/155","active":false,"stats":{"atk":72,"def":115,"spa":185,"spd":111,"spe":104},"moves":["makeitrain","shadowball","nastyplot","protect"],"baseAbility":"goodasgold","item":"choicespecs","pokeball":"pokeball","ability":"goodasgold","teraType":"Steel"},{"ident":"p1: Amoonguss","details":"Amoonguss, L50, F","condition":"221/221","active":false,"stats":{"atk":105,"def":91,"spa":105,"spd":100,"spe":50},"moves":["spore","ragepowder","pollenpuff","protect"],"baseAbility":"regenerator","item":"rockyhelmet","pokeball":"pokeball","ability":"regenerator","teraType":"Water"},{"ident":"p1: Rillaboom","details":"Rillaboom, L50, M","condition":"175/175","active":false,"stats":{"atk":177,"def":110,"spa":72,"spd":90,"spe":105},"moves":["fakeout","grassyglide","woodhammer","uturn"],"baseAbility":"grassysurge","item":"assaultvest","pokeball":"pokeball","ability":"grassysurge","teraType":"Fire"},{"ident":"p1: Urshifu-Rapid-Strike","details":"Urshifu-Rapid-Strike, L50, M","condition":"175/175","active":false,"stats":{"atk":182,"def":120,"spa":75,"spd":80,"spe":149},"moves":["surgingstrikes","closecombat","aquajet","protect"],"baseAbility":"unseenfist","item":"choicescarf","pokeball":"pokeball","ability":"unseenfist","teraType":"Water"},{"ident":"p1: Incineroar","details":"Incineroar, L50, M","condition":"202/202","active":false,"stats":{"atk":135,"def":110,"spa":100,"spd":110,"spe":80},"moves":["fakeout","flareblitz","partingshot","knockoff"],"baseAbility":"intimidate","item":"sitrusberry","pokeball":"pokeball","ability":"intimidate","teraType":"Ghost"},{"ident":"p1: Flutter Mane","details":"Flutter Mane, L50","condition":"130/130","active":false,"stats":{"atk":67,"def":75,"spa":187,"spd":155,"spe":187},"moves":["moonblast","shadowball","icywind","protect"],"baseAbility":"protosynthesis","item":"boosterenergy","pokeball":"pokeball","ability":"protosynthesis","teraType":"Fairy"}]},"rqid":1}

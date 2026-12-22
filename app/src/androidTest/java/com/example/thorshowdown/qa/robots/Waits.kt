@@ -2,6 +2,7 @@ package com.example.thorshowdown.qa.robots
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.ComposeTestRule
 
@@ -12,6 +13,15 @@ private const val SCREEN_TIMEOUT_MILLIS = 20_000L
 @OptIn(ExperimentalTestApi::class)
 fun ComposeTestRule.awaitTag(tag: String) {
     waitUntilAtLeastOneExists(hasTestTag(tag), SCREEN_TIMEOUT_MILLIS)
+}
+
+/** Waits until the node tagged [tag] shows [text] (as part of its text). */
+@OptIn(ExperimentalTestApi::class)
+fun ComposeTestRule.awaitText(
+    tag: String,
+    text: String,
+) {
+    waitUntilAtLeastOneExists(hasTestTag(tag) and hasText(text, substring = true), SCREEN_TIMEOUT_MILLIS)
 }
 
 /** Waits until the node tagged [tag] is selected, e.g. a picked card. */

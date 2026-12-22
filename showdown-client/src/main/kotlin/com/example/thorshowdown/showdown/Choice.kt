@@ -13,6 +13,14 @@ public sealed interface Choice {
         val slot: Int,
     ) : Choice
 
+    /**
+     * At team preview: bring the Pokémon at [slots] (1-based, team order), the first one leading.
+     * The server fills in any slots left out.
+     */
+    public data class Team(
+        val slots: List<Int>,
+    ) : Choice
+
     /** Let the server choose. */
     public data object Default : Choice
 
@@ -25,6 +33,7 @@ internal fun Choice.toProtocol(): String =
     when (this) {
         is Choice.Move -> moveText(this)
         is Choice.Switch -> "${Protocol.Choice.SWITCH}${Protocol.ARG_SEPARATOR}$slot"
+        is Choice.Team -> "${Protocol.Choice.TEAM}${Protocol.ARG_SEPARATOR}${slots.joinToString(Protocol.Choice.TEAM_SLOT_SEPARATOR)}"
         Choice.Default -> Protocol.Choice.DEFAULT
         Choice.Undo -> Protocol.Choice.UNDO
     }

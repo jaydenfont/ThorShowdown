@@ -17,7 +17,7 @@ While a battle is current, the bottom screen becomes the battle menu: it shows w
 | Scope | **In:** move grid (name, PP, disabled), Tera toggle, party view (all 6 with details), switching, forced switch, undo, forfeit (confirmed), waiting state, result + Leave, `lastError`. **Also in #7:** battle log, display names for items, abilities and moves (the request only has IDs), move type and power on the tiles, turn timer. **Moved out:** DS styling (#22), opponent team (#23). Team preview not needed (Random Battle). Gamepad is #9. |
 | When shown | `BottomUiState.battle` is non-null while a battle is current; the bottom screen shows the battle menu instead of the main menu. The header's Menu button opens the main menu without leaving the battle ([main_menu.md](main_menu.md)). |
 | Replaces the #10 battle card | The lobby's `BattleCard` (title, result, Leave) is superseded by the battle menu's header and Finished phase, so it's removed. **Its two ViewModel tests are replaced** by `BattleUiState` tests covering the same behaviour (title shown, result shown). |
-| Phase | `Finished` if `result != null`; else `Waiting` if no request yet, `request.wait`, or a choice was sent; else `MustSwitch` if any `forceSwitch`; else `Choose`. |
+| Phase | `Finished` if `result != null`; else `Waiting` if no request yet, `request.wait`, or a choice was sent; else `TeamPreview` if `request.teamPreview` (see [team_preview.md](team_preview.md)); else `MustSwitch` if any `forceSwitch`; else `Choose`. |
 | Moves | From `request.active[0].moves`: enabled only in `Choose` and when the server hasn't disabled it. The server's own rules (PP, Taunt, Choice lock, Struggle) come through `disabled` / the move list. |
 | Tera | Toggle shown when `active[0].canTerastallize` is set (labelled with the Tera type); applies to the next move. |
 | Party | `side.pokemon` in request order (switch slots are 1-based in this order). Each shows species, level, gender, HP, status, active / fainted, item, ability, Tera type, stats, moves. Viewable in every phase. |
@@ -153,7 +153,7 @@ public enum class Status { Burn, Paralysis, Sleep, Freeze, Poison, Toxic }
 
 ```kotlin
 // :app ui
-enum class BattlePhase { Choose, MustSwitch, Waiting, Finished }
+enum class BattlePhase { TeamPreview, Choose, MustSwitch, Waiting, Finished }
 
 data class BattleUiState(
     val roomId: String,

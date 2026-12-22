@@ -41,6 +41,21 @@ GameViewModel-->WebView: show room (roomId)
 WebView->Server: own connection: open battle room (view only)
 note over WebView: inject battle.js + battle.css: hide controls, scale battle
 
+opt formats with Team Preview (OU, Ubers, BSS); see team_preview.md
+Server-->ShowdownClient: |clearpoke, |poke|p1/p2|DETAILS| x12, |teampreview|N
+ShowdownClient-->Repository: messages flow
+Repository->SessionManager: handle(ClearPoke, PreviewPokemon, TeamPreview): session.preview
+Server-->ShowdownClient: |request| {teamPreview, maxChosenTeamSize, side, rqid}
+Repository->SessionManager: handle(Request)
+SessionManager-->GameViewModel: battleState (phase TeamPreview)
+GameViewModel-->BottomScreen: bottomState (our six, opponent's six, pick N)
+BottomScreen->GameViewModel: onAction(ChooseTeamOrder([3, 1, 2]))
+GameViewModel->Repository: chooseTeamOrder(roomId, [3, 1, 2])
+Repository->SessionManager: chooseTeamOrder(roomId, [3, 1, 2])
+SessionManager->ShowdownClient: choose(Team([3, 1, 2]), rqid)
+ShowdownClient->Server: roomId|/choose team 3,1,2|rqid
+end
+
 loop each turn
 Server-->ShowdownClient: |request| {active, moves, switches}
 ShowdownClient-->Repository: messages flow

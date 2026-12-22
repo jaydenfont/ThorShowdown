@@ -86,6 +86,31 @@ class RequestParsingTest {
         assertEquals(listOf(ShowdownEvent.Request(BATTLE_ROOM, expectedRequest, json)), events)
     }
 
+    @Test
+    fun ProtocolParser_TeamPreviewRequest_ReturnsTeamPreviewWithMaxChosenTeamSize() {
+        val json =
+            """{"teamPreview":true,"maxChosenTeamSize":3,""" +
+                """"side":{"name":"Alice","id":"p1","pokemon":[]},"rqid":2}"""
+        val raw = ">$BATTLE_ROOM\n|request|$json"
+
+        val events = ProtocolParser.parse(raw)
+
+        val expectedRequest =
+            BattleRequest(teamPreview = true, maxChosenTeamSize = 3, side = Side("Alice", "p1", emptyList()), rqid = 2)
+        assertEquals(listOf(ShowdownEvent.Request(BATTLE_ROOM, expectedRequest, json)), events)
+    }
+
+    @Test
+    fun ProtocolParser_TeamPreviewRequestWithoutSize_ReturnsNullMaxChosenTeamSize() {
+        val json = """{"teamPreview":true,"side":{"name":"Alice","id":"p1","pokemon":[]},"rqid":2}"""
+        val raw = ">$BATTLE_ROOM\n|request|$json"
+
+        val events = ProtocolParser.parse(raw)
+
+        val expectedRequest = BattleRequest(teamPreview = true, side = Side("Alice", "p1", emptyList()), rqid = 2)
+        assertEquals(listOf(ShowdownEvent.Request(BATTLE_ROOM, expectedRequest, json)), events)
+    }
+
     private companion object {
         const val BATTLE_ROOM = "battle-gen9randombattle-123"
     }

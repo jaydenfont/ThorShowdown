@@ -12,6 +12,7 @@ Status: high-level design plus stub scaffolding in `app/`. Component designs:
 - [workflow_tests.md](workflow_tests.md): emulator workflow tests, the QA runner and reports (#16).
 - [format_picker.md](format_picker.md): the server's format catalogue and the ladder format picker (#30).
 - [team_selection.md](team_selection.md): the `:teams` library, importing, saving and choosing teams (#17).
+- [team_preview.md](team_preview.md): team preview, picking who to bring and the lead (#27).
 
 ## Key decision: native client + view-only WebView (option A1)
 
@@ -222,7 +223,7 @@ sequenceDiagram
   `loginState`. Connects (idempotently) at the start of each login. See [login.md](login.md).
 - Exposes `StateFlow`s (`loginState`, `formats`, `teams`, `searchState`, `sessions`); offers suspend functions
   for commands (`selectFormat`, `importTeam`, `chooseTeam`, `deleteTeam`, `startSearch`, `cancelSearch`,
-  `chooseMove`, `switchTo`, `forfeit`, `leave`, `logout`).
+  `chooseMove`, `switchTo`, `chooseTeamOrder`, `forfeit`, `leave`, `logout`).
 - Sends login to the ShowdownClient itself; search commands (`useTeam`, `search`,
   `cancelSearch`) go through the Matchmaker (#10), room commands (`choose`, `forfeit`,
   `leave`) through the SessionManager (#6). `startSearch` is ignored unless logged in.
@@ -267,7 +268,9 @@ sequenceDiagram
 - Holds one `BattleSession` per active room ID (Showdown allows several at once).
 - Each session tracks: latest `|request|` (active Pokémon, moves, switches, rqid),
   turn number, whether we're waiting on the opponent, the result, and a `BattleLog`
-  (typed entries by turn, fed by the client's typed battle lines; see [battle_menu.md](battle_menu.md)).
+  (typed entries by turn, fed by the client's typed battle lines; see [battle_menu.md](battle_menu.md)),
+  and the `TeamPreview` (both sides' previewed Pokémon from `|poke|`, reset by `|clearpoke|`, and the
+  `|teampreview|N` count; see [team_preview.md](team_preview.md)).
 - Exposes one `StateFlow<SessionsState>`: the sessions plus `currentRoomId`.
 - Creates sessions on `RoomInit(battle)` (the new one becomes current), updates them on
   `Request`, `Turn`, `|error|` and `Win` / `Tie` (the result is kept for display), and
@@ -336,6 +339,7 @@ sealed interface UserAction {
     data class LeaveBattle(val roomId: String) : UserAction
     data class ChooseMove(val slot: Int, val terastallize: Boolean = false) : UserAction
     data class SwitchTo(val slot: Int) : UserAction
+    data class ChooseTeamOrder(val slots: List<Int>) : UserAction  // team preview; the first one leads
     data object Forfeit : UserAction
     data object OpenMenu : UserAction
     data object OpenActiveRooms : UserAction
@@ -351,6 +355,7 @@ data class BattleSession(
     val turn: Int,
     val waitingForOpponent: Boolean,
     val result: BattleResult?,     // set on |win| / |tie|
+    val preview: TeamPreview,      // |poke| per side and the |teampreview| count
 )
 ```
 
@@ -384,6 +389,7 @@ fun onAction(action: UserAction) {
             is UserAction.LeaveBattle -> repository.leave(action.roomId)
             is UserAction.ChooseMove -> repository.chooseMove(currentRoomId, action.slot, action.terastallize)
             is UserAction.SwitchTo -> repository.switchTo(currentRoomId, action.slot)
+            is UserAction.ChooseTeamOrder -> repository.chooseTeamOrder(currentRoomId, action.slots)
             UserAction.Forfeit -> repository.forfeit(currentRoomId)
         }
     }

@@ -116,6 +116,13 @@
     <string name="battle_undo">Cancel choice</string>
     <string name="battle_must_switch">Choose a Pokémon to send in</string>
     <string name="battle_switch_in">Switch in</string>
+    <string name="preview_pick_lead">Choose your lead</string>
+    <plurals name="preview_pick_team">
+        <item quantity="one">Choose %1$d Pokémon to bring. The first one leads.</item>
+        <item quantity="other">Choose %1$d Pokémon to bring, in order. The first one leads.</item>
+    </plurals>
+    <string name="preview_opponent">Opponent: %1$s</string>
+    <string name="preview_confirm">Confirm</string>
     <string name="battle_leave">Leave battle</string>
     <string name="battle_result_won">You won!</string>
     <string name="battle_result_lost">You lost.</string>

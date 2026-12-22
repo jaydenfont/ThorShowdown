@@ -81,6 +81,7 @@ fun BattleScreen(
             state.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             when {
                 showingLog -> LogPanel(state.log, onBack = { showingLog = false })
+                state.teamPreview != null -> TeamPreviewPanel(state, state.teamPreview, onAction)
                 state.phase == BattlePhase.Finished -> Finished(state, onAction)
                 state.phase == BattlePhase.MustSwitch -> MustSwitch(state, onAction)
                 showingParty ->
@@ -177,7 +178,7 @@ private fun ColumnScope.ChooseOrWait(
 }
 
 @Composable
-private fun WaitingStatus(
+internal fun WaitingStatus(
     state: BattleUiState,
     onAction: (UserAction) -> Unit,
 ) {
@@ -187,7 +188,7 @@ private fun WaitingStatus(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CircularProgressIndicator()
-        val waitingFor = if (state.moves.isEmpty()) R.string.battle_starting else R.string.battle_waiting
+        val waitingFor = if (state.moves.isEmpty() && state.teamPreview == null) R.string.battle_starting else R.string.battle_waiting
         Text(stringResource(waitingFor), modifier = Modifier.weight(1f))
         if (state.canUndo) {
             TextButton(onClick = { onAction(UserAction.UndoChoice) }, modifier = Modifier.testTag(TestTags.BATTLE_UNDO)) {

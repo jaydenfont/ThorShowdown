@@ -19,10 +19,10 @@ about Android, the UI or battle state.
 | Dependencies | OkHttp (WebSocket + login POST), kotlinx.serialization JSON, kotlinx.coroutines. |
 | Scope | Connect/disconnect, frame splitting + parsing, command building, login. **Not** reconnect/backoff (#12), credential storage (#5, see [login.md](login.md)), battle state (#6). |
 | Events | Hot `SharedFlow<ShowdownEvent>`, 1024-event buffer, suspends when full. Contract: **collect before `connect()`**. |
-| Typed events | `Connected`, `Disconnected`, `ChallStr`, `UpdateUser`, `NameTaken`, `UpdateSearch`, `Formats` (the `|formats|` catalogue as `FormatInfo`s, #30), `Popup`, `PrivateMessage`, `RoomInit`, `RoomDeinit`, `Title`, `Request`, `Turn`, `Win`, `Tie`, `BattleError`, `Inactive`, `InactiveOff`, and the battle lines the log needs: `Switched` (switch/drag), `MoveUsed`, `Damaged`, `Healed`, `Fainted`, `StatusInflicted`, `StatusCured`, `StatChanged` (`-boost` / `-unboost`), `WeatherChanged`, `CouldntMove` (`cant`), `Terastallized`. Pokémon in those lines are `PokemonRef(side, position, name)` (`p1a: Gengar`); a malformed battle line stays `Unparsed`. Everything else: `Unparsed(roomId, type, args, tags)`. Nothing is dropped. |
+| Typed events | `Connected`, `Disconnected`, `ChallStr`, `UpdateUser`, `NameTaken`, `UpdateSearch`, `Formats` (the `|formats|` catalogue as `FormatInfo`s, #30), `Popup`, `PrivateMessage`, `RoomInit`, `RoomDeinit`, `Title`, `Request`, `Turn`, `Win`, `Tie`, `BattleError`, `Inactive`, `InactiveOff`, team preview's `ClearPoke`, `PreviewPokemon(side, PokemonDetails)` and `TeamPreview(count?)` (#27), and the battle lines the log needs: `Switched` (switch/drag), `MoveUsed`, `Damaged`, `Healed`, `Fainted`, `StatusInflicted`, `StatusCured`, `StatChanged` (`-boost` / `-unboost`), `WeatherChanged`, `CouldntMove` (`cant`), `Terastallized`. Pokémon in those lines are `PokemonRef(side, position, name)` (`p1a: Gengar`); a malformed battle line stays `Unparsed`. Everything else: `Unparsed(roomId, type, args, tags)`. Nothing is dropped. |
 | Login | `suspend login(name, password): LoginResult`. Waits for this connection's challstr, 20 s timeout. `;;`-prefixed or empty assertion = `WrongPassword`. `Success` carries the `sid` session cookie from `/api/login` (for the WebView, #4); it is never logged. |
 | Commands | Return `Unit`; throw `NotConnectedException` with no open socket. Server rejections arrive as events (`BattleError`, `Popup`, `PrivateMessage` from `~`). |
-| Choices | `Choice.Move(slot, terastallize)`, `Choice.Switch(slot)`, `Choice.Default`, `Choice.Undo` (singles, gen9randombattle P0). |
+| Choices | `Choice.Move(slot, terastallize)`, `Choice.Switch(slot)`, `Choice.Team(slots)` (team preview, `team 3,1,2`, #27), `Choice.Default`, `Choice.Undo` (singles). |
 | `\|request\|` | Typed P0 fields + the raw JSON string. Unknown keys ignored. `disabled` is bool-or-reason. |
 | Config | `ShowdownConfig` data class: socket URL, login URL, User-Agent, timeouts. Protocol strings live in one `Protocol` constants object. |
 | Logging | `java.util.logging`. Passwords and assertions are never logged; outbound `/trn` is redacted. |
@@ -229,6 +229,7 @@ sealed interface ShowdownEvent {
 sealed interface Choice {
     data class Move(val slot: Int, val terastallize: Boolean = false) : Choice
     data class Switch(val slot: Int) : Choice
+    data class Team(val slots: List<Int>) : Choice  // team preview; the first one leads
     data object Default : Choice
     data object Undo : Choice
 }

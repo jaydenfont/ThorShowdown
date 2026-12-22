@@ -25,6 +25,10 @@ public data class BattleRequest(
     val forceSwitch: List<Boolean> = emptyList(),
     val active: List<ActivePokemon> = emptyList(),
     val side: Side? = null,
+    /** True at team preview: the player orders their team instead of choosing a move. */
+    val teamPreview: Boolean = false,
+    /** How many Pokémon the player brings from team preview; null when only the lead is picked. */
+    val maxChosenTeamSize: Int? = null,
     /** Request ID to echo back with the choice. */
     val rqid: Int? = null,
 )

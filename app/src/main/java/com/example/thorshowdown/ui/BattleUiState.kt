@@ -15,7 +15,7 @@ import com.example.thorshowdown.showdown.TimeLeft
 import java.util.logging.Logger
 
 /** What the battle menu lets the player do right now. */
-enum class BattlePhase { Choose, MustSwitch, Waiting, Finished }
+enum class BattlePhase { TeamPreview, Choose, MustSwitch, Waiting, Finished }
 
 /** The bottom-screen battle menu for the current battle. */
 data class BattleUiState(
@@ -36,6 +36,8 @@ data class BattleUiState(
     val error: String?,
     /** What has happened so far, by turn; empty before anything has. */
     val log: List<LogTurnUi>,
+    /** Non-null from the team preview request until the next request, including after our pick is sent. */
+    val teamPreview: TeamPreviewUi? = null,
 ) {
     companion object {
         /** Builds the menu from the session's latest `|request|`; the server's request is the source of truth. */
@@ -65,6 +67,32 @@ data class BattleUiState(
                 result = session.result,
                 error = session.lastError,
                 log = BattleLogUi.from(session),
+                teamPreview = teamPreviewOf(session),
+            )
+        }
+
+        /**
+         * The pick count is the request's `maxChosenTeamSize`, else the `|teampreview|N` count, else the
+         * lead only (OU), and never more than the team has.
+         */
+        private fun teamPreviewOf(session: BattleSession): TeamPreviewUi? {
+            val request = session.request
+            if (request == null || !request.teamPreview || session.result != null) return null
+            val ourSideId = request.side?.id
+            val teamSize =
+                request.side
+                    ?.pokemon
+                    .orEmpty()
+                    .size
+            val count = request.maxChosenTeamSize ?: session.preview.count ?: LEAD_ONLY_PICK_COUNT
+            val opponent =
+                session.preview.pokemon
+                    .filterKeys { it != ourSideId }
+                    .values
+                    .flatten()
+            return TeamPreviewUi(
+                pickCount = count.coerceAtMost(teamSize).coerceAtLeast(LEAD_ONLY_PICK_COUNT),
+                opponent = opponent.map { it.species },
             )
         }
 
@@ -73,6 +101,7 @@ data class BattleUiState(
             return when {
                 session.result != null -> BattlePhase.Finished
                 request == null || !session.awaitingChoice -> BattlePhase.Waiting
+                request.teamPreview -> BattlePhase.TeamPreview
                 request.forceSwitch.any { it } -> BattlePhase.MustSwitch
                 else -> BattlePhase.Choose
             }

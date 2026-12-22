@@ -136,6 +136,30 @@ public sealed interface ShowdownEvent {
         val message: String,
     ) : ShowdownEvent
 
+    /** Team preview is starting over in [roomId]; forget any previewed Pokémon (`|clearpoke`). */
+    public data class ClearPoke(
+        override val roomId: String,
+    ) : ShowdownEvent
+
+    /**
+     * One Pokémon shown at team preview (`|poke|`). [side] is `p1` or `p2`.
+     * Some formes are hidden: Urshifu arrives as `Urshifu-*`.
+     */
+    public data class PreviewPokemon(
+        override val roomId: String,
+        val side: String,
+        val details: PokemonDetails,
+    ) : ShowdownEvent
+
+    /**
+     * Team preview has started (`|teampreview|`). [count] is how many Pokémon each player brings
+     * (3 in Battle Stadium Singles); null when the player only picks a lead (OU).
+     */
+    public data class TeamPreview(
+        override val roomId: String,
+        val count: Int?,
+    ) : ShowdownEvent
+
     /** Any message without a typed event. Kept so protocol changes stay visible. */
     public data class Unparsed(
         override val roomId: String,

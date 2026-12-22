@@ -69,6 +69,29 @@ class SessionTranscriptTest {
         assertEquals(3, entries.count { it is BattleLogEntry.Fainted })
     }
 
+    @Test
+    fun SessionManager_ReplayUpToBattleStart_IsAtTeamPreviewWithBothTeams() {
+        sessions.handle(ShowdownEvent.RoomInit(BATTLE_ROOM, RoomType.BATTLE))
+        val upToStart = transcript().lineSequence().takeWhile { it != START_LINE }.joinToString(LINE_BREAK)
+
+        ProtocolParser.parse(upToStart).forEach(sessions::handle)
+
+        val session =
+            sessions.state.value.sessions
+                .getValue(BATTLE_ROOM)
+        assertTrue(session.request?.teamPreview == true)
+        assertTrue(session.awaitingChoice)
+        assertEquals(TEAM_SIZE, session.preview.pokemonOf(OUR_SIDE).size)
+        assertEquals(
+            OPPONENT_LEAD,
+            session.preview
+                .pokemonOf(OPPONENT_SIDE)
+                .first()
+                .species,
+        )
+        assertEquals(TEAM_SIZE, session.preview.pokemonOf(OPPONENT_SIDE).size)
+    }
+
     private fun transcript(): String = checkNotNull(javaClass.getResource(TRANSCRIPT_PATH)) { "Missing $TRANSCRIPT_PATH" }.readText()
 
     private companion object {
@@ -78,5 +101,10 @@ class SessionTranscriptTest {
         const val FINAL_TURN = 6
         const val SECOND_TURN_LINE = "|turn|2"
         const val LINE_BREAK = "\n"
+        const val START_LINE = "|start"
+        const val OUR_SIDE = "p1"
+        const val OPPONENT_SIDE = "p2"
+        const val OPPONENT_LEAD = "Dragapult"
+        const val TEAM_SIZE = 6
     }
 }

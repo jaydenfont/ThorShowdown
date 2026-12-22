@@ -1,8 +1,21 @@
 # BattleTurn
 
-One turn of a Gen 9 Random Battle against qa-opponent: choose Shadow Ball and undo it, switch to Lucario,
+Lead-only team preview, then one turn of a Gen 9 Random Battle against qa-opponent: pick Gengar to lead, confirm,
+undo and confirm again (`/choose team 1`); then choose Shadow Ball and undo it, switch to Lucario,
 which faints, then the forced switch to Landorus-Therian and the start of turn 2.
 Test: `app/src/androidTest/.../qa/scenarios/BattleTurnScenario.kt`.
+
+## PreviewShown
+- Bottom: the header "qa-player vs. qa-opponent" (no turn number yet), "Choose your lead", the line "Opponent: Dragapult · Garchomp · Rillaboom · Glimmora · Great Tusk · Kingambit", and our six as cards in two columns in request order (Gengar, Lucario, Landorus-Therian, Ting-Lu, Rotom-Wash, Iron Valiant). Each card shows name and level, item and ability as display names ("Choice Specs", "Cursed Body", not `choicespecs`) and the Tera type where the request gives one. No card is highlighted or numbered. A Confirm button at the bottom, disabled. No move tiles, Party or Forfeit buttons. Nothing clipped or overlapping.
+- Top: the battle WebView for the room. The room is fake, so Showdown may show that it doesn't exist; it must not show Showdown's own team preview, move or switch buttons, header, chat or ads.
+
+## LeadPicked
+- Bottom: as in PreviewShown, but Gengar's card is highlighted with the pick number "1", and Confirm is enabled.
+- Top: as in PreviewShown.
+
+## PreviewSent
+- Bottom: a spinner with "Waiting for your opponent…" (not "Waiting for the battle to start…") and a "Cancel choice" button in place of the instruction; the opponent line and our six cards stay shown, Gengar still numbered "1"; no Confirm button.
+- Top: as in PreviewShown.
 
 ## MovesShown
 - Bottom: header "qa-player vs. qa-opponent" with "Turn 1", Menu, Log and Timer buttons; a "Terastallize (Ghost)" chip; four enabled move tiles, each with its name, type and power (e.g. Shadow Ball, Ghost · 80) and PP (24/24, 16/16, 8/8, 32/32 in order) in a 2×2 grid; Party and Forfeit buttons below. Nothing clipped or overlapping.

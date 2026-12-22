@@ -112,6 +112,11 @@ sealed interface UserAction {
         val slot: Int,
     ) : UserAction
 
+    /** At team preview in the current battle: bring party [slots] (1-based) in this order; the first leads. */
+    data class ChooseTeamOrder(
+        val slots: List<Int>,
+    ) : UserAction
+
     /** Take back the choice sent in the current battle. */
     data object UndoChoice : UserAction
 
@@ -256,6 +261,7 @@ class GameViewModel(
             is UserAction.LeaveBattle -> viewModelScope.launch { repository.leave(action.roomId) }
             is UserAction.ChooseMove -> inCurrentBattle { repository.chooseMove(it, action.slot, action.terastallize) }
             is UserAction.SwitchTo -> inCurrentBattle { repository.switchTo(it, action.slot) }
+            is UserAction.ChooseTeamOrder -> inCurrentBattle { repository.chooseTeamOrder(it, action.slots) }
             UserAction.UndoChoice -> inCurrentBattle { repository.undo(it) }
             UserAction.Forfeit -> inCurrentBattle { repository.forfeit(it) }
             UserAction.StartTimer -> inCurrentBattle { repository.startTimer(it) }

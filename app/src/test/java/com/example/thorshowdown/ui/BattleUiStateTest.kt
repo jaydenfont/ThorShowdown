@@ -3,6 +3,7 @@ package com.example.thorshowdown.ui
 import com.example.thorshowdown.data.BattleResult
 import com.example.thorshowdown.data.BattleSession
 import com.example.thorshowdown.data.SessionManager
+import com.example.thorshowdown.data.TeamPreview
 import com.example.thorshowdown.data.log.BattleLog
 import com.example.thorshowdown.data.moves.MoveInfo
 import com.example.thorshowdown.fakes.FakeShowdownClient
@@ -11,6 +12,7 @@ import com.example.thorshowdown.showdown.BattleRequest
 import com.example.thorshowdown.showdown.Gender
 import com.example.thorshowdown.showdown.MoveDisabled
 import com.example.thorshowdown.showdown.MoveSlot
+import com.example.thorshowdown.showdown.PokemonDetails
 import com.example.thorshowdown.showdown.PokemonRef
 import com.example.thorshowdown.showdown.ProtocolParser
 import com.example.thorshowdown.showdown.RoomType
@@ -22,6 +24,7 @@ import com.example.thorshowdown.showdown.Status
 import com.example.thorshowdown.showdown.TimeLeft
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -302,6 +305,86 @@ class BattleUiStateTest {
         assertEquals(1, state.party.count { it.active && !it.canSwitchIn })
     }
 
+    @Test
+    fun BattleUiState_TeamPreviewRequest_IsTeamPreviewWithOurPartyAndTheOpponentsSpecies() {
+        val preview = TeamPreview().with(SIDE_ID, EELEKTROSS_PREVIEW).with(OPPONENT_SIDE_ID, GARCHOMP_PREVIEW)
+        val session = session(previewRequest(maxChosenTeamSize = 3)).copy(preview = preview, turn = 0)
+
+        val state = BattleUiState.from(session)
+
+        assertEquals(BattlePhase.TeamPreview, state.phase)
+        assertEquals(TeamPreviewUi(pickCount = 3, opponent = listOf(GARCHOMP)), state.teamPreview)
+        assertEquals(3, state.party.size)
+        assertTrue(state.party.none { it.canSwitchIn })
+        assertEquals(emptyList<MoveButton>(), state.moves)
+    }
+
+    @Test
+    fun BattleUiState_TeamPreviewWithoutAnyCount_PicksOnlyTheLead() {
+        val state = BattleUiState.from(session(previewRequest(maxChosenTeamSize = null)))
+
+        assertEquals(1, state.teamPreview?.pickCount)
+    }
+
+    @Test
+    fun BattleUiState_TeamPreviewCountOnlyFromTheTeamPreviewLine_UsesThatCount() {
+        val session = session(previewRequest(maxChosenTeamSize = null)).copy(preview = TeamPreview(count = 3))
+
+        val state = BattleUiState.from(session)
+
+        assertEquals(3, state.teamPreview?.pickCount)
+    }
+
+    @Test
+    fun BattleUiState_TeamPreviewCountAboveTeamSize_IsCappedAtTeamSize() {
+        val state = BattleUiState.from(session(previewRequest(maxChosenTeamSize = 6)))
+
+        assertEquals(3, state.teamPreview?.pickCount)
+    }
+
+    @Test
+    fun BattleUiState_TeamOrderSent_IsWaitingWithPreviewStillShownAndUndoAvailable() {
+        val session = session(previewRequest(maxChosenTeamSize = 3)).copy(waitingForOpponent = true)
+
+        val state = BattleUiState.from(session)
+
+        assertEquals(BattlePhase.Waiting, state.phase)
+        assertEquals(3, state.teamPreview?.pickCount)
+        assertTrue(state.canUndo)
+    }
+
+    @Test
+    fun BattleUiState_RequestAfterTeamPreview_HasNoTeamPreview() {
+        val preview = TeamPreview().with(OPPONENT_SIDE_ID, GARCHOMP_PREVIEW)
+
+        val state = BattleUiState.from(session(chooseRequest()).copy(preview = preview))
+
+        assertEquals(BattlePhase.Choose, state.phase)
+        assertNull(state.teamPreview)
+    }
+
+    @Test
+    fun BattleUiState_ReplayUpToBattleStart_PicksALeadFromSixAgainstSix() {
+        val sessions = SessionManager(FakeShowdownClient())
+        sessions.handle(ShowdownEvent.RoomInit(REPLAY_ROOM, RoomType.BATTLE))
+        val upToStart = transcript().lineSequence().takeWhile { it != START_LINE }.joinToString(LINE_BREAK)
+        ProtocolParser.parse(upToStart).forEach(sessions::handle)
+
+        val state =
+            BattleUiState.from(
+                sessions.state.value.sessions
+                    .getValue(REPLAY_ROOM),
+            )
+
+        assertEquals(BattlePhase.TeamPreview, state.phase)
+        assertEquals(1, state.teamPreview?.pickCount)
+        assertEquals(6, state.teamPreview?.opponent?.size)
+        assertEquals(6, state.party.size)
+    }
+
+    private fun previewRequest(maxChosenTeamSize: Int?) =
+        BattleRequest(teamPreview = true, maxChosenTeamSize = maxChosenTeamSize, side = side(), rqid = RQID)
+
     private fun session(request: BattleRequest) = BattleSession(ROOM, title = TITLE, request = request, turn = 1)
 
     private fun chooseRequest(
@@ -352,6 +435,10 @@ class BattleUiStateTest {
         const val TITLE = "Alice vs. Bob"
         const val PLAYER = "Alice"
         const val SIDE_ID = "p1"
+        const val OPPONENT_SIDE_ID = "p2"
+        const val GARCHOMP = "Garchomp"
+        val EELEKTROSS_PREVIEW = PokemonDetails("Eelektross", 87, Gender.Male)
+        val GARCHOMP_PREVIEW = PokemonDetails(GARCHOMP, 50, Gender.Female)
         const val RQID = 3
         const val THUNDERBOLT = "Thunderbolt"
         const val PROTECT = "Protect"
@@ -367,6 +454,7 @@ class BattleUiStateTest {
         const val TRANSCRIPT_PATH = "/battles/gen9-singles.txt"
         const val REPLAY_ROOM = "battle-gen9randombattle-2043118842"
         const val SECOND_TURN_LINE = "|turn|2"
+        const val START_LINE = "|start"
         const val LINE_BREAK = "\n"
     }
 }

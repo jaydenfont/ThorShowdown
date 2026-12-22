@@ -15,10 +15,10 @@ class FormatSupportTest {
     }
 
     @Test
-    fun FormatSupport_SinglesFormatWithoutPresetTeam_NeedsTeam() {
+    fun FormatSupport_SinglesFormatWithoutPresetTeam_IsPlayable() {
         val format = format("[Gen 9] OU", FEATURED, presetTeam = false)
 
-        assertEquals(FormatSupport.NeedsTeam, format.support())
+        assertEquals(FormatSupport.Playable, format.support())
     }
 
     @Test
@@ -51,10 +51,10 @@ class FormatSupportTest {
     }
 
     @Test
-    fun FormatSupport_BattleStadiumSingles_IsSinglesNeedingTeam() {
+    fun FormatSupport_BattleStadiumSingles_IsPlayable() {
         val format = format("[Gen 9 Champions] BSS Reg M-D", FEATURED, presetTeam = false)
 
-        assertEquals(FormatSupport.NeedsTeam, format.support())
+        assertEquals(FormatSupport.Playable, format.support())
     }
 
     private fun format(

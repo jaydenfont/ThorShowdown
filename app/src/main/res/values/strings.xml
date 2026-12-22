@@ -30,7 +30,6 @@
     <string name="format_picker_title">Choose a format</string>
     <string name="format_picker_recent">Recent</string>
     <string name="format_picker_close">Close</string>
-    <string name="format_needs_team">Needs a team (coming soon)</string>
     <string name="format_not_singles">Doubles and multi battles (coming soon)</string>
     <string name="menu_searching">Searching for an opponent…</string>
     <string name="menu_cancel_search">Cancel</string>

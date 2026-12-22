@@ -3,10 +3,13 @@ package com.example.thorshowdown.data
 import com.example.thorshowdown.data.local.LocalDataSource
 import com.example.thorshowdown.fakes.FakeCredentialStore
 import com.example.thorshowdown.fakes.FakeFormatPreferences
+import com.example.thorshowdown.fakes.FakePasteFetcher
 import com.example.thorshowdown.fakes.FakeShowdownClient
+import com.example.thorshowdown.fakes.FakeTeamStore
 import com.example.thorshowdown.fakes.FakeWebSession
 import com.example.thorshowdown.showdown.LoginFailure
 import com.example.thorshowdown.showdown.LoginResult
+import com.example.thorshowdown.teams.TeamImporter
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -18,7 +21,13 @@ class ShowdownRepositoryWebSessionTest {
     private val webSession = FakeWebSession()
 
     private fun TestScope.newRepository(): ShowdownRepository =
-        ShowdownRepository(client, LocalDataSource(FakeCredentialStore(), FakeFormatPreferences()), webSession, backgroundScope)
+        ShowdownRepository(
+            client,
+            LocalDataSource(FakeCredentialStore(), FakeFormatPreferences(), FakeTeamStore()),
+            webSession,
+            TeamImporter.create(FakePasteFetcher()),
+            backgroundScope,
+        )
 
     @Test
     fun ShowdownRepository_LoginSucceeds_SignsWebViewInWithSid() =

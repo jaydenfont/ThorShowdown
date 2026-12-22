@@ -21,7 +21,7 @@ class SearchAndCancelScenario {
             qa.menu.openFormatPicker()
             qa.checkpoint(SearchAndCancelCheckpoint.Picker)
             qa.menu.assertFormatPlayable(RANDOM_BATTLE_ID)
-            qa.menu.assertFormatDisabled(OU_ID)
+            qa.menu.assertFormatPlayable(OU_ID)
             qa.menu.assertFormatDisabled(VGC_ID)
 
             qa.menu.pickFormat(BLITZ_ID)

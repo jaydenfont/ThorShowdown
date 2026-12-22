@@ -3,13 +3,16 @@ package com.example.thorshowdown.data
 import com.example.thorshowdown.data.local.LocalDataSource
 import com.example.thorshowdown.fakes.FakeCredentialStore
 import com.example.thorshowdown.fakes.FakeFormatPreferences
+import com.example.thorshowdown.fakes.FakePasteFetcher
 import com.example.thorshowdown.fakes.FakeShowdownClient
 import com.example.thorshowdown.fakes.FakeShowdownClient.RoomCommand
+import com.example.thorshowdown.fakes.FakeTeamStore
 import com.example.thorshowdown.fakes.FakeWebSession
 import com.example.thorshowdown.showdown.BattleRequest
 import com.example.thorshowdown.showdown.Choice
 import com.example.thorshowdown.showdown.RoomType
 import com.example.thorshowdown.showdown.ShowdownEvent
+import com.example.thorshowdown.teams.TeamImporter
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -20,7 +23,13 @@ class ShowdownRepositorySessionTest {
     private val client = FakeShowdownClient()
 
     private fun TestScope.newRepository(): ShowdownRepository =
-        ShowdownRepository(client, LocalDataSource(FakeCredentialStore(), FakeFormatPreferences()), FakeWebSession(), backgroundScope)
+        ShowdownRepository(
+            client,
+            LocalDataSource(FakeCredentialStore(), FakeFormatPreferences(), FakeTeamStore()),
+            FakeWebSession(),
+            TeamImporter.create(FakePasteFetcher()),
+            backgroundScope,
+        )
 
     @Test
     fun ShowdownRepository_ServerStartsBattle_SessionAppears() =

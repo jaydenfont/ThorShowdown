@@ -9,11 +9,14 @@ import com.example.thorshowdown.fakes.FakeCredentialStore
 import com.example.thorshowdown.fakes.FakeFormatPreferences
 import com.example.thorshowdown.fakes.FakeItemDex
 import com.example.thorshowdown.fakes.FakeMoveDex
+import com.example.thorshowdown.fakes.FakePasteFetcher
 import com.example.thorshowdown.fakes.FakeShowdownClient
+import com.example.thorshowdown.fakes.FakeTeamStore
 import com.example.thorshowdown.fakes.FakeWebSession
 import com.example.thorshowdown.fakes.MainDispatcherRule
 import com.example.thorshowdown.showdown.LoginFailure
 import com.example.thorshowdown.showdown.LoginResult
+import com.example.thorshowdown.teams.TeamImporter
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancel
@@ -145,7 +148,13 @@ class GameViewModelLoginTest {
 
     private fun newViewModel(): GameViewModel =
         GameViewModel(
-            ShowdownRepository(client, LocalDataSource(credentials, FakeFormatPreferences()), FakeWebSession(), eventScope),
+            ShowdownRepository(
+                client,
+                LocalDataSource(credentials, FakeFormatPreferences(), FakeTeamStore()),
+                FakeWebSession(),
+                TeamImporter.create(FakePasteFetcher()),
+                eventScope,
+            ),
             FakeMoveDex(),
             FakeItemDex(),
             FakeAbilityDex(),

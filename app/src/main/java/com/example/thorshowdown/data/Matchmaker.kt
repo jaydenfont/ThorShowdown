@@ -42,15 +42,21 @@ class Matchmaker(
         }
     }
 
-    /** Searches the ladder for [format] without a team, so it must be a preset-team format. Ignored unless idle. */
-    suspend fun start(format: FormatInfo) {
+    /**
+     * Searches the ladder for [format] with [packedTeam] (null for a preset-team format, which gives
+     * teams out). Ignored unless idle.
+     */
+    suspend fun start(
+        format: FormatInfo,
+        packedTeam: String?,
+    ) {
         if (!claimSearch(format)) {
             logger.info { "Ignoring search for ${format.id}: already ${_state.value}" }
             return
         }
         armTimeout()
         send(SEARCH_ACTION) {
-            client.useTeam(packedTeam = null)
+            client.useTeam(packedTeam)
             client.search(format.id)
         }
     }

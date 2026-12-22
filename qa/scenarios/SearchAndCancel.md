@@ -8,9 +8,9 @@ Test: `app/src/androidTest/.../qa/scenarios/SearchAndCancelScenario.kt`.
 ## Picker
 - Bottom: the "Choose a format" dialog over the main menu, just opened (scrolled to the top), with the Close
   button visible at the bottom right. No "Recent" section yet. The first section is "Featured Tiers",
-  starting with "[Gen 9] Random Battle" in bold (picked). "[Gen 9] OU" below it is greyed out with
-  "Needs a team (coming soon)". (The scenario then checks, off-screen, that
-  "[Gen 9 Champions] VGC 2026 Reg M-D" is disabled.)
+  starting with "[Gen 9] Random Battle" in bold (picked). "[Gen 9] OU" below it is a normal, pickable
+  entry (singles formats that need your own team are playable since #17). (The scenario then checks,
+  off-screen, that "[Gen 9 Champions] VGC 2026 Reg M-D" is disabled.)
 - Top: the idle status line (no battle yet).
 
 ## Searching

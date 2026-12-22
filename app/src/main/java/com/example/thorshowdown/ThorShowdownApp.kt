@@ -8,6 +8,7 @@ import com.example.thorshowdown.data.names.AssetAbilityDex
 import com.example.thorshowdown.data.names.AssetItemDex
 import com.example.thorshowdown.showdown.DefaultShowdownClient
 import com.example.thorshowdown.showdown.ShowdownConfig
+import com.example.thorshowdown.teams.TeamImporter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -33,8 +34,9 @@ class ThorShowdownApp : Application() {
         val client = DefaultShowdownClient(config, container.transport, container.loginApi, applicationScope)
         ShowdownRepository(
             client,
-            LocalDataSource(container.credentialStore, container.formatPreferences),
+            LocalDataSource(container.credentialStore, container.formatPreferences, container.teamStore),
             container.webSession,
+            TeamImporter.create(container.pasteFetcher),
             applicationScope,
         )
     }

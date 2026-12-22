@@ -277,7 +277,8 @@ sequenceDiagram
   (typed entries by turn, fed by the client's typed battle lines; see [battle_menu.md](battle_menu.md)),
   the `TeamPreview` (both sides' previewed Pokémon from `|poke|`, reset by `|clearpoke|`, and the
   `|teampreview|N` count; see [team_preview.md](team_preview.md)), and the `BattleField` (who is in
-  each active position, from `|switch|`, `|drag|` and `|faint|`, to name targets in doubles; see
+  each active position, from `|switch|`, `|drag|` and `|faint|`, to name targets in doubles; it also
+  follows Ally Switch (`|swap|`), form changes, Illusion ending (`|replace|`) and Commander (#37); see
   [doubles.md](doubles.md)).
 - Exposes one `StateFlow<SessionsState>`: the sessions plus `currentRoomId`.
 - Creates sessions on `RoomInit(battle)` (the new one becomes current), updates them on
@@ -363,7 +364,7 @@ data class BattleSession(
     val turn: Int,
     val waitingForOpponent: Boolean,
     val result: BattleResult?,     // set on |win| / |tie|
-    val field: BattleField,        // who is in each active position (#28)
+    val field: BattleField,        // who is in each active position (#28), and who is commanding (#37)
     val preview: TeamPreview,      // |poke| per side and the |teampreview| count
 )
 ```

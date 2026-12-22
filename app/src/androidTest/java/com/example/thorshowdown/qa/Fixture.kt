@@ -58,7 +58,7 @@ enum class Fixture(
     /**
      * After bringing Gholdengo, Amoonguss, Rillaboom and Incineroar: the turn-1 request (rqid 2; both
      * slots, moves with their targets, Tera for both) and the four switch-ins (Garchomp in p2a,
-     * Incineroar in p2b).
+     * Farigiraf in p2b).
      */
     DoublesTurnOne("doubles-turn-one.txt"),
 
@@ -67,6 +67,19 @@ enum class Fixture(
      * and Amoonguss faint and both slots must switch (rqid 3) with only Rillaboom left.
      */
     DoublesBothFaint("doubles-both-faint.txt"),
+
+    /**
+     * After Rillaboom replaces Gholdengo (#37): the request for Rillaboom alone (rqid 4; Amoonguss's slot
+     * fainted), Rillaboom's switch-in, then a turn where Farigiraf uses Ally Switch (`|swap|`), so
+     * Garchomp ends up in p2b and Farigiraf in p2a. The turn-2 choice is skipped.
+     */
+    DoublesAllySwitch("doubles-ally-switch.txt"),
+
+    /**
+     * The next turn (#37): Tatsugiri and Dondozo switch in for the opponent and Commander activates
+     * (`|-activate|…|ability: Commander|[of] p2b: Dondozo`); the request for Rillaboom (rqid 5).
+     */
+    DoublesCommander("doubles-commander.txt"),
     ;
 
     /** Pushes every message in this fixture to the app, in order. */

@@ -71,7 +71,7 @@ ShowdownClient->Server: roomId|/choose move 1 +2, switch 3|rqid
 note over Server: waits for opponent, then runs the turn
 Server-->ShowdownClient: turn events (|move|, |-damage|, |turn|)
 ShowdownClient-->Repository: typed events (MoveUsed, Damaged, Turn)
-Repository->SessionManager: handle(events): appended to the session's BattleLog; switch / faint update its BattleField
+Repository->SessionManager: handle(events): appended to the session's BattleLog; switch / faint / swap / form change / Commander update its BattleField
 Server-->WebView: same turn events (animates)
 end
 

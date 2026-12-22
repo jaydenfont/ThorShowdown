@@ -63,6 +63,7 @@ Goal: queue and play a VGC (doubles, bring-4) ladder game with your own team. Um
 | [x] | [#17 Team Selection](https://github.com/jaydenfont/ThorShowdown/issues/17) | format picker | Imported export text and PokePaste teams, sent packed with `/utm` before `/search`. Cloud teams split out as [#32](https://github.com/jaydenfont/ThorShowdown/issues/32). Design: [team_selection.md](../design/team_selection.md). |
 | [x] | [#27 Team preview](https://github.com/jaydenfont/ThorShowdown/issues/27) | #17 | Pick 4 of 6 and the lead order, `/team`. Design: [team_preview.md](../design/team_preview.md). |
 | [x] | [#28 Doubles choices and target selection](https://github.com/jaydenfont/ThorShowdown/issues/28) | #27 | Two active slots, per-move targets, per-slot forced switch and `pass`; one choice per turn. Triples, multi and FFA stay unsupported. Design: [doubles.md](../design/doubles.md). |
+| [x] | [#37 Doubles positions and identity changes](https://github.com/jaydenfont/ThorShowdown/issues/37) | #28 | Ally Switch, form changes, Illusion ending and Commander: the field follows them, the log shows them, a commanding target is labelled and our commanding slot passes. Design: [doubles.md](../design/doubles.md#positions-and-identity-changes-37). |
 | [ ] | [#29 Mega Evolution](https://github.com/jaydenfont/ThorShowdown/issues/29) | #28 | Gimmick toggle next to Tera. |
 | [ ] | [#23 Opponent's team](https://github.com/jaydenfont/ThorShowdown/issues/23) | #7, #27 | In VGC the opponent's six are known from team preview. |
 

@@ -1,6 +1,7 @@
 package com.example.thorshowdown.qa.robots
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelected
@@ -22,6 +23,15 @@ fun ComposeTestRule.awaitText(
     text: String,
 ) {
     waitUntilAtLeastOneExists(hasTestTag(tag) and hasText(text, substring = true), SCREEN_TIMEOUT_MILLIS)
+}
+
+/** Waits until some node inside the one tagged [tag] (e.g. a line of a list) shows [text]. */
+@OptIn(ExperimentalTestApi::class)
+fun ComposeTestRule.awaitTextWithin(
+    tag: String,
+    text: String,
+) {
+    waitUntilAtLeastOneExists(hasAnyAncestor(hasTestTag(tag)) and hasText(text, substring = true), SCREEN_TIMEOUT_MILLIS)
 }
 
 /** Waits until the node tagged [tag] is selected, e.g. a picked card. */

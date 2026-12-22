@@ -7,5 +7,5 @@
 |switch|p1a: Gholdengo|Gholdengo, L50|155/155
 |switch|p1b: Amoonguss|Amoonguss, L50, F|221/221
 |switch|p2a: Garchomp|Garchomp, L50, M|100/100
-|switch|p2b: Incineroar|Incineroar, L50, M|100/100
+|switch|p2b: Farigiraf|Farigiraf, L50, F|100/100
 |turn|1

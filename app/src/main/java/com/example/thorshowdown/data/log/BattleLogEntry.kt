@@ -68,4 +68,26 @@ sealed interface BattleLogEntry {
         val pokemon: PokemonRef,
         val type: String,
     ) : BattleLogEntry
+
+    /** Ally Switch: [pokemon] traded places with the Pokémon beside it. */
+    data class SwappedPlaces(
+        val pokemon: PokemonRef,
+    ) : BattleLogEntry
+
+    /** [pokemon] changed form, for the rest of the battle or for now. */
+    data class FormeChanged(
+        val pokemon: PokemonRef,
+        val species: String,
+    ) : BattleLogEntry
+
+    /** Illusion ended: [pokemon] names the real Pokémon. */
+    data class IllusionEnded(
+        val pokemon: PokemonRef,
+    ) : BattleLogEntry
+
+    /** Commander: a Tatsugiri ([pokemon]) went inside its [ally] Dondozo. */
+    data class Commanding(
+        val pokemon: PokemonRef,
+        val ally: PokemonRef,
+    ) : BattleLogEntry
 }

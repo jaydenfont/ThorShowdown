@@ -85,6 +85,8 @@ public data class SidePokemon(
     val item: String = "",
     val ability: String = "",
     val teraType: String? = null,
+    /** True while this Tatsugiri is inside its Dondozo ally (Commander): the server passes its turn. */
+    val commanding: Boolean = false,
 )
 
 /** Battle stats, excluding HP. */

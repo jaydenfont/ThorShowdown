@@ -85,6 +85,25 @@ sealed interface LogLine {
         val actor: LogActor,
         val type: String,
     ) : LogLine
+
+    data class SwappedPlaces(
+        val actor: LogActor,
+    ) : LogLine
+
+    data class FormeChanged(
+        val actor: LogActor,
+        val species: String,
+    ) : LogLine
+
+    data class IllusionEnded(
+        val actor: LogActor,
+    ) : LogLine
+
+    /** A Tatsugiri ([actor]) commanding its [ally] Dondozo. */
+    data class Commanding(
+        val actor: LogActor,
+        val ally: LogActor,
+    ) : LogLine
 }
 
 /** The lines of one turn, under its heading. */
@@ -138,6 +157,10 @@ object BattleLogUi {
             is BattleLogEntry.WeatherChanged -> LogLine.WeatherChanged(entry.weather)
             is BattleLogEntry.CouldntMove -> LogLine.CouldntMove(actor(entry.pokemon), entry.reason, entry.move)
             is BattleLogEntry.Terastallized -> LogLine.Terastallized(actor(entry.pokemon), entry.type)
+            is BattleLogEntry.SwappedPlaces -> LogLine.SwappedPlaces(actor(entry.pokemon))
+            is BattleLogEntry.FormeChanged -> LogLine.FormeChanged(actor(entry.pokemon), entry.species)
+            is BattleLogEntry.IllusionEnded -> LogLine.IllusionEnded(actor(entry.pokemon))
+            is BattleLogEntry.Commanding -> LogLine.Commanding(actor(entry.pokemon), actor(entry.ally))
         }
     }
 }

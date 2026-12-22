@@ -120,6 +120,19 @@ class RequestParsingTest {
         assertEquals(listOf(ShowdownEvent.Request(BATTLE_ROOM, expectedRequest, json)), events)
     }
 
+    @Test
+    fun ProtocolParser_RequestWithCommandingTatsugiri_MarksItCommanding() {
+        val json =
+            """{"active":[{"moves":[]},{"moves":[]}],"side":{"name":"Alice","id":"p1","pokemon":[""" +
+                """{"ident":"p1: Tatsugiri","details":"Tatsugiri, L50","condition":"140/140","active":true,"commanding":true},""" +
+                """{"ident":"p1: Dondozo","details":"Dondozo, L50","condition":"225/225","active":true}""" +
+                """]},"rqid":5}"""
+
+        val request = (ProtocolParser.parse(">$BATTLE_ROOM\n|request|$json").single() as ShowdownEvent.Request).request
+
+        assertEquals(listOf(true, false), request.side?.pokemon?.map { it.commanding })
+    }
+
     private companion object {
         const val BATTLE_ROOM = "battle-gen9randombattle-123"
     }

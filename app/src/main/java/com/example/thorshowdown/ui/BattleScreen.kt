@@ -206,6 +206,14 @@ private fun ColumnScope.ChooseOrWait(
         // While aiming, the picker's own Back is the way out, so the slot's Back isn't offered too.
         val canGoBack = draft.canGoBack && aimed == null
         SlotHeader(stringResource(R.string.battle_slot_prompt, slot.species), canGoBack, onBack, TestTags.BATTLE_SLOT_PROMPT)
+        // Our commanding Tatsugiri passes on its own; say why it never gets a turn to choose.
+        state.slots.firstOrNull { it.commanding && it.position != slot.position }?.let { commander ->
+            Text(
+                stringResource(R.string.battle_commanding, commander.species, slot.species),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.testTag(TestTags.BATTLE_COMMANDING),
+            )
+        }
     }
     if (aimed != null) {
         TargetPicker(aimed, onTarget = { target -> useMove(aimed, target) }, onCancel = { aimingSlot = null })
@@ -443,7 +451,9 @@ private fun targetLabel(option: TargetOption): String {
             TargetSide.Ally -> if (left) R.string.battle_target_ally_left else R.string.battle_target_ally_right
             TargetSide.Self -> R.string.battle_target_self
         }
-    return stringResource(place, name)
+    val where = stringResource(place)
+    val note = if (option.commanding) stringResource(R.string.battle_target_commanding, where) else where
+    return stringResource(R.string.battle_target, name, note)
 }
 
 /** The party, to switch the current slot's Pokémon ([replacing], named in doubles) out for one of them. */

@@ -59,6 +59,80 @@ class BattleFieldTest {
         assertSame(field, unchanged)
     }
 
+    @Test
+    fun BattleField_AllySwitch_TheTwoPokemonTradePlaces() {
+        val field =
+            BattleField()
+                .handle(switched(FOE, "a", GARCHOMP))
+                .handle(switched(FOE, "b", AMOONGUSS))
+
+        val swapped = field.handle(ShowdownEvent.Swapped(ROOM, PokemonRef(FOE, "a", GARCHOMP), position = 1))
+
+        assertEquals(FieldPokemon(AMOONGUSS, fainted = false), swapped.at(FOE, 1))
+        assertEquals(FieldPokemon(GARCHOMP, fainted = false), swapped.at(FOE, 2))
+    }
+
+    @Test
+    fun BattleField_SwapIntoAnEmptyPosition_LeavesTheOldOneEmpty() {
+        val field = BattleField().handle(switched(FOE, "a", GARCHOMP))
+
+        val swapped = field.handle(ShowdownEvent.Swapped(ROOM, PokemonRef(FOE, "a", GARCHOMP), position = 1))
+
+        assertNull(swapped.at(FOE, 1))
+        assertEquals(FieldPokemon(GARCHOMP, fainted = false), swapped.at(FOE, 2))
+    }
+
+    @Test
+    fun BattleField_FormeChange_RenamesThePokemonInPlace() {
+        val field = BattleField().handle(switched(FOE, "b", MIMIKYU))
+
+        val changed = field.handle(ShowdownEvent.FormeChanged(ROOM, PokemonRef(FOE, "b", MIMIKYU), MIMIKYU_BUSTED, permanent = true))
+
+        assertEquals(FieldPokemon(MIMIKYU_BUSTED, fainted = false), changed.at(FOE, 2))
+    }
+
+    @Test
+    fun BattleField_IllusionEnds_ShowsTheRealPokemon() {
+        val field = BattleField().handle(switched(FOE, "a", GARCHOMP))
+
+        val revealed =
+            field.handle(
+                ShowdownEvent.IllusionEnded(ROOM, PokemonRef(FOE, "a", ZOROARK), PokemonDetails(ZOROARK, LEVEL, Gender.Male)),
+            )
+
+        assertEquals(FieldPokemon(ZOROARK, fainted = false), revealed.at(FOE, 1))
+    }
+
+    @Test
+    fun BattleField_CommanderActivates_MarksTatsugiriCommanding() {
+        val field = commanding()
+
+        assertEquals(FieldPokemon(TATSUGIRI, fainted = false, commanding = true), field.at(FOE, 1))
+        assertEquals(FieldPokemon(DONDOZO, fainted = false), field.at(FOE, 2))
+    }
+
+    @Test
+    fun BattleField_DondozoFaints_TatsugiriStopsCommanding() {
+        val field = commanding().handle(ShowdownEvent.Fainted(ROOM, PokemonRef(FOE, "b", DONDOZO)))
+
+        assertEquals(FieldPokemon(TATSUGIRI, fainted = false, commanding = false), field.at(FOE, 1))
+    }
+
+    @Test
+    fun BattleField_OtherActivation_LeavesTheFieldUnchanged() {
+        val field = BattleField().handle(switched(FOE, "a", GARCHOMP))
+
+        val unchanged = field.handle(ShowdownEvent.Activated(ROOM, PokemonRef(FOE, "a", GARCHOMP), PROTECT, of = null))
+
+        assertSame(field, unchanged)
+    }
+
+    private fun commanding() =
+        BattleField()
+            .handle(switched(FOE, "a", TATSUGIRI))
+            .handle(switched(FOE, "b", DONDOZO))
+            .handle(ShowdownEvent.Activated(ROOM, PokemonRef(FOE, "a", TATSUGIRI), COMMANDER, of = PokemonRef(FOE, "b", DONDOZO)))
+
     private fun switched(
         side: String,
         position: String,
@@ -78,6 +152,13 @@ class BattleFieldTest {
         const val GARCHOMP = "Garchomp"
         const val AMOONGUSS = "Amoonguss"
         const val GHOLDENGO = "Gholdengo"
+        const val MIMIKYU = "Mimikyu"
+        const val MIMIKYU_BUSTED = "Mimikyu-Busted"
+        const val ZOROARK = "Zoroark"
+        const val TATSUGIRI = "Tatsugiri"
+        const val DONDOZO = "Dondozo"
+        const val COMMANDER = "ability: Commander"
+        const val PROTECT = "move: Protect"
         const val LEVEL = 50
         const val FULL_HP = "100/100"
     }

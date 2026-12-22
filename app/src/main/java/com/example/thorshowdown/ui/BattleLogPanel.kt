@@ -101,6 +101,11 @@ private fun lineText(line: LogLine): String =
                 ?: stringResource(R.string.log_weather_ended)
         is LogLine.CouldntMove -> stringResource(R.string.log_couldnt_move, actorText(line.actor), conditionText(line.reason))
         is LogLine.Terastallized -> stringResource(R.string.log_terastallized, actorText(line.actor), line.type)
+        is LogLine.SwappedPlaces -> stringResource(R.string.log_swapped_places, actorText(line.actor))
+        is LogLine.FormeChanged -> stringResource(R.string.log_forme_changed, actorText(line.actor), line.species)
+        is LogLine.IllusionEnded -> stringResource(R.string.log_illusion_ended, actorText(line.actor))
+        // The ally is always on the same side, so it's named plainly mid-sentence.
+        is LogLine.Commanding -> stringResource(R.string.log_commanding, actorText(line.actor), line.ally.name)
     }
 
 @Composable

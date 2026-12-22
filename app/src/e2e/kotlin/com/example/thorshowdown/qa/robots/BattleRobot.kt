@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import com.example.thorshowdown.showdown.Gimmick
 import com.example.thorshowdown.showdown.TargetLoc
 import com.example.thorshowdown.ui.TestTags
 
@@ -114,14 +115,19 @@ class BattleRobot(
         compose.onNodeWithTag(TestTags.BATTLE_SLOT_BACK).performClick()
     }
 
-    /** Turns Terastallize on for the slot being decided. */
-    fun toggleTera() {
-        compose.onNodeWithTag(TestTags.BATTLE_TERA).performClick()
+    /** Taps [gimmick]'s chip (e.g. Terastallize) for the slot being decided. */
+    fun pickGimmick(gimmick: Gimmick) {
+        compose.onNodeWithTag(TestTags.gimmick(gimmick)).performClick()
     }
 
-    /** Checks no Terastallize chip is offered for the slot being decided. */
-    fun assertNoTera() {
-        compose.onNodeWithTag(TestTags.BATTLE_TERA).assertDoesNotExist()
+    /** Waits until a chip for [gimmick] is offered for the slot being decided. */
+    fun assertGimmickOffered(gimmick: Gimmick) {
+        compose.awaitTag(TestTags.gimmick(gimmick))
+    }
+
+    /** Checks no chip for [gimmick] is offered for the slot being decided. */
+    fun assertNoGimmick(gimmick: Gimmick) {
+        compose.onNodeWithTag(TestTags.gimmick(gimmick)).assertDoesNotExist()
     }
 
     /** Waits for the target picker with [enabled] targets that can be picked and [disabled] ones that can't. */

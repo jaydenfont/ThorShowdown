@@ -133,6 +133,36 @@ class RequestParsingTest {
         assertEquals(listOf(true, false), request.side?.pokemon?.map { it.commanding })
     }
 
+    @Test
+    fun ProtocolParser_RequestWithMegaAndTera_OffersMegaThenTera() {
+        val request = activeRequest(""""canMegaEvo":true,"canTerastallize":"Fire"""")
+
+        assertEquals(
+            listOf(GimmickOption(Gimmick.MegaEvolve), GimmickOption(Gimmick.Terastallize, teraType = "Fire")),
+            request.active.single().gimmicks,
+        )
+    }
+
+    @Test
+    fun ProtocolParser_RequestWithUltraBurst_OffersUltraBurst() {
+        val request = activeRequest(""""canUltraBurst":true""")
+
+        assertEquals(listOf(GimmickOption(Gimmick.UltraBurst)), request.active.single().gimmicks)
+    }
+
+    @Test
+    fun ProtocolParser_RequestWithoutGimmickFlags_OffersNoGimmick() {
+        val request = activeRequest(""""trapped":false""")
+
+        assertEquals(emptyList<GimmickOption>(), request.active.single().gimmicks)
+    }
+
+    /** A move request for one active Pokémon whose entry also has [flags] (JSON members). */
+    private fun activeRequest(flags: String): BattleRequest {
+        val json = """{"active":[{"moves":[],$flags}],"side":{"name":"Alice","id":"p1","pokemon":[]},"rqid":3}"""
+        return (ProtocolParser.parse(">$BATTLE_ROOM\n|request|$json").single() as ShowdownEvent.Request).request
+    }
+
     private companion object {
         const val BATTLE_ROOM = "battle-gen9randombattle-123"
     }

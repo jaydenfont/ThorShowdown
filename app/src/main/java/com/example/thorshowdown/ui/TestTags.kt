@@ -1,5 +1,6 @@
 package com.example.thorshowdown.ui
 
+import com.example.thorshowdown.showdown.Gimmick
 import com.example.thorshowdown.showdown.TargetLoc
 
 /**
@@ -63,7 +64,6 @@ object TestTags {
     /** The note that our Tatsugiri is commanding the Pokémon whose move is being chosen. */
     const val BATTLE_COMMANDING = "battle.commanding"
     const val BATTLE_PARTY_REPLACING = "battle.partyReplacing"
-    const val BATTLE_TERA = "battle.tera"
     const val BATTLE_TARGET_PICKER = "battle.targetPicker"
     const val BATTLE_TARGET_CANCEL = "battle.targetCancel"
     const val BATTLE_RESULT = "battle.result"
@@ -73,6 +73,7 @@ object TestTags {
 
     private const val MOVE_PREFIX = "battle.move."
     private const val TARGET_PREFIX = "battle.target."
+    private const val GIMMICK_PREFIX = "battle.gimmick."
     private const val PARTY_MEMBER_PREFIX = "party.member."
     private const val SWITCH_IN_PREFIX = "party.switchIn."
     private const val PREVIEW_MEMBER_PREFIX = "preview.member."
@@ -82,6 +83,9 @@ object TestTags {
 
     /** The target picker's button for [target], e.g. `battle.target.+1`. */
     fun target(target: TargetLoc): String = "$TARGET_PREFIX${target.toProtocol()}"
+
+    /** The chip for [gimmick] above the moves, e.g. `battle.gimmick.MegaEvolve`. */
+    fun gimmick(gimmick: Gimmick): String = "$GIMMICK_PREFIX${gimmick.name}"
 
     /** The party card for party slot [slot] (1-based, request order). */
     fun partyMember(slot: Int): String = "$PARTY_MEMBER_PREFIX$slot"

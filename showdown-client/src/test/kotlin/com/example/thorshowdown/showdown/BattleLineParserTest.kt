@@ -280,6 +280,27 @@ class BattleLineParserTest {
         assertEquals(ShowdownEvent.Unparsed::class, events.single()::class)
     }
 
+    @Test
+    fun ProtocolParser_MegaLine_BecomesMegaEvolvedWithStone() {
+        val events = parse("|-mega|p1a: Charizard|Charizard|Charizardite Y")
+
+        assertEquals(listOf(ShowdownEvent.MegaEvolved(ROOM, PokemonRef("p1", "a", "Charizard"), "Charizardite Y")), events)
+    }
+
+    @Test
+    fun ProtocolParser_BurstLine_BecomesUltraBurstWithItem() {
+        val events = parse("|-burst|p2b: Necrozma|Necrozma|Ultranecrozium Z")
+
+        assertEquals(listOf(ShowdownEvent.UltraBurst(ROOM, PokemonRef("p2", "b", "Necrozma"), "Ultranecrozium Z")), events)
+    }
+
+    @Test
+    fun ProtocolParser_MegaLineWithoutStone_StaysUnparsed() {
+        val events = parse("|-mega|p1a: Charizard|Charizard")
+
+        assertEquals(listOf(ShowdownEvent.Unparsed(ROOM, "-mega", listOf("p1a: Charizard", "Charizard"), emptyMap())), events)
+    }
+
     private fun parse(line: String): List<ShowdownEvent> = ProtocolParser.parse(">$ROOM\n$line")
 
     private companion object {

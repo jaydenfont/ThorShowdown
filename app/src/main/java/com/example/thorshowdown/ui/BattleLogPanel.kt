@@ -101,6 +101,12 @@ private fun lineText(line: LogLine): String =
                 ?: stringResource(R.string.log_weather_ended)
         is LogLine.CouldntMove -> stringResource(R.string.log_couldnt_move, actorText(line.actor), conditionText(line.reason))
         is LogLine.Terastallized -> stringResource(R.string.log_terastallized, actorText(line.actor), line.type)
+        is LogLine.MegaEvolved ->
+            line.species?.let { stringResource(R.string.log_mega_evolved, actorText(line.actor), it, line.stone) }
+                ?: stringResource(R.string.log_mega_evolved_unknown, actorText(line.actor), line.stone)
+        is LogLine.UltraBurst ->
+            line.species?.let { stringResource(R.string.log_ultra_burst, actorText(line.actor), it, line.item) }
+                ?: stringResource(R.string.log_ultra_burst_unknown, actorText(line.actor), line.item)
         is LogLine.SwappedPlaces -> stringResource(R.string.log_swapped_places, actorText(line.actor))
         is LogLine.FormeChanged -> stringResource(R.string.log_forme_changed, actorText(line.actor), line.species)
         is LogLine.IllusionEnded -> stringResource(R.string.log_illusion_ended, actorText(line.actor))

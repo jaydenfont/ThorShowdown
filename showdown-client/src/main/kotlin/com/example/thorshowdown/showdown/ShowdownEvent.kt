@@ -258,6 +258,26 @@ public sealed interface ShowdownEvent {
     ) : ShowdownEvent
 
     /**
+     * [pokemon] Mega Evolved with [stone] (`|-mega|`). The new species came just before, in a
+     * [FormeChanged] (`|detailschange|`).
+     */
+    public data class MegaEvolved(
+        override val roomId: String,
+        val pokemon: PokemonRef,
+        val stone: String,
+    ) : ShowdownEvent
+
+    /**
+     * [pokemon] Ultra Burst with [item] (`|-burst|`). The new species came just before, in a
+     * [FormeChanged] (`|detailschange|`).
+     */
+    public data class UltraBurst(
+        override val roomId: String,
+        val pokemon: PokemonRef,
+        val item: String,
+    ) : ShowdownEvent
+
+    /**
      * [pokemon] (named by the position it left) moved to active [position] on its side, 0 being the
      * leftmost; the Pokémon there takes its old place (`|swap|`, e.g. Ally Switch).
      */

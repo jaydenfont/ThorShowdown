@@ -40,7 +40,20 @@ public data class ActivePokemon(
     val trapped: Boolean = false,
     /** Tera type if Terastallizing is allowed this turn, else null. */
     val canTerastallize: String? = null,
-)
+    /** True when this Pokémon can Mega Evolve this turn. */
+    val canMegaEvo: Boolean = false,
+    /** True when this Pokémon (Necrozma) can Ultra Burst this turn. */
+    val canUltraBurst: Boolean = false,
+) {
+    /** The gimmicks this Pokémon may use with its move this turn, in the order they are offered. */
+    val gimmicks: List<GimmickOption>
+        get() =
+            listOfNotNull(
+                GimmickOption(Gimmick.MegaEvolve).takeIf { canMegaEvo },
+                GimmickOption(Gimmick.UltraBurst).takeIf { canUltraBurst },
+                canTerastallize?.let { GimmickOption(Gimmick.Terastallize, teraType = it) },
+            )
+}
 
 /** One move button. */
 @Serializable

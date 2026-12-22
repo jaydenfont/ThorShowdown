@@ -51,6 +51,7 @@ a WebView, and survive a dropped connection.
 |---|---|---|---|
 | [ ] | [#22 Bottom screen DS styling](https://github.com/jaydenfont/ThorShowdown/issues/22) | #7 | Visuals still to be decided. No Nintendo or Game Freak art, fonts or sprites. |
 | [ ] | [#23 Opponent's team](https://github.com/jaydenfont/ThorShowdown/issues/23) | #7 | Built from revealed battle lines. |
+| [ ] | [#43 Dynamax and Z-Moves](https://github.com/jaydenfont/ThorShowdown/issues/43) | #29 | Past-gen and National Dex gimmicks on the shared `Gimmick` model; they swap the move grid for Max or Z moves. Design start: [gimmicks.md](../design/gimmicks.md). |
 
 ## VGC track (after P0)
 
@@ -64,7 +65,7 @@ Goal: queue and play a VGC (doubles, bring-4) ladder game with your own team. Um
 | [x] | [#27 Team preview](https://github.com/jaydenfont/ThorShowdown/issues/27) | #17 | Pick 4 of 6 and the lead order, `/team`. Design: [team_preview.md](../design/team_preview.md). |
 | [x] | [#28 Doubles choices and target selection](https://github.com/jaydenfont/ThorShowdown/issues/28) | #27 | Two active slots, per-move targets, per-slot forced switch and `pass`; one choice per turn. Triples, multi and FFA stay unsupported. Design: [doubles.md](../design/doubles.md). |
 | [x] | [#37 Doubles positions and identity changes](https://github.com/jaydenfont/ThorShowdown/issues/37) | #28 | Ally Switch, form changes, Illusion ending and Commander: the field follows them, the log shows them, a commanding target is labelled and our commanding slot passes. Design: [doubles.md](../design/doubles.md#positions-and-identity-changes-37). |
-| [ ] | [#29 Mega Evolution](https://github.com/jaydenfont/ThorShowdown/issues/29) | #28 | Gimmick toggle next to Tera. |
+| [x] | [#29 Mega Evolution](https://github.com/jaydenfont/ThorShowdown/issues/29) | #28 | Mega Evolution (and Ultra Burst) on one gimmick model shared with Tera: chips you pick one at a time, each kind once per turn, one merged log line. Design: [gimmicks.md](../design/gimmicks.md). |
 | [ ] | [#23 Opponent's team](https://github.com/jaydenfont/ThorShowdown/issues/23) | #7, #27 | In VGC the opponent's six are known from team preview. |
 
 Then #21/#12 (a dropped connection loses a timed game), #9 gamepad (after #28, so it covers targets)

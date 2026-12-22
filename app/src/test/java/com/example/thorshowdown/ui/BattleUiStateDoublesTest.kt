@@ -5,6 +5,7 @@ import com.example.thorshowdown.data.BattleSession
 import com.example.thorshowdown.showdown.ActivePokemon
 import com.example.thorshowdown.showdown.BattleRequest
 import com.example.thorshowdown.showdown.Gender
+import com.example.thorshowdown.showdown.GimmickOption
 import com.example.thorshowdown.showdown.MoveSlot
 import com.example.thorshowdown.showdown.MoveTarget
 import com.example.thorshowdown.showdown.PokemonCondition
@@ -131,7 +132,7 @@ class BattleUiStateDoublesTest {
     fun BattleUiState_TeraAllowedForBothSlots_EachSlotShowsItsTeraType() {
         val state = BattleUiState.from(session(moveRequest()))
 
-        assertEquals(listOf(STEEL, WATER), state.slots.map { it.teraType })
+        assertEquals(listOf(STEEL, WATER), state.slots.map { slot -> slot.gimmicks.single().teraType })
     }
 
     @Test
@@ -150,7 +151,7 @@ class BattleUiStateDoublesTest {
 
         assertEquals(listOf(SlotMode.Choose, SlotMode.Pass), state.slots.map { it.mode })
         assertEquals(listOf(false, true), state.slots.map { it.commanding })
-        assertEquals(null, state.slots[1].teraType)
+        assertEquals(emptyList<GimmickOption>(), state.slots[1].gimmicks)
         assertFalse(state.slots[1].canSwitch)
     }
 

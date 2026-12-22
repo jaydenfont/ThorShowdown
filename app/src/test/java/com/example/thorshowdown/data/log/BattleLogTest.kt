@@ -136,6 +136,42 @@ class BattleLogTest {
     }
 
     @Test
+    fun BattleLog_FormeChangeThenMega_RecordsOneMegaEntryWithTheNewSpecies() {
+        val log =
+            BattleLog()
+                .handle(ShowdownEvent.FormeChanged(ROOM, CHARIZARD, CHARIZARD_MEGA_Y, permanent = true))
+                .handle(ShowdownEvent.MegaEvolved(ROOM, CHARIZARD, CHARIZARDITE_Y))
+
+        assertEquals(listOf(BattleLogEntry.MegaEvolved(CHARIZARD, CHARIZARD_MEGA_Y, CHARIZARDITE_Y)), log.turns.single().entries)
+    }
+
+    @Test
+    fun BattleLog_MegaAfterAnotherPokemonsFormeChange_KeepsBothWithoutASpecies() {
+        val log =
+            BattleLog()
+                .handle(ShowdownEvent.FormeChanged(ROOM, GARCHOMP, "Garchomp-Mega", permanent = true))
+                .handle(ShowdownEvent.MegaEvolved(ROOM, CHARIZARD, CHARIZARDITE_Y))
+
+        assertEquals(
+            listOf(
+                BattleLogEntry.FormeChanged(GARCHOMP, "Garchomp-Mega"),
+                BattleLogEntry.MegaEvolved(CHARIZARD, species = null, stone = CHARIZARDITE_Y),
+            ),
+            log.turns.single().entries,
+        )
+    }
+
+    @Test
+    fun BattleLog_FormeChangeThenUltraBurst_RecordsOneUltraBurstEntry() {
+        val log =
+            BattleLog()
+                .handle(ShowdownEvent.FormeChanged(ROOM, NECROZMA, NECROZMA_ULTRA, permanent = true))
+                .handle(ShowdownEvent.UltraBurst(ROOM, NECROZMA, ULTRANECROZIUM_Z))
+
+        assertEquals(listOf(BattleLogEntry.UltraBurst(NECROZMA, NECROZMA_ULTRA, ULTRANECROZIUM_Z)), log.turns.single().entries)
+    }
+
+    @Test
     fun BattleLog_OtherActivation_IsNotRecorded() {
         val log = BattleLog().handle(ShowdownEvent.Activated(ROOM, GENGAR, "move: Protect", of = null))
 
@@ -167,5 +203,11 @@ class BattleLogTest {
         val TATSUGIRI = PokemonRef("p2", "a", "Tatsugiri")
         val DONDOZO = PokemonRef("p2", "b", "Dondozo")
         const val COMMANDER = "ability: Commander"
+        val CHARIZARD = PokemonRef("p1", "a", "Charizard")
+        const val CHARIZARD_MEGA_Y = "Charizard-Mega-Y"
+        const val CHARIZARDITE_Y = "Charizardite Y"
+        val NECROZMA = PokemonRef("p1", "b", "Necrozma")
+        const val NECROZMA_ULTRA = "Necrozma-Ultra"
+        const val ULTRANECROZIUM_Z = "Ultranecrozium Z"
     }
 }

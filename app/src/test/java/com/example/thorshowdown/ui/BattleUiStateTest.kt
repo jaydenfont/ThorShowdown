@@ -10,6 +10,8 @@ import com.example.thorshowdown.fakes.FakeShowdownClient
 import com.example.thorshowdown.showdown.ActivePokemon
 import com.example.thorshowdown.showdown.BattleRequest
 import com.example.thorshowdown.showdown.Gender
+import com.example.thorshowdown.showdown.Gimmick
+import com.example.thorshowdown.showdown.GimmickOption
 import com.example.thorshowdown.showdown.MoveDisabled
 import com.example.thorshowdown.showdown.MoveSlot
 import com.example.thorshowdown.showdown.PokemonDetails
@@ -50,17 +52,37 @@ class BattleUiStateTest {
     }
 
     @Test
-    fun BattleUiState_TerastallizeAllowed_ShowsTeraType() {
+    fun BattleUiState_TerastallizeAllowed_OffersTeraWithItsType() {
         val state = BattleUiState.from(session(chooseRequest(canTerastallize = TERA_TYPE)))
 
-        assertEquals(TERA_TYPE, state.slots.single().teraType)
+        assertEquals(listOf(GimmickOption(Gimmick.Terastallize, teraType = TERA_TYPE)), state.slots.single().gimmicks)
     }
 
     @Test
-    fun BattleUiState_TerastallizeNotAllowed_HasNoTeraType() {
+    fun BattleUiState_TerastallizeNotAllowed_OffersNoGimmick() {
         val state = BattleUiState.from(session(chooseRequest(canTerastallize = null)))
 
-        assertEquals(null, state.slots.single().teraType)
+        assertEquals(emptyList<GimmickOption>(), state.slots.single().gimmicks)
+    }
+
+    @Test
+    fun BattleUiState_MegaAndTeraAllowed_OffersMegaThenTera() {
+        val state = BattleUiState.from(session(chooseRequest(canTerastallize = TERA_TYPE, canMegaEvo = true)))
+
+        assertEquals(
+            listOf(GimmickOption(Gimmick.MegaEvolve), GimmickOption(Gimmick.Terastallize, teraType = TERA_TYPE)),
+            state.slots.single().gimmicks,
+        )
+    }
+
+    @Test
+    fun BattleUiState_ChoiceSent_OffersNoGimmick() {
+        val state =
+            BattleUiState.from(
+                session(chooseRequest(canTerastallize = TERA_TYPE, canMegaEvo = true)).copy(waitingForOpponent = true),
+            )
+
+        assertEquals(emptyList<GimmickOption>(), state.slots.single().gimmicks)
     }
 
     @Test
@@ -415,6 +437,7 @@ class BattleUiStateTest {
     private fun chooseRequest(
         canTerastallize: String? = null,
         trapped: Boolean = false,
+        canMegaEvo: Boolean = false,
     ) = BattleRequest(
         active =
             listOf(
@@ -426,6 +449,7 @@ class BattleUiStateTest {
                         ),
                     trapped = trapped,
                     canTerastallize = canTerastallize,
+                    canMegaEvo = canMegaEvo,
                 ),
             ),
         side = side(),

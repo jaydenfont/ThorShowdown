@@ -1,12 +1,13 @@
 package com.example.thorshowdown.ui
 
+import com.example.thorshowdown.showdown.GimmickOption
 import com.example.thorshowdown.showdown.SlotChoice
 
 /**
  * The turn being put together, one pick per active slot left to right, before it is sent as one
- * choice. [SlotMode.Pass] slots are filled in automatically. It follows the server's rules: one
- * Terastallization per turn, a benched Pokémon switched in by one slot only, and a forced switch may
- * pass only when the bench can't fill every slot that must switch.
+ * choice. [SlotMode.Pass] slots are filled in automatically. It follows the server's rules: each
+ * gimmick (Mega Evolution, Terastallization…) once per turn, a benched Pokémon switched in by one slot
+ * only, and a forced switch may pass only when the bench can't fill every slot that must switch.
  */
 data class TurnDraft private constructor(
     private val slots: List<SlotUi>,
@@ -24,9 +25,12 @@ data class TurnDraft private constructor(
     /** True when a pick the player made (not an automatic pass) can be taken back. */
     val canGoBack: Boolean get() = picks.indices.any { slots[it].mode != SlotMode.Pass }
 
-    /** The current slot's Tera type, unless another slot already Terastallizes this turn. */
-    val teraType: String?
-        get() = current?.teraType?.takeUnless { picks.any { it is SlotChoice.Move && it.terastallize } }
+    /** The current slot's gimmicks, without any an earlier slot already uses this turn. */
+    val gimmicks: List<GimmickOption>
+        get() {
+            val used = picks.mapNotNull { (it as? SlotChoice.Move)?.gimmick }.toSet()
+            return current?.gimmicks.orEmpty().filterNot { it.gimmick in used }
+        }
 
     /** True when the current slot must switch but the bench is too short for every such slot. */
     val canPass: Boolean

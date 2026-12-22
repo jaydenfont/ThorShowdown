@@ -18,6 +18,7 @@ import com.example.thorshowdown.fakes.MainDispatcherRule
 import com.example.thorshowdown.showdown.ActivePokemon
 import com.example.thorshowdown.showdown.BattleRequest
 import com.example.thorshowdown.showdown.Choice
+import com.example.thorshowdown.showdown.Gimmick
 import com.example.thorshowdown.showdown.MoveSlot
 import com.example.thorshowdown.showdown.RoomType
 import com.example.thorshowdown.showdown.ShowdownEvent
@@ -109,10 +110,10 @@ class GameViewModelBattleTest {
             val viewModel = loggedInViewModel()
             startBattle()
 
-            viewModel.onAction(UserAction.ChooseTurn(listOf(SlotChoice.Move(1, terastallize = true))))
+            viewModel.onAction(UserAction.ChooseTurn(listOf(SlotChoice.Move(1, gimmick = Gimmick.Terastallize))))
 
             assertEquals(
-                listOf(RoomCommand.Choose(BATTLE_1, Choice.Actions(listOf(SlotChoice.Move(1, terastallize = true))), RQID)),
+                listOf(RoomCommand.Choose(BATTLE_1, Choice.Actions(listOf(SlotChoice.Move(1, gimmick = Gimmick.Terastallize))), RQID)),
                 client.roomCommands,
             )
         }
@@ -133,7 +134,7 @@ class GameViewModelBattleTest {
         runTest {
             val viewModel = loggedInViewModel()
             startBattle()
-            val turn = listOf(SlotChoice.Move(1, TargetLoc.foe(2), terastallize = true), SlotChoice.Switch(3))
+            val turn = listOf(SlotChoice.Move(1, TargetLoc.foe(2), gimmick = Gimmick.Terastallize), SlotChoice.Switch(3))
 
             viewModel.onAction(UserAction.ChooseTurn(turn))
 
@@ -161,7 +162,7 @@ class GameViewModelBattleTest {
         runTest {
             val viewModel = loggedInViewModel()
             startBattle()
-            viewModel.onAction(UserAction.ChooseTurn(listOf(SlotChoice.Move(1, terastallize = false))))
+            viewModel.onAction(UserAction.ChooseTurn(listOf(SlotChoice.Move(1))))
 
             viewModel.onAction(UserAction.UndoChoice)
 
@@ -199,7 +200,7 @@ class GameViewModelBattleTest {
     fun GameViewModel_ChooseTurnWithoutBattle_SendsNothing() {
         val viewModel = loggedInViewModel()
 
-        viewModel.onAction(UserAction.ChooseTurn(listOf(SlotChoice.Move(1, terastallize = false))))
+        viewModel.onAction(UserAction.ChooseTurn(listOf(SlotChoice.Move(1))))
 
         assertEquals(emptyList<RoomCommand>(), client.roomCommands)
     }

@@ -59,7 +59,7 @@ class ShowdownRepositorySessionTest {
             client.emit(ShowdownEvent.RoomInit(BATTLE_1, RoomType.BATTLE))
             client.emit(ShowdownEvent.Request(BATTLE_1, BattleRequest(rqid = 5), RAW_JSON))
 
-            repository.chooseTurn(BATTLE_1, listOf(SlotChoice.Move(1, terastallize = false)))
+            repository.chooseTurn(BATTLE_1, listOf(SlotChoice.Move(1)))
 
             assertEquals(listOf(RoomCommand.Choose(BATTLE_1, Choice.Actions(listOf(SlotChoice.Move(1))), 5)), client.roomCommands)
         }

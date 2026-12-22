@@ -254,7 +254,9 @@ Exact example from the test: `battle-gen9randombattle-1|/choose move 1 +1 terast
   - `switch N`, 1-based **party** slot (the position in `side.pokemon`). Only non-active, non-fainted Pokémon are legal (`BenchSlots`).
   - `pass`, `default` (server picks), `undo` (cancel a previous choice).
   - Team preview: `team 213456`, the slot digits concatenated (`TeamChoice`, `choices.go:36-43`). The UI fills in any
-    unchosen slots in order (`tui/battle.go:440-467`).
+    unchosen slots in order (`tui/battle.go:440-467`). The server also accepts commas (`team 3,1,2`; it splits on
+    commas when there are any, `sim/side.ts` `chooseTeam`), and fills in any slots left out itself. The app sends commas
+    (#27, [team_preview.md](../design/team_preview.md)).
   - Doubles: one decision per active slot, joined by `", "`. For example `move 1 +1, move 3 terastalize`.
 - Singles never needs a target.
 - Other in-battle commands: `<roomid>|/forfeit` (`tui/lobby.go:91`). Chat goes out as `<roomid>|<text>`, and any text

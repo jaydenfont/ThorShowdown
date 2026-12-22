@@ -56,10 +56,13 @@ object TestTags {
     const val BATTLE_MUST_SWITCH = "battle.mustSwitch"
     const val BATTLE_RESULT = "battle.result"
     const val BATTLE_LEAVE = "battle.leave"
+    const val PREVIEW_CONFIRM = "preview.confirm"
+    const val PREVIEW_OPPONENT = "preview.opponent"
 
     private const val MOVE_PREFIX = "battle.move."
     private const val PARTY_MEMBER_PREFIX = "party.member."
     private const val SWITCH_IN_PREFIX = "party.switchIn."
+    private const val PREVIEW_MEMBER_PREFIX = "preview.member."
 
     /** The move tile for request slot [slot] (1-based). */
     fun move(slot: Int): String = "$MOVE_PREFIX$slot"
@@ -69,4 +72,7 @@ object TestTags {
 
     /** The Switch in button on party slot [slot]'s expanded card. */
     fun switchIn(slot: Int): String = "$SWITCH_IN_PREFIX$slot"
+
+    /** Our Pokémon's card at team preview, for party slot [slot] (1-based, request order); selected once picked. */
+    fun previewMember(slot: Int): String = "$PREVIEW_MEMBER_PREFIX$slot"
 }

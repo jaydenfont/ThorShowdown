@@ -22,6 +22,24 @@ class BattleRobot(
         compose.onNodeWithTag(TestTags.move(slot)).performClick()
     }
 
+    /** Waits for team preview: our [teamSize] cards, the opponent's team and the Confirm button. */
+    fun assertTeamPreview(teamSize: Int) {
+        (1..teamSize).forEach { slot -> compose.awaitTag(TestTags.previewMember(slot)) }
+        compose.awaitTag(TestTags.PREVIEW_OPPONENT)
+        compose.awaitTag(TestTags.PREVIEW_CONFIRM)
+    }
+
+    /** Taps our Pokémon in party [slot] at team preview and waits for its card to show it picked. */
+    fun pickForTeam(slot: Int) {
+        compose.onNodeWithTag(TestTags.previewMember(slot)).performClick()
+        compose.awaitSelected(TestTags.previewMember(slot))
+    }
+
+    /** Confirms the picked team; Confirm must be enabled. */
+    fun confirmTeam() {
+        compose.onNodeWithTag(TestTags.PREVIEW_CONFIRM).assertIsEnabled().performClick()
+    }
+
     /** Waits for the "waiting for your opponent" state with its Cancel choice button. */
     fun assertWaitingWithUndo() {
         compose.awaitTag(TestTags.BATTLE_WAITING)

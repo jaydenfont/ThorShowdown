@@ -3,12 +3,19 @@ package com.example.thorshowdown.qa
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.thorshowdown.showdown.fakes.FakeShowdownServer
 
+/** Room init, shared by the fixtures that start a battle. */
+private const val INIT_FILE = "battle-init.txt"
+
+/** The turn-1 request and events, shared by the fixtures that reach turn 1. */
+private const val TURN_ONE_FILE = "battle-turn-one.txt"
+
 /**
  * Recorded server messages in `androidTest/assets/qa/`, cut from a real battle with the players
- * renamed. Each file holds one or more WebSocket messages separated by `---` lines.
+ * renamed. Each file holds one or more WebSocket messages separated by `---` lines; a fixture pushes
+ * its files in order.
  */
 enum class Fixture(
-    private val file: String,
+    private vararg val files: String,
 ) {
     /**
      * The format catalogue the server sends on connect: the Featured Tiers, S/V Singles and
@@ -17,7 +24,17 @@ enum class Fixture(
     Formats("formats.txt"),
 
     /** Room init, the turn-1 request (Gengar active, rqid 2) and the turn-1 events. */
-    BattleStart("battle-start.txt"),
+    BattleStart(INIT_FILE, TURN_ONE_FILE),
+
+    /**
+     * Room init, then lead-only team preview: `|clearpoke`, both sides' six `|poke|` lines, a bare
+     * `|teampreview` and the preview request (rqid 1) for the same six as [BattleStart]. The preview
+     * lines follow the real capture in `app/src/test/resources/battles/gen9-singles.txt`.
+     */
+    TeamPreview(INIT_FILE, "battle-team-preview.txt"),
+
+    /** After the team is chosen: the turn-1 request (Gengar leads, rqid 2) and the turn-1 events. */
+    TurnOne(TURN_ONE_FILE),
 
     /** After switching to Lucario: it faints and a forced-switch request follows (rqid 3). */
     LucarioFaints("battle-lucario-faints.txt"),
@@ -34,13 +51,13 @@ enum class Fixture(
 
     /** Pushes every message in this fixture to the app, in order. */
     fun pushTo(server: FakeShowdownServer) {
-        messages().forEach(server::push)
+        files.flatMap(::messagesIn).forEach(server::push)
     }
 
     /** This fixture's one message; throws if it holds several. */
-    fun message(): String = messages().single()
+    fun message(): String = files.flatMap(::messagesIn).single()
 
-    private fun messages(): List<String> {
+    private fun messagesIn(file: String): List<String> {
         val assets = InstrumentationRegistry.getInstrumentation().context.assets
         val text = assets.open("$ASSET_DIR/$file").bufferedReader().use { it.readText() }
         return text.replace(WINDOWS_NEWLINE, NEWLINE).split(MESSAGE_SEPARATOR).map { it.trim(NEWLINE_CHAR) }

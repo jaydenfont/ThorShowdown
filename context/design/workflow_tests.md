@@ -23,16 +23,17 @@ report, but the report is complete without it.
 | Injection (architecture change) | New `AppContainer` interface: `transport`, `loginApi`, `credentialStore`, `formatPreferences` (#30), `webSession`. `ThorShowdownApp` builds the repository from the container `AppGraph` picks: `DefaultAppContainer` unless a test called `installContainer(...)` first; installing after the container is in use throws. `AppGraph` is a plain class so the rule is unit-tested without Android. Composition, no inheritance, no flavor. First step towards Hilt. |
 | Hermetic state | `FakeAppContainer` uses an in-memory `CredentialStore` and `FormatPreferences`, and a recording `WebSession`. No `pm clear`, so the emulator's saved login is untouched. One `am instrument` per scenario, so every scenario gets a fresh process and repository. |
 | Top screen | The WebView still loads the real site for the fake room ("room doesn't exist"). Top checks are agent-judged only: status line, no Showdown controls visible. Making it hermetic (web origin in the container) is a later option. |
-| Fixtures | Per-scenario frame files in `app/src/androidTest/assets/qa/`, cut from real transcripts, players renamed `qa-player` / `qa-opponent`. |
+| Layout (#41) | All QA code sits under a folder named `e2e`, so review tools that sort changed files by path count it as tests. T3 Code, for example, hides `tests` and `mocks` together, and folder names must match exactly, so `androidTest` doesn't count. The specs are in `e2e/qa/scenarios/`. App QA code is in `app/src/e2e/{kotlin,assets}`, registered as extra `androidTest` source folders. The runner is in `tools/src/e2e/{kotlin,resources}`, added to the tools `main` source set. Packages, Gradle tasks and the APKs are unchanged. The `qa` skill stays in `.claude/skills/qa` because Claude Code finds skills there. |
+| Fixtures | Per-scenario frame files in `app/src/e2e/assets/qa/`, cut from real transcripts, players renamed `qa-player` / `qa-opponent`. |
 | Driving the UI | Scenarios → **robots** (`LoginRobot`, `MenuRobot`, `BattleRobot`) → `TestTags` (one object, used by the composables). Robots use `createEmptyComposeRule()` plus `ActivityScenario.launch` (so the container is installed first); the Compose rule **does** reach the `Presentation`'s window and dialogs on either display, so no UI Automator is needed. Per-slot elements use tag functions (`TestTags.move(1)`, `partyMember(2)`, `switchIn(2)`). Scenarios never touch selectors, so UI redesigns (#8 main menu, #14 second activity) change robots only. |
 | Checkpoints | Per-scenario enum (`BattleTurnCheckpoint.MovesShown`). `qa.checkpoint(c)` waits for Compose to be idle, then logs `QA_CHECKPOINT <n> <Name>` (one scenario per run, so the scenario is implied); with `qaCapture=true` it waits for `/data/local/tmp/qa/ack-<n>` (polled via `UiAutomation.executeShellCommand`), failing after 10 s. Without the argument it only logs, so tests run normally from Android Studio. |
 | Runner | `:tools:qaRun` (`JavaExec`, depends on `:app:installDebug` + `:app:installDebugAndroidTest`). Per scenario: check target and secondary display → clear logcat → start both videos → `am instrument -w -e class <Scenario> -e qaCapture true` → capture both screens on each checkpoint and ack → stop videos → save logcat → run log checks → write results. `-Pscenarios=Login,BattleTurn`; default all. |
 | Capture | Top: `adb exec-out screencap -p`, `adb shell screenrecord` (mp4, 3 min cap). Bottom: `adb emu screenrecord screenshot <dir> --display 1`, `adb emu screenrecord start --display 1 <file>.webm` (console display index 1 = Android display 2). |
 | Secondary display | If missing: `adb emu multidisplay add 1 1240 1080 400 0` (Thor's bottom screen size). |
 | Log checks | Deterministic, by the runner: canary values (fake password, sid, assertion, read from the tests' own `Canaries.kt`) anywhere in logcat, `FATAL EXCEPTION` in the app's process, and `ANR in <app>` each fail the scenario. Error-level lines from the app's process (pid from the `TestRunner` lines) are listed for the agent to review but don't fail it, because the emulator's renderer logs harmless errors from every app. |
-| Specs | `qa/scenarios/<Scenario>.md`: purpose, then one heading per checkpoint enum name with the expected top and bottom screens. The runner reports any checkpoint without a heading, or heading without a checkpoint, as an error. |
+| Specs | `e2e/qa/scenarios/<Scenario>.md`: purpose, then one heading per checkpoint enum name with the expected top and bottom screens. The runner reports any checkpoint without a heading, or heading without a checkpoint, as an error. |
 | Output | `qa-runs/<yyyyMMdd-HHmmss>/` at the repo root (gitignored): `report.json`, `report.html`, `report.page.html`, and per scenario `checkpoints/NN-Name-{top,bottom}.png`, `top.mp4`, `bottom.webm`, `logcat.txt`, `instrument.txt`. |
-| Report | One renderer, `:tools:qaReport <runDir>`, always run by `qaRun`. Static HTML, inline CSS, no JS dependencies, relative links (opens from disk, like Gradle's reports). Summary bar, scenario table, a card per scenario with checkpoints (top and bottom side by side, spec text, verdict), log-check hits, assertion failure, links to videos and logcat. Visual checks show **Not reviewed** until a review exists. Built with stdlib + an HTML-escape helper (no kotlinx.html); the stylesheet is a resource (`tools/src/main/resources/qa/report.css`, light and dark). Two outputs from the same content: `report.html` is a complete document for opening from disk; `report.page.html` has no `<html>`/`<head>`/`<body>` skeleton, for publishing as an artifact. The spec text is copied into `report.json`, so a run folder stands alone. |
+| Report | One renderer, `:tools:qaReport <runDir>`, always run by `qaRun`. Static HTML, inline CSS, no JS dependencies, relative links (opens from disk, like Gradle's reports). Summary bar, scenario table, a card per scenario with checkpoints (top and bottom side by side, spec text, verdict), log-check hits, assertion failure, links to videos and logcat. Visual checks show **Not reviewed** until a review exists. Built with stdlib + an HTML-escape helper (no kotlinx.html); the stylesheet is a resource (`tools/src/e2e/resources/qa/report.css`, light and dark). Two outputs from the same content: `report.html` is a complete document for opening from disk; `report.page.html` has no `<html>`/`<head>`/`<body>` skeleton, for publishing as an artifact. The spec text is copied into `report.json`, so a run folder stands alone. |
 | Agent review | The QA skill writes `review.json` (verdict `Pass` / `Fail` / `NeedsHuman`, reason, per scenario/checkpoint/screen) and re-runs `qaReport`, which merges it. The agent never edits HTML, tests or specs. |
 | Publishing | The QA skill publishes `report.page.html` with the screenshots and test-runner outputs as a private multi-file artifact and replies with the link. Logcat files and videos stay local: they are large and the agent publishes only what it has read. |
 | QA skill | `.claude/skills/qa/SKILL.md` in the repo: run → read report and specs → review screenshots and logs → `review.json` → re-render → publish → summary. Exploratory adb-driven runs are later. |
@@ -45,15 +46,15 @@ report, but the report is complete without it.
 flowchart TB
     subgraph host ["Host (Windows)"]
         Skill["QA skill<br/>(.claude/skills/qa)"]
-        Run[":tools:qaRun<br/>QaRunner"]
-        Rep[":tools:qaReport<br/>ReportRenderer"]
+        Run[":tools:qaRun<br/>QaRunner (tools/src/e2e)"]
+        Rep[":tools:qaReport<br/>ReportRenderer (tools/src/e2e)"]
         Adb["Device (interface)<br/>AdbDevice: adb, adb emu"]
         Out[("qa-runs/&lt;ts&gt;/<br/>report.json, review.json,<br/>report.html, png, mp4, webm, logcat")]
-        Specs["qa/scenarios/*.md"]
+        Specs["e2e/qa/scenarios/*.md"]
     end
 
     subgraph emu ["Emulator (emulator-5554)"]
-        subgraph test ["app androidTest (same process)"]
+        subgraph test ["app androidTest, from app/src/e2e (same process)"]
             Sc["Scenario<br/>(BattleTurnScenario)"]
             Rob["Robots<br/>Login / Menu / Battle"]
             QA["QaCheckpoints"]
@@ -215,7 +216,7 @@ class BattleTurnScenario {
 enum class BattleTurnCheckpoint { MovesShown, ChoiceSent, PartyOpen, ForcedSwitch, TurnTwo }
 ```
 
-### Spec (`qa/scenarios/BattleTurn.md`)
+### Spec (`e2e/qa/scenarios/BattleTurn.md`)
 
 ```markdown
 # BattleTurn
@@ -286,9 +287,9 @@ class ScenarioRunner(private val device: Device, private val logChecks: LogCheck
 
 - `showdown-client/src/testFixtures/...`: `FakeShowdownServer`, `FakeLoginApi` (moved), auto-login, `awaitSent`.
 - `app/src/main/.../AppContainer.kt` (with `DefaultAppContainer`), `AppGraph.kt`; `ThorShowdownApp` uses them; `ui/TestTags.kt`.
-- `app/src/androidTest/.../qa/`: `QaRule`, `QaCheckpoints`, `Canaries`, `FakeAppContainer`, `Fixture`, `robots/`, `scenarios/`; `assets/qa/` fixtures.
-- `tools/src/main/.../qa/`: `Device`, `AdbDevice`, `ScenarioRunner`, `QaRun`, `LogcatLine`, `LogChecks`, `ScenarioSpec`, `InstrumentResult`, `CanarySource`, `Report`, `Review`, `ReportRenderer`, `QaRunMain`, `QaReportMain`; `resources/qa/report.css`; tasks `qaRun`, `qaReport`.
-- `qa/scenarios/*.md`; `.claude/skills/qa/SKILL.md`; `.gitignore` adds `/qa-runs`.
+- `app/src/e2e/kotlin/.../qa/`: `QaRule`, `QaCheckpoints`, `Canaries`, `FakeAppContainer`, `Fixture`, `robots/`, `scenarios/`; fixtures in `app/src/e2e/assets/qa/`. Both folders are extra `androidTest` source folders (`app/build.gradle.kts`), so they build and run as instrumented tests.
+- `tools/src/e2e/kotlin/.../qa/`: `Device`, `AdbDevice`, `ScenarioRunner`, `QaRun`, `LogcatLine`, `LogChecks`, `ScenarioSpec`, `InstrumentResult`, `CanarySource`, `Report`, `Review`, `ReportRenderer`, `QaRunMain`, `QaReportMain`; `tools/src/e2e/resources/qa/report.css`; tasks `qaRun`, `qaReport`.
+- `e2e/qa/scenarios/*.md`; `.claude/skills/qa/SKILL.md`; `.gitignore` adds `/qa-runs`.
 - Docs: `architecture.md` (AppContainer, test layers), `CLAUDE.md` (commands), `context/README.md`, `workplan.md`.
 
 ## Risks

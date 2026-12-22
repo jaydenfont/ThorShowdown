@@ -11,7 +11,7 @@ import org.junit.runner.RunWith
 
 /**
  * Pick a format, search for it, then cancel before a match; then import a team, search a format that
- * needs it, and delete it. Spec: qa/scenarios/SearchAndCancel.md.
+ * needs it, and delete it. Spec: e2e/qa/scenarios/SearchAndCancel.md.
  */
 @RunWith(AndroidJUnit4::class)
 class SearchAndCancelScenario {
@@ -129,7 +129,7 @@ class SearchAndCancelScenario {
     }
 }
 
-/** Screenshot points; each has a heading in qa/scenarios/SearchAndCancel.md. */
+/** Screenshot points; each has a heading in e2e/qa/scenarios/SearchAndCancel.md. */
 enum class SearchAndCancelCheckpoint {
     Picker,
     Searching,

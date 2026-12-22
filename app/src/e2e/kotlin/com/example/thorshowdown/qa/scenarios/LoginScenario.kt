@@ -7,7 +7,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** A first-time login with the form, landing in the menu. Spec: qa/scenarios/Login.md. */
+/** A first-time login with the form, landing in the menu. Spec: e2e/qa/scenarios/Login.md. */
 @RunWith(AndroidJUnit4::class)
 class LoginScenario {
     @get:Rule val qa = QaRule()
@@ -24,5 +24,5 @@ class LoginScenario {
     }
 }
 
-/** Screenshot points; each has a heading in qa/scenarios/Login.md. */
+/** Screenshot points; each has a heading in e2e/qa/scenarios/Login.md. */
 enum class LoginCheckpoint { FormShown, MenuShown }

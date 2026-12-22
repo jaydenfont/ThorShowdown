@@ -5,7 +5,7 @@ description: Run ThorShowdown's emulator workflow tests, review the screenshots 
 
 # QA: emulator workflow tests
 
-Runs the scenarios in `qa/scenarios/` on the emulator (or the Thor when asked), judges what code can't (layout, rendering,
+Runs the scenarios in `e2e/qa/scenarios/` on the emulator (or the Thor when asked), judges what code can't (layout, rendering,
 log health), and publishes the report. Design: `context/design/workflow_tests.md`.
 
 ## Rules

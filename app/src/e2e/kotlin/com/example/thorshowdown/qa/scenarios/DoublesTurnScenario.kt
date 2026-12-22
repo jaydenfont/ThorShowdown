@@ -15,7 +15,7 @@ import org.junit.runner.RunWith
  * later both faint with one Pokémon left, so one slot switches and the other passes. Then (#37) the
  * opponent's Ally Switch swaps the names in the target picker, their Tatsugiri commands their Dondozo
  * (still a target, labelled), and the log shows both.
- * Spec: qa/scenarios/DoublesTurn.md.
+ * Spec: e2e/qa/scenarios/DoublesTurn.md.
  */
 @RunWith(AndroidJUnit4::class)
 class DoublesTurnScenario {
@@ -151,7 +151,7 @@ class DoublesTurnScenario {
     }
 }
 
-/** Screenshot points; each has a heading in qa/scenarios/DoublesTurn.md. */
+/** Screenshot points; each has a heading in e2e/qa/scenarios/DoublesTurn.md. */
 enum class DoublesTurnCheckpoint {
     FourPicked,
     FirstSlot,

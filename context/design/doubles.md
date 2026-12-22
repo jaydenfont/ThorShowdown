@@ -269,7 +269,7 @@ TargetOption(TargetLoc.foe(2), "Tatsugiri", TargetSide.Foe, column = 1, enabled 
   order, automatic passes, Back, one Tera, no double switch-in, Pass only with a short bench),
   `GameViewModelBattleTest` (a two-slot turn is one choice), `FormatSupportTest` (doubles playable;
   triples, multi and free-for-all unsupported; "Multibility" is singles).
-- QA: `DoublesTurn` (new, [qa/scenarios/DoublesTurn.md](../../qa/scenarios/DoublesTurn.md)) runs a hand-written VGC
+- QA: `DoublesTurn` (new, [e2e/qa/scenarios/DoublesTurn.md](../../e2e/qa/scenarios/DoublesTurn.md)) runs a hand-written VGC
   battle (`doubles-*.txt` fixtures, room `battle-gen9vgc2026regi-qa2`): bring four, the slot prompt, the target
   picker laid out like the field, Back, one Tera per turn, `/choose move 1 terastallize, move 1 +2`, then a
   double faint with one Pokémon left, where the second slot can't reuse it and passes (`/choose switch 3, pass`).

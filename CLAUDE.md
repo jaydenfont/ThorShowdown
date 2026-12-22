@@ -24,7 +24,7 @@ Kotlin + Jetpack Compose. Modules:
 3. **/tdd**: write failing tests first, then make them pass (red → green → refactor).
 4. **/implement**: implement the agreed design.
 5. **After every change, ask the user whether more QA (workflow) tests are needed** to cover the new or
-   changed behavior, before committing or opening a PR. Look first at what `qa/scenarios/*.md` and the fake
+   changed behavior, before committing or opening a PR. Look first at what `e2e/qa/scenarios/*.md` and the fake
    server transcripts already assert, name the gaps (and what unit tests already cover), and recommend
    extending an existing scenario over adding a new one. Don't add QA tests until the user agrees.
 
@@ -51,7 +51,7 @@ Kotlin + Jetpack Compose. Modules:
   `.\gradlew.bat :app:connectedDebugAndroidTest`
 - Regenerate bundled move data (manual, needs network): `.\gradlew.bat :tools:generateMoveData`
 - Workflow tests (manual, emulator only, never in CI): `.\gradlew.bat :tools:qaRun`
-  (one scenario: `-Pscenarios=Login`; the Thor itself: `-Pserial=<serial> -PallowDevice=true`, screens awake and no PIN). Runs `qa/scenarios/*` against a fake server, captures
+  (one scenario: `-Pscenarios=Login`; the Thor itself: `-Pserial=<serial> -PallowDevice=true`, screens awake and no PIN). Runs `e2e/qa/scenarios/*` against a fake server, captures
   both screens, video and logcat, and writes `qa-runs/<timestamp>/report.html`. Re-render after a
   review: `.\gradlew.bat :tools:qaReport -PrunDir=qa-runs/<timestamp>`.
   The `qa` skill (`.claude/skills/qa`) runs, reviews and publishes a run. Design: `context/design/workflow_tests.md`.

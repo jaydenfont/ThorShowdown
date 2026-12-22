@@ -3,7 +3,7 @@
 Lead-only team preview, then one turn of a Gen 9 Random Battle against qa-opponent: pick Gengar to lead, confirm,
 undo and confirm again (`/choose team 1`); then choose Shadow Ball and undo it, switch to Lucario,
 which faints, then the forced switch to Landorus-Therian and the start of turn 2.
-Test: `app/src/androidTest/.../qa/scenarios/BattleTurnScenario.kt`.
+Test: `app/src/e2e/kotlin/.../qa/scenarios/BattleTurnScenario.kt`.
 
 ## PreviewShown
 - Bottom: the header "qa-player vs. qa-opponent" (no turn number yet), "Choose your lead", the line "Opponent: Dragapult · Garchomp · Rillaboom · Glimmora · Great Tusk · Kingambit", and our six as cards in two columns in request order (Gengar, Lucario, Landorus-Therian, Ting-Lu, Rotom-Wash, Iron Valiant). Each card shows name and level, item and ability as display names ("Choice Specs", "Cursed Body", not `choicespecs`) and the Tera type where the request gives one. No card is highlighted or numbered. A Confirm button at the bottom, disabled. No move tiles, Party or Forfeit buttons. Nothing clipped or overlapping.

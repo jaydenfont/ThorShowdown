@@ -10,7 +10,7 @@ Then (#37) the opponent's Farigiraf uses Ally Switch, so the target picker shows
 Rillaboom aims Wood Hammer at it (`/choose move 3 +2, pass`). Next turn the opponent's Tatsugiri
 commands their Dondozo: Tatsugiri is still a target, labelled "commanding", and the log says so.
 Rillaboom aims at Tatsugiri anyway (`/choose move 3 +1, pass`).
-Test: `app/src/androidTest/.../qa/scenarios/DoublesTurnScenario.kt`.
+Test: `app/src/e2e/kotlin/.../qa/scenarios/DoublesTurnScenario.kt`.
 
 ## FourPicked
 - Bottom: the header "qa-player vs. qa-opponent", "Choose 4 Pokémon to bring, in order. The first one leads.", the line "Opponent: Garchomp · Incineroar · Tatsugiri · Dondozo · Farigiraf · Ogerpon", and our six as cards in two columns, all Lv. 50 (Gholdengo, Amoonguss, Rillaboom, Urshifu-Rapid-Strike, Incineroar, Flutter Mane). Gholdengo, Amoonguss, Rillaboom and Incineroar are highlighted and numbered 1 to 4; Urshifu and Flutter Mane are not. Confirm is enabled. Nothing clipped or overlapping.

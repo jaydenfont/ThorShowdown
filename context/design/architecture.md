@@ -14,6 +14,7 @@ Status: high-level design plus stub scaffolding in `app/`. Component designs:
 - [team_selection.md](team_selection.md): the `:teams` library, importing, saving and choosing teams (#17).
 - [team_preview.md](team_preview.md): team preview, picking who to bring and the lead (#27).
 - [doubles.md](doubles.md): doubles turns, per-slot choices and target selection (#28).
+- [gimmicks.md](gimmicks.md): battle gimmicks (Mega Evolution, Ultra Burst, Terastallization) on one model (#29).
 
 ## Key decision: native client + view-only WebView (option A1)
 
@@ -193,8 +194,10 @@ sequenceDiagram
 - Stateless composable: move buttons (name, type, power, PP), switch menu, forfeit, timer, and a Log panel (opened from the header).
 - Built entirely from `|request|` data held in the SessionManager (plus the `BattleField` to name targets).
 - **Doubles (#28):** one slot per active Pokémon (`BattleUiState.slots`). The only screen-held battle state is
-  the turn being put together (`TurnDraft`: a pick per slot, Back, one Tera, Pass only on a short bench); a
+  the turn being put together (`TurnDraft`: a pick per slot, Back, each gimmick once per turn, Pass only on a short bench); a
   move that needs a target opens a target picker, and the last slot's pick sends the turn. See [doubles.md](doubles.md).
+- **Gimmicks (#29):** Mega Evolution, Ultra Burst and Terastallization share one model (`Gimmick`,
+  `GimmickOption`, `SlotChoice.Move.gimmick`) and one row of chips, one picked at a time. See [gimmicks.md](gimmicks.md).
 - Reports user actions via `onAction(UserAction)`. Never talks to the WebView.
 - **Main menu (#8):** once logged in and not in a battle it shows the main menu: "Format: <name>" (opens the
   format picker, #30), "Team: <name>" for formats without preset teams (opens the team picker, #17), Start

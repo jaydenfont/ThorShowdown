@@ -80,6 +80,19 @@ enum class Fixture(
      * (`|-activate|…|ability: Commander|[of] p2b: Dondozo`); the request for Rillaboom (rqid 5).
      */
     DoublesCommander("doubles-commander.txt"),
+
+    /**
+     * A Gen 9 National Dex Doubles battle (#29), straight to turn 1 (team preview is skipped): room
+     * init, the turn-1 request (rqid 2) where Charizard (Charizardite Y) and Metagross (Metagrossite)
+     * may each Mega Evolve or Terastallize, and the four switch-ins. Room [MEGA_ROOM_ID].
+     */
+    MegaStart("mega-init.txt", "mega-turn-one.txt"),
+
+    /**
+     * Turn 1 played: Charizard Mega Evolves (`|detailschange|` then `|-mega|`), Metagross
+     * Terastallizes and Protects; the turn-2 request (rqid 3) offers no gimmick.
+     */
+    MegaEvolved("mega-evolved.txt"),
     ;
 
     /** Pushes every message in this fixture to the app, in order. */
@@ -102,6 +115,9 @@ enum class Fixture(
 
         /** The doubles fixtures' room ID. */
         const val DOUBLES_ROOM_ID = "battle-gen9vgc2026regi-qa2"
+
+        /** The Mega Evolution fixtures' room ID. */
+        const val MEGA_ROOM_ID = "battle-gen9nationaldexdoubles-qa3"
         private const val ASSET_DIR = "qa"
         private const val MESSAGE_SEPARATOR = "\n---\n"
         private const val WINDOWS_NEWLINE = "\r\n"

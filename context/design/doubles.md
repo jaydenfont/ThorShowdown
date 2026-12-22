@@ -38,7 +38,7 @@ Target locations (the server's numbering):
 | Topic | Decision |
 |---|---|
 | Formats | Doubles only. `FormatSupport` is `Playable` or `Unsupported` (triples, multi, free-for-all, matched as whole words in the name and section). VGC, Random Doubles and 2v2 are playable. |
-| Choice API | Typed per slot (the user chose this). `SlotChoice` is `Move(slot, target?, terastallize)`, `Switch(slot)` or `Pass`. `Choice.Actions(List<SlotChoice>)` replaces `Choice.Move` and `Choice.Switch`, so singles sends a one-item list. `Team`, `Default` and `Undo` are unchanged. |
+| Choice API | Typed per slot (the user chose this). `SlotChoice` is `Move(slot, target?, gimmick?)` (a `terastallize` flag until #29, see [gimmicks.md](gimmicks.md)), `Switch(slot)` or `Pass`. `Choice.Actions(List<SlotChoice>)` replaces `Choice.Move` and `Choice.Switch`, so singles sends a one-item list. `Team`, `Default` and `Undo` are unchanged. |
 | Targets | `MoveSlot.target: MoveTarget`, parsed from the request (`Unknown`, logged, for a name the app doesn't know). `MoveTarget.validTargets(ourSlot, slotsPerSide)` is a port of the server's `validTargetLoc` (MIT, noted in `THIRD_PARTY.md`); it's empty for moves that don't take a target and in singles. `TargetLoc` is the server's signed number (`+1`, `-2`). |
 | Naming targets | Track the field (the user chose this). `BattleSession.field: BattleField` keeps who is in each position from `\|switch\|`, `\|drag\|` and `\|faint\|`, because the request only describes our side. Our own positions are named from the request. A position nobody has entered, or whose Pokémon fainted, is shown greyed out. |
 | UI state | `BattleUiState.slots: List<SlotUi>` replaces `moves` and `teraType`: one per active position, with species, `SlotMode` (`Choose`, `Switch`, `Pass`), moves (each with its `TargetOption`s), Tera type and whether it can switch. `party` stays. |
@@ -62,7 +62,7 @@ flowchart TB
     end
     subgraph ui ["app UI"]
         UIS["BattleUiState.slots: List&lt;SlotUi&gt;<br/>moves with TargetOptions"]
-        TD["TurnDraft (screen state)<br/>pick · back · canPass · teraType"]
+        TD["TurnDraft (screen state)<br/>pick · back · canPass · gimmicks"]
         BSCR["BattleScreen<br/>slot prompt · target picker · party"]
         VM["GameViewModel<br/>ChooseTurn(actions)"]
     end
@@ -126,11 +126,11 @@ sequenceDiagram
 ```kotlin
 // :showdown-client
 sealed interface SlotChoice {
-    data class Move(val slot: Int, val target: TargetLoc? = null, val terastallize: Boolean = false) : SlotChoice
+    data class Move(val slot: Int, val target: TargetLoc? = null, val gimmick: Gimmick? = null) : SlotChoice
     data class Switch(val slot: Int) : SlotChoice
     data object Pass : SlotChoice
 }
-Choice.Actions(listOf(SlotChoice.Move(2, TargetLoc.foe(1), terastallize = true), SlotChoice.Switch(3)))
+Choice.Actions(listOf(SlotChoice.Move(2, TargetLoc.foe(1), Gimmick.Terastallize), SlotChoice.Switch(3)))
     .toProtocol()  // "move 2 +1 terastallize, switch 3"
 
 MoveTarget.Normal.validTargets(ourSlot = 1, slotsPerSide = 2)  // [+1, +2, -2]

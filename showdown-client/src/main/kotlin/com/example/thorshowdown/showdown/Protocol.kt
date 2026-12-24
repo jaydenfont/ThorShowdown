@@ -46,6 +46,12 @@ internal object Protocol {
         const val TEAM_SLOT_SEPARATOR = ","
     }
 
+    /** The first field of `|noinit|`: why a room couldn't be joined. */
+    object NoInitReason {
+        const val NONEXISTENT = "nonexistent"
+        const val JOIN_FAILED = "joinfailed"
+    }
+
     /** Message types the parser turns into typed events. */
     object MessageType {
         const val CHALLSTR = "challstr"
@@ -60,6 +66,8 @@ internal object Protocol {
         const val INIT = "init"
         const val TITLE = "title"
         const val DEINIT = "deinit"
+        const val NO_INIT = "noinit"
+        const val SENT_CHOICE = "sentchoice"
         const val WIN = "win"
         const val TIE = "tie"
         const val ERROR = "error"

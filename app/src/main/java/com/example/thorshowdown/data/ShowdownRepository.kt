@@ -8,6 +8,7 @@ import com.example.thorshowdown.showdown.FormatInfo
 import com.example.thorshowdown.showdown.LoginFailure
 import com.example.thorshowdown.showdown.LoginResult
 import com.example.thorshowdown.showdown.ShowdownClient
+import com.example.thorshowdown.showdown.ShowdownEvent
 import com.example.thorshowdown.showdown.SlotChoice
 import com.example.thorshowdown.teams.ExportTextParser
 import com.example.thorshowdown.teams.TeamImporter
@@ -55,12 +56,21 @@ class ShowdownRepository(
     /** The saved teams and the team chosen for each format. */
     val teams: StateFlow<SavedTeams> = teamLibrary.state
 
+    private val reconnector = Reconnector(scope)
+
+    /** Whether a dropped connection is being got back; the login stays [LoginState.LoggedIn] meanwhile. */
+    val reconnect: StateFlow<ReconnectState> = reconnector.state
+
+    private val roomRejoiner = RoomRejoiner(client) { sessions.value.sessions.keys }
+
     init {
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             client.events.collect { event ->
                 formatCatalog.handle(event)
                 matchmaker.handle(event)
                 sessionManager.handle(event)
+                roomRejoiner.handle(event)
+                if (event is ShowdownEvent.Disconnected && !event.closedByClient) onConnectionDropped()
             }
         }
         scope.launch { formatCatalog.load() }
@@ -140,11 +150,57 @@ class ShowdownRepository(
         _loginState.value = LoginState.LoggedIn(displayName)
     }
 
+    /** A dropped connection is got back while logged in; before that, the login in progress reports it. */
+    private fun onConnectionDropped() {
+        if (_loginState.value !is LoginState.LoggedIn) return
+        logger.warning { "Connection dropped; reconnecting" }
+        reconnector.start { reconnectOnce() }
+    }
+
+    /**
+     * One reconnect attempt: connect, log in again with the saved login, sign the WebView in again and
+     * rejoin every battle. A refused login gives up and logs out; anything else is retried.
+     */
+    private suspend fun reconnectOnce(): ReconnectOutcome {
+        val saved = local.savedLogin() ?: return giveUpReconnecting(error = null)
+        return when (val result = connectAndLogin(saved.username, saved.password)) {
+            is LoginResult.Success -> {
+                onReconnected(result.sid)
+                ReconnectOutcome.Reconnected
+            }
+            is LoginResult.Failure -> onReconnectFailed(LoginError(saved.username, result.reason, result.message))
+        }
+    }
+
+    private suspend fun onReconnected(sid: String?) {
+        if (sid != null) webSession.signIn(sid) else logger.warning { "Reconnect login gave no sid; the top screen keeps its old one" }
+        roomRejoiner.rejoin(sessions.value.sessions.keys)
+    }
+
+    private suspend fun onReconnectFailed(error: LoginError): ReconnectOutcome =
+        when (error.reason) {
+            LoginFailure.WrongPassword, LoginFailure.NameTaken -> giveUpReconnecting(error)
+            LoginFailure.Network, LoginFailure.Timeout, LoginFailure.NotConnected -> {
+                // A half-open connection (connected, login unanswered) is closed so the next attempt starts fresh.
+                client.disconnect()
+                ReconnectOutcome.Retry
+            }
+        }
+
+    /** Ends up logged out, like a failed login, with no battles or search left over from the lost connection. */
+    private suspend fun giveUpReconnecting(error: LoginError?): ReconnectOutcome {
+        matchmaker.reset()
+        sessionManager.clear()
+        if (error != null) onLoginFailed(error) else _loginState.value = LoginState.LoggedOut(null)
+        return ReconnectOutcome.GaveUp
+    }
+
     /**
      * Forgets the saved login, signs the WebView out, closes the connection and drops every battle
      * and search. Battles left unfinished are not forfeited; the server ends them on its own timeout.
      */
     suspend fun logout() {
+        reconnector.stop()
         matchmaker.reset()
         sessionManager.clear()
         client.disconnect()

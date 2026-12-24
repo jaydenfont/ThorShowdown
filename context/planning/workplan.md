@@ -36,7 +36,7 @@ a WebView, and survive a dropped connection.
 |---|---|---|---|
 | [x] | [#8 Implement main menu](https://github.com/jaydenfont/ThorShowdown/issues/8) | #5, #10 | Bottom-screen menu: Start battle, Active rooms, Log out; Ladder, Teambuilder, Settings are disabled stubs. Design: [main_menu.md](../design/main_menu.md). |
 | [ ] | [#9 Implement Gamepad controls](https://github.com/jaydenfont/ThorShowdown/issues/9) | #7, #8 | Touch first in #7/#8, then map Thor buttons for menu and battle. |
-| [ ] | [#12 Reconnecting to battles](https://github.com/jaydenfont/ThorShowdown/issues/12) | #1, #6, #4 | Native client rejoins rooms and restores the latest `\|request\|`; WebView reloads the room. |
+| [x] | [#12 Reconnecting to battles](https://github.com/jaydenfont/ThorShowdown/issues/12) | #1, #6, #4 | Done with [#21](https://github.com/jaydenfont/ThorShowdown/issues/21): pings notice a drop, the Repository reconnects and logs in again (1, 2, 4, 8, then every 10 s), rejoins every battle (and any the server lists, e.g. after a restart), rebuilds each from the replay; the WebView reloads the room. Design: [reconnect.md](../design/reconnect.md). |
 | [ ] | [#11 Error Handling and Logging](https://github.com/jaydenfont/ThorShowdown/issues/11) (**finish**) | #1, #6 | Surface server errors/popups in the UI. |
 
 ## Testing track (alongside the phases)
@@ -68,7 +68,7 @@ Goal: queue and play a VGC (doubles, bring-4) ladder game with your own team. Um
 | [x] | [#29 Mega Evolution](https://github.com/jaydenfont/ThorShowdown/issues/29) | #28 | Mega Evolution (and Ultra Burst) on one gimmick model shared with Tera: chips you pick one at a time, each kind once per turn, one merged log line. Design: [gimmicks.md](../design/gimmicks.md). |
 | [ ] | [#23 Opponent's team](https://github.com/jaydenfont/ThorShowdown/issues/23) | #7, #27 | In VGC the opponent's six are known from team preview. |
 
-Then #21/#12 (a dropped connection loses a timed game), #9 gamepad (after #28, so it covers targets)
+Then #21/#12 (done: [reconnect.md](../design/reconnect.md)), #9 gamepad (after #28, so it covers targets)
 and #25 doubles QA scenarios.
 
 ## Phase 4: Release

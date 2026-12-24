@@ -9,6 +9,7 @@ import com.example.thorshowdown.ThorShowdownApp
 import com.example.thorshowdown.data.BattleSession
 import com.example.thorshowdown.data.FormatsState
 import com.example.thorshowdown.data.LoginState
+import com.example.thorshowdown.data.ReconnectState
 import com.example.thorshowdown.data.SearchState
 import com.example.thorshowdown.data.SessionsState
 import com.example.thorshowdown.data.ShowdownRepository
@@ -30,11 +31,20 @@ import java.util.logging.Logger
 
 /**
  * Top screen (display 0). [loggedInUsername] is null until the native login succeeds;
- * [battleRoomId] is the battle the WebView shows, null when idle.
+ * [battleRoomId] is the battle the WebView shows, null when idle. [battleLoad] goes up each time the
+ * battle is rejoined after a reconnect, so the WebView loads it again on its own fresh connection.
  */
 data class TopUiState(
     val loggedInUsername: String? = null,
     val battleRoomId: String? = null,
+    val battleLoad: Int = 0,
+    /** True while a dropped connection is being got back. */
+    val reconnecting: Boolean = false,
+)
+
+/** The bottom screen's "reconnecting" banner: [attempt] is the attempt being waited for or run, from 1. */
+data class ReconnectingUi(
+    val attempt: Int,
 )
 
 /**
@@ -47,6 +57,8 @@ data class BottomUiState(
     val activeRooms: ActiveRoomsUiState? = null,
     val battle: BattleUiState? = null,
     val teams: TeamsUiState? = null,
+    /** Shown over whatever is open while the connection is being got back; null when connected. */
+    val reconnecting: ReconnectingUi? = null,
 )
 
 /** Everything the user can do from either screen. */
@@ -156,6 +168,14 @@ private fun dexNames(
     abilityDex: AbilityDex,
 ) = combine(moveDex.moves, itemDex.names, abilityDex.names, ::DexNames)
 
+/** The login and whether its connection is being got back. */
+private data class Account(
+    val login: LoginState,
+    val reconnect: ReconnectState,
+)
+
+private fun account(repository: ShowdownRepository) = combine(repository.loginState, repository.reconnect, ::Account)
+
 /** The repository state the menu and the Teams screen are built from. */
 private data class MenuInputs(
     val search: SearchState,
@@ -182,47 +202,60 @@ class GameViewModel(
     private val teamImport = MutableStateFlow<TeamImportDraft?>(null)
 
     val topState: StateFlow<TopUiState> =
-        combine(repository.loginState, repository.sessions) { login, sessions ->
-            val username = (login as? LoginState.LoggedIn)?.username
-            TopUiState(loggedInUsername = username, battleRoomId = sessions.currentRoomId.takeIf { username != null })
+        combine(account(repository), repository.sessions) { account, sessions ->
+            val username = (account.login as? LoginState.LoggedIn)?.username
+            val current = sessions.current().takeIf { username != null }
+            TopUiState(
+                loggedInUsername = username,
+                battleRoomId = current?.roomId,
+                battleLoad = current?.rejoins ?: 0,
+                reconnecting = account.reconnect is ReconnectState.Reconnecting,
+            )
         }.stateIn(viewModelScope, SharingStarted.Eagerly, TopUiState())
 
     val bottomState: StateFlow<BottomUiState> =
         combine(
-            repository.loginState,
+            account(repository),
             useDifferentAccount,
             menuInputs(repository),
             repository.sessions,
             combine(dexNames(moveDex, itemDex, abilityDex), destination, teamImport, ::Look),
-        ) { state, declined, menuInputs, sessions, look ->
-            val dex = look.dex
-            val where = look.destination
+        ) { account, declined, menuInputs, sessions, look ->
+            val state = account.login
             val login = LoginUiState.from(state, declined)
             if (state !is LoginState.LoggedIn) return@combine BottomUiState(login = login)
-            val current = sessions.current()
-            when {
-                where == Destination.ActiveRooms -> BottomUiState(login, activeRooms = ActiveRoomsUiState.from(sessions))
-                where == Destination.Teams ->
-                    BottomUiState(login, teams = TeamsUiState.from(menuInputs.teams, menuInputs.formats, look.teamImport))
-                where == null && current != null ->
-                    BottomUiState(login, battle = BattleUiState.from(current, dex.moves, dex.items, dex.abilities))
-                else ->
-                    BottomUiState(
-                        login,
-                        menu =
-                            MenuUiState.from(
-                                menuInputs.search,
-                                menuInputs.formats,
-                                menuInputs.teams,
-                                hasUnfinishedBattle =
-                                    sessions.sessions.values.any {
-                                        it.result ==
-                                            null
-                                    },
-                            ),
-                    )
-            }
+            screenFor(login, menuInputs, sessions, look).copy(reconnecting = account.reconnect.toUi())
         }.stateIn(viewModelScope, SharingStarted.Eagerly, BottomUiState())
+
+    /** What a logged-in player sees: the place they opened, else the current battle, else the menu. */
+    private fun screenFor(
+        login: LoginUiState,
+        menuInputs: MenuInputs,
+        sessions: SessionsState,
+        look: Look,
+    ): BottomUiState {
+        val dex = look.dex
+        val where = look.destination
+        val current = sessions.current()
+        return when {
+            where == Destination.ActiveRooms -> BottomUiState(login, activeRooms = ActiveRoomsUiState.from(sessions))
+            where == Destination.Teams ->
+                BottomUiState(login, teams = TeamsUiState.from(menuInputs.teams, menuInputs.formats, look.teamImport))
+            where == null && current != null ->
+                BottomUiState(login, battle = BattleUiState.from(current, dex.moves, dex.items, dex.abilities))
+            else ->
+                BottomUiState(
+                    login,
+                    menu =
+                        MenuUiState.from(
+                            menuInputs.search,
+                            menuInputs.formats,
+                            menuInputs.teams,
+                            hasUnfinishedBattle = sessions.sessions.values.any { it.result == null },
+                        ),
+                )
+        }
+    }
 
     init {
         viewModelScope.launch { repository.loadSavedLogin() }
@@ -316,6 +349,8 @@ class GameViewModel(
     }
 
     private fun SessionsState.current(): BattleSession? = currentRoomId?.let(sessions::get)
+
+    private fun ReconnectState.toUi(): ReconnectingUi? = (this as? ReconnectState.Reconnecting)?.let { ReconnectingUi(it.attempt) }
 
     companion object {
         private val logger: Logger = Logger.getLogger(GameViewModel::class.java.name)

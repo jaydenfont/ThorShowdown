@@ -15,21 +15,22 @@ is current, so the top screen (#4) and bottom screen (#7) always show the same b
 |---|---|
 | Who sends what | **SessionManager:** room commands `choose`, `forfeit`, `leave`. It fills in the latest `rqid`. **Repository:** global commands (login, `useTeam`, `search`). |
 | Event flow | The Repository collects `client.events` from `init` (started `UNDISPATCHED` on the app scope, so it's subscribed before any `connect()`) and calls `sessionManager.handle(event)`. `handle` is a plain synchronous state update. |
-| Created | On `RoomInit(BATTLE)`. Chat rooms are ignored. The new session **becomes current**. |
+| Created | On `RoomInit(BATTLE)`. Chat rooms are ignored. The new session **becomes current**. A `RoomInit` for a room that already has a session is a rejoin after a reconnect (#12): the session is replaced by a fresh one (`rejoins` + 1) and the current room stays current. See [reconnect.md](reconnect.md). |
 | Updated | `Title` → title. `Request` → request, `waitingForOpponent = request.wait`, clears `lastError`. `Turn` → turn. `BattleError` → `lastError`, and `waitingForOpponent = false` so the player can choose again. `Win`/`Tie` → `result`. Battle lines (`Switched`, `MoveUsed`, `Damaged`, ...) and `Turn` → `log` (see Battle log). Events for unknown rooms are logged and ignored. |
-| Battle log (#7) | Each session holds a `BattleLog` (typed entries grouped by turn; turn 0 is the opening). `BattleLog.handle(event)` returns the next log and ignores events that aren't part of the story (including weather upkeep reminders). The log has no cap: a session is dropped on `RoomDeinit`. **For #12:** a rejoin replays the room from `\|init\|`, so rebuild the log from the replay instead of appending to the old one. Our own choices (including undo) never touch the log; only server lines do. |
+| Battle log (#7) | Each session holds a `BattleLog` (typed entries grouped by turn; turn 0 is the opening). `BattleLog.handle(event)` returns the next log and ignores events that aren't part of the story (including weather upkeep reminders). The log has no cap: a session is dropped on `RoomDeinit`. A rejoin replays the room from `\|init\|`, so the log is rebuilt from the replay with the rest of the session, not appended to (#12). Our own choices (including undo) never touch the log; only server lines do. |
 | Finished battles | Keep their session (with `result`) so the result can be shown. They go away only when the player leaves. |
-| Removed | On `RoomDeinit` only: the server is the source of truth. |
+| Removed | On `RoomDeinit`, or `RoomJoinFailed` when a rejoined room is gone: the server is the source of truth. |
 | Leaving | `leave(roomId)`: an unfinished battle is **forfeited first**, then `/leave`. A finished one just leaves. |
 | Switching | `selectRoom(roomId)` only changes which room is current. It **never** leaves or forfeits. Unknown room IDs are logged and ignored. |
 | Fallback | When the current room is removed, the most recently created remaining session becomes current, or null if none. |
 | Choice guard | `chooseMove` / `switchTo` send only when the session has a request awaiting a choice (not `wait`, not already chosen). Otherwise logged and ignored. Move legality is left to the server and #7's UI. `forfeit` / `leave` always send. |
-| Send failures | Client `IOException` / `NotConnectedException` are caught, logged and shown as `lastError`; the session isn't marked as waiting. Reconnect is #12. |
+| Send failures | Client `IOException` / `NotConnectedException` are caught, logged and shown as `lastError`; the session isn't marked as waiting. While reconnecting, the bottom screen takes no input, so this is rare (#12). |
+| Rejoined choice (#12) | `SentChoice` (`\|sentchoice\|`, sent after a rejoin's request when we'd already chosen) sets `waitingForOpponent`, so Undo is offered. |
 | Timer (#7) | `startTimer(roomId)` sends `/timer on`. Any `Inactive` sets `timerOn`; a `Time left: N sec this turn | M sec total` message (parsed by `TimeLeft.parse` in `:showdown-client`) replaces `timeLeft`, other timer messages (announcements, opponent warnings) leave it. `InactiveOff` clears both. The server decides; the button doesn't flip state. |
 | Result | `Won` / `Lost` / `Tied`. "Us" is `request.side.name`, compared as a Showdown ID. |
 | WebView | Only room IDs and session state are exposed; the WebView object is never held here (#4 observes `currentRoomId`). |
 | State | One `StateFlow<SessionsState>` holding both the sessions and `currentRoomId`, so they can never be seen out of step. Updates use atomic `update {}`. |
-| Out of scope | ViewModel/UI (#7, #4, #10), the log panel and its wording (#7, `BattleLogUi`), reconnect/rejoin (#12): `Disconnected` leaves sessions alone. |
+| Out of scope | ViewModel/UI (#7, #4, #10), the log panel and its wording (#7, `BattleLogUi`), reconnect itself (the Repository's `Reconnector` and `RoomRejoiner`, #12): `Disconnected` leaves sessions alone. |
 
 ## Architecture
 

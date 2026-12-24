@@ -15,6 +15,7 @@ Status: high-level design plus stub scaffolding in `app/`. Component designs:
 - [team_preview.md](team_preview.md): team preview, picking who to bring and the lead (#27).
 - [doubles.md](doubles.md): doubles turns, per-slot choices and target selection (#28).
 - [gimmicks.md](gimmicks.md): battle gimmicks (Mega Evolution, Ultra Burst, Terastallization) on one model (#29).
+- [reconnect.md](reconnect.md): getting a dropped connection back and rejoining battles (#12, #21).
 - [release.md](release.md): versions, the signing key and the release workflow; the app id is `io.github.jaydenfont.thorshowdown` (#38).
 
 ## Key decision: native client + view-only WebView (option A1)
@@ -230,7 +231,7 @@ sequenceDiagram
 - Collects `ShowdownClient.events` and routes them to the SessionManager by room ID.
 - Coordinates login between `ShowdownClient` and `LocalDataSource` and exposes
   `loginState`. Connects (idempotently) at the start of each login. See [login.md](login.md).
-- Exposes `StateFlow`s (`loginState`, `formats`, `teams`, `searchState`, `sessions`); offers suspend functions
+- Exposes `StateFlow`s (`loginState`, `reconnect`, `formats`, `teams`, `searchState`, `sessions`); offers suspend functions
   for commands (`selectFormat`, `importTeam`, `chooseTeam`, `deleteTeam`, `startSearch`, `cancelSearch`,
   `chooseTurn`, `chooseTeamOrder`, `forfeit`, `leave`, `logout`).
 - Sends login to the ShowdownClient itself; search commands (`useTeam`, `search`,
@@ -240,6 +241,12 @@ sequenceDiagram
   event to the FormatCatalog, the Matchmaker and the SessionManager.
 - After a successful login it calls `WebSession.signIn(sid)` **before** publishing `LoggedIn`,
   so the top screen is signed in by the time it appears (#4).
+- **Reconnect (#12, #21):** a drop (`Disconnected` with `closedByClient = false`) while logged in starts its
+  `Reconnector`: attempts at 1, 2, 4, 8 s, then every 10 s, each one connecting, logging in again with the saved
+  login, signing the WebView in again and rejoining every battle (`RoomRejoiner`). The login stays `LoggedIn`;
+  `reconnect: StateFlow<ReconnectState>` says it's reconnecting. A refused password or taken name gives up and logs
+  out. Every `|updatesearch|` also joins the `games` the app has no session for, which brings a battle back after
+  the app restarts. See [reconnect.md](reconnect.md).
 
 ### WebSession (data-layer port)
 - `signIn(sid)` hands the native login's `sid` cookie to the WebView. `CookieManagerWebSession`
@@ -287,7 +294,9 @@ sequenceDiagram
 - Exposes one `StateFlow<SessionsState>`: the sessions plus `currentRoomId`.
 - Creates sessions on `RoomInit(battle)` (the new one becomes current), updates them on
   `Request`, `Turn`, `|error|` and `Win` / `Tie` (the result is kept for display), and
-  removes them only on `|deinit|`.
+  removes them on `|deinit|` or a failed rejoin (`|noinit|`). A `RoomInit` for a room it already has is a rejoin:
+  the server replays the room, so the session is rebuilt from scratch and the current room stays current (#12);
+  `|sentchoice|` marks the turn as already chosen.
 - Sends room commands, filling in the latest `rqid`. A turn is one `Choice.Actions` with an action per
   active slot (`move 1 +2, switch 3`), so singles and doubles share the path. `leave` forfeits an unfinished
   battle first; `selectRoom` switches rooms without leaving.
@@ -307,7 +316,9 @@ sequenceDiagram
 - Exposes a hot `SharedFlow<ShowdownEvent>` of typed events, including the battle lines the log needs
   (`MoveUsed`, `Damaged`, `Switched`, ...); other lines are kept as
   `Unparsed` and typed commands that always send `room|cmd`.
-- Does not reconnect on its own (#12), store credentials (#5) or hold battle state (#6).
+- Does not reconnect on its own, store credentials (#5) or hold battle state (#6). It pings every 10 s so a dead
+  socket is noticed, and `Disconnected.closedByClient` tells a drop from its own `disconnect()`; the Repository
+  reconnects (#12, [reconnect.md](reconnect.md)).
 
 ### Teams library (`:teams` module, #17)
 - Standalone pure-Kotlin JVM library, reusable outside the app: no Android or app dependencies.
@@ -431,5 +442,4 @@ fun onAction(action: UserAction) {
 
 ## Open questions
 - Gamepad mapping: which Thor buttons map to moves/switches/confirm?
-- Reconnect strategy: how to resume an in-progress battle after a dropped connection
-  or process death (both native and WebView). A rejoin replays the room, so the session's `BattleLog` is rebuilt from the replay, not appended to (#12).
+- Resolved in #12/#21: reconnect strategy, see [reconnect.md](reconnect.md).

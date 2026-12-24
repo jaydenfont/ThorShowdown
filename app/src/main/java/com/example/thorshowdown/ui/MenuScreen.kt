@@ -181,4 +181,5 @@ private fun searchErrorText(error: SearchError): String =
         is SearchError.Interrupted -> stringResource(R.string.lobby_error_interrupted, error.message)
         SearchError.NoResponse -> stringResource(R.string.lobby_error_no_response)
         SearchError.SendFailed -> stringResource(R.string.lobby_error_send_failed)
+        SearchError.ConnectionLost -> stringResource(R.string.lobby_error_connection_lost)
     }

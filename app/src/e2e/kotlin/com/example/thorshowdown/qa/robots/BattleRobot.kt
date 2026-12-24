@@ -49,6 +49,20 @@ class BattleRobot(
         compose.awaitTag(TestTags.BATTLE_UNDO)
     }
 
+    /** Waits for the "reconnecting" banner and scrim on the bottom screen and the bar on the top one. */
+    fun assertReconnecting() {
+        compose.awaitTag(TestTags.RECONNECT_BANNER)
+        compose.awaitTag(TestTags.RECONNECT_SCRIM)
+        compose.awaitTag(TestTags.TOP_RECONNECTING)
+    }
+
+    /** Waits until the connection is back: the banner, scrim and top bar are gone. */
+    fun assertReconnected() {
+        compose.awaitGone(TestTags.RECONNECT_BANNER)
+        compose.awaitGone(TestTags.RECONNECT_SCRIM)
+        compose.awaitGone(TestTags.TOP_RECONNECTING)
+    }
+
     fun undo() {
         compose.onNodeWithTag(TestTags.BATTLE_UNDO).performClick()
     }

@@ -155,6 +155,35 @@ class ProtocolParserTest {
     }
 
     @Test
+    fun ProtocolParser_SentChoice_ReturnsTheChoiceAlreadySent() {
+        val raw = ">$BATTLE_ROOM\n|request|{\"wait\":false}\n|sentchoice|move 1 +2, switch 3"
+
+        val events = ProtocolParser.parse(raw)
+
+        assertEquals(ShowdownEvent.SentChoice(BATTLE_ROOM, "move 1 +2, switch 3"), events.last())
+    }
+
+    @Test
+    fun ProtocolParser_NoInitForAMissingRoom_ReturnsRoomJoinFailed() {
+        val raw = ">$BATTLE_ROOM\n|noinit|nonexistent|The room \"$BATTLE_ROOM\" does not exist."
+
+        val events = ProtocolParser.parse(raw)
+
+        val expected = ShowdownEvent.RoomJoinFailed(BATTLE_ROOM, "The room \"$BATTLE_ROOM\" does not exist.")
+        assertEquals(listOf(expected), events)
+    }
+
+    @Test
+    fun ProtocolParser_NoInitRefusingTheJoin_ReturnsRoomJoinFailed() {
+        val raw = ">$BATTLE_ROOM\n|noinit|joinfailed|You are banned from the room \"$BATTLE_ROOM\"."
+
+        val events = ProtocolParser.parse(raw)
+
+        val expected = ShowdownEvent.RoomJoinFailed(BATTLE_ROOM, "You are banned from the room \"$BATTLE_ROOM\".")
+        assertEquals(listOf(expected), events)
+    }
+
+    @Test
     fun ProtocolParser_UpdateSearchWithGames_ReturnsSearchingAndGames() {
         val raw = "|updatesearch|{\"searching\":[\"gen9randombattle\"],\"games\":{\"$BATTLE_ROOM\":\"[Gen 9] Random Battle\"}}"
 

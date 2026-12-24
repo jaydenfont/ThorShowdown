@@ -13,6 +13,7 @@ import okhttp3.WebSocketListener
 import java.io.IOException
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import kotlin.time.toJavaDuration
 
 /**
  * [Transport] over an OkHttp WebSocket.
@@ -22,8 +23,17 @@ import kotlin.coroutines.resumeWithException
  */
 public class OkHttpTransport(
     private val config: ShowdownConfig,
-    private val httpClient: OkHttpClient = OkHttpClient(),
+    httpClient: OkHttpClient = OkHttpClient(),
 ) : Transport {
+    private val socketClient: OkHttpClient =
+        httpClient
+            .newBuilder()
+            .pingInterval(config.pingInterval.toJavaDuration())
+            .build()
+
+    /** How often the socket is pinged, from [ShowdownConfig.pingInterval]. */
+    internal val pingIntervalMillis: Int get() = socketClient.pingIntervalMillis
+
     private val events = Channel<TransportEvent>(Channel.UNLIMITED)
 
     @Volatile private var socket: WebSocket? = null
@@ -38,7 +48,7 @@ public class OkHttpTransport(
                     .url(url)
                     .header(HEADER_USER_AGENT, config.userAgent)
                     .build()
-            val webSocket = httpClient.newWebSocket(request, Listener(continuation))
+            val webSocket = socketClient.newWebSocket(request, Listener(continuation))
             socket = webSocket
             continuation.invokeOnCancellation { webSocket.cancel() }
         }

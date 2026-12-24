@@ -314,7 +314,7 @@ class ShowdownRepositorySearchTest {
             repository.startSearch()
             client.emit(searchingFor(FORMAT_ID))
 
-            client.emit(ShowdownEvent.Disconnected(reason = null))
+            client.emit(ShowdownEvent.Disconnected(reason = null, closedByClient = true))
 
             assertEquals(SearchState.Idle(), repository.searchState.value)
         }
@@ -325,9 +325,44 @@ class ShowdownRepositorySearchTest {
             val repository = loggedInRepository()
             repository.startSearch()
 
-            client.emit(ShowdownEvent.Disconnected(reason = null))
+            client.emit(ShowdownEvent.Disconnected(reason = null, closedByClient = true))
             advanceTimeBy(SEARCH_TIMEOUT)
             runCurrent()
+
+            assertEquals(SearchState.Idle(), repository.searchState.value)
+        }
+
+    @Test
+    fun ShowdownRepository_ConnectionDropsWhileSearching_StopsWithConnectionLost() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repository = loggedInRepository()
+            repository.startSearch()
+            client.emit(searchingFor(FORMAT_ID))
+
+            client.emit(ShowdownEvent.Disconnected(reason = NETWORK_LOST, closedByClient = false))
+
+            assertEquals(SearchState.Idle(SearchError.ConnectionLost), repository.searchState.value)
+        }
+
+    @Test
+    fun ShowdownRepository_ConnectionDropsWhileRequested_StopsWithConnectionLost() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repository = loggedInRepository()
+            repository.startSearch()
+
+            client.emit(ShowdownEvent.Disconnected(reason = NETWORK_LOST, closedByClient = false))
+            advanceTimeBy(SEARCH_TIMEOUT)
+            runCurrent()
+
+            assertEquals(SearchState.Idle(SearchError.ConnectionLost), repository.searchState.value)
+        }
+
+    @Test
+    fun ShowdownRepository_ConnectionDropsWhileNotSearching_StaysIdleWithoutError() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repository = loggedInRepository()
+
+            client.emit(ShowdownEvent.Disconnected(reason = NETWORK_LOST, closedByClient = false))
 
             assertEquals(SearchState.Idle(), repository.searchState.value)
         }
@@ -346,6 +381,7 @@ class ShowdownRepositorySearchTest {
         const val OTHER_PLAYER = "Bob"
         const val OPPONENT_OFFLINE = "Sorry, your opponent guest8064286 went offline before your battle could start."
         const val SOCKET_CLOSED = "Socket closed"
+        const val NETWORK_LOST = "network lost"
         val SEARCH_TIMEOUT = 10.seconds
         val ONE_SECOND = 1.seconds
     }

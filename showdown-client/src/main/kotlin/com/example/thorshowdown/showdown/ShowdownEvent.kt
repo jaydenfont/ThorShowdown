@@ -13,9 +13,13 @@ public sealed interface ShowdownEvent {
         override val roomId: String = GLOBAL_ROOM_ID
     }
 
-    /** The connection closed, by [ShowdownClient.disconnect] or by the server ([reason] if known). */
+    /**
+     * The connection closed ([reason] if known). [closedByClient] is true when [ShowdownClient.disconnect]
+     * closed it, and false when it dropped: the server closed it or the network failed.
+     */
     public data class Disconnected(
         val reason: String?,
+        val closedByClient: Boolean,
     ) : ShowdownEvent {
         override val roomId: String = GLOBAL_ROOM_ID
     }
@@ -98,6 +102,21 @@ public sealed interface ShowdownEvent {
     /** This connection left [roomId]. */
     public data class RoomDeinit(
         override val roomId: String,
+    ) : ShowdownEvent
+
+    /** Joining [roomId] failed, e.g. the room no longer exists; [message] is the server's text. */
+    public data class RoomJoinFailed(
+        override val roomId: String,
+        val message: String,
+    ) : ShowdownEvent
+
+    /**
+     * Sent after a rejoin's `|request|` when this player already answered it: [choice] is what was sent,
+     * e.g. `move 1 +2, switch 3`. It can still be taken back with an undo.
+     */
+    public data class SentChoice(
+        override val roomId: String,
+        val choice: String,
     ) : ShowdownEvent
 
     /** The server wants a decision in [roomId]. [rawJson] holds fields [request] doesn't model. */

@@ -2,7 +2,9 @@
 
 Lead-only team preview, then one turn of a Gen 9 Random Battle against qa-opponent: pick Gengar to lead, confirm,
 undo and confirm again (`/choose team 1`); then choose Shadow Ball and undo it, switch to Lucario,
-which faints, then the forced switch to Landorus-Therian and the start of turn 2.
+which faints, then the forced switch to Landorus-Therian and the start of turn 2. On turn 2, Earthquake is
+chosen and the connection drops; the app reconnects, rejoins the room (`/join`) and gets the replay, the turn-2
+request and `|sentchoice|move 1` (#12).
 Test: `app/src/e2e/kotlin/.../qa/scenarios/BattleTurnScenario.kt`.
 
 ## PreviewShown
@@ -40,3 +42,11 @@ Test: `app/src/e2e/kotlin/.../qa/scenarios/BattleTurnScenario.kt`.
 ## LogOpen
 - Bottom: the battle log under the header (which keeps the Log and Timer buttons), newest at the bottom and scrolled to the end. It starts with a "Start of battle" heading (the lead Pokémon switching in), then a "Turn 1" heading; a turn with no lines has no heading. Lines are readable sentences, such as "The opposing Dragapult used Draco Meteor." and "Lucario fainted!". Opposing Pokémon carry "The opposing" and ours don't. A Back button at the bottom; no move tiles. Every line type reads as a full sentence with no raw `%` placeholders or protocol IDs: Terastallize ("The opposing Dragapult Terastallized into the Ghost type!"), weather ("The weather is now rain."), a stat boost ("Lucario's Attack rose by 2."), a status ("The opposing Dragapult is afflicted by burn."), damage and heal with sources by name ("hurt by burn", "recovered HP from Leftovers"), a cure ("cured of burn"), and "couldn't move (paralysis)". HP: ours is exact ("100/252 HP"), the opponent's is a percent ("60%"). The panel may need scrolling to see the earliest lines; the end is visible. Pressing Back returns to the move tiles.
 - Top: as in MovesShown.
+
+## Reconnecting
+- Bottom: a banner across the top reads "Connection lost. Reconnecting… (attempt N)" (any attempt number) with a spinner and a Log out button. Below it the turn-2 battle (header "Turn 2", "Waiting for your opponent…") is dimmed by a scrim. Nothing clipped or overlapping.
+- Top: a "Connection lost. Reconnecting…" bar across the top of the battle WebView.
+
+## Rejoined
+- Bottom: no banner and no scrim. Header "qa-player vs. qa-opponent" with "Turn 2", a spinner with "Waiting for your opponent…" and a "Cancel choice" button, since the server says Earthquake was already chosen. Landorus-Therian's moves below.
+- Top: no reconnecting bar; the battle WebView for the room again (reloaded; the room is fake, so Showdown may show that it doesn't exist). No Showdown controls, header, chat or ads.

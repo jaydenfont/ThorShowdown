@@ -45,6 +45,9 @@ enum class BattleResult {
     Won,
     Lost,
     Tied,
+
+    /** The battle timed out and ended on the server while we were disconnected; its room is gone. */
+    Expired,
 }
 
 /** All battle sessions in creation order, plus the one being shown. */

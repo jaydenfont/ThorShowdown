@@ -43,7 +43,7 @@ From the MIT server source (`server/users.ts`, `server/room-battle.ts`, `server/
 | `RoomRejoiner` | `rejoin(rooms)` after a reconnect joins every known battle. Every `UpdateSearch` joins the `games` the app has no session for (a battle started before the app restarted, or on another device). Each room is joined once until `RoomInit` or `RoomJoinFailed` arrives; `Disconnected` forgets pending joins so they're sent again on the new connection. |
 | Rebuilding a session | `RoomInit` for a room we already have replaces its session with a fresh one: the server replays the room from the start, so the log, field, preview, request and result are rebuilt rather than added to twice. `rejoins` counts the rebuilds. Whichever room was current stays current. |
 | Choice sent before the drop | `SentChoice` sets `waitingForOpponent`, so the turn shows as chosen and Undo still works. |
-| Room gone | `RoomJoinFailed` removes the session, like `RoomDeinit`. |
+| Room gone | `RoomJoinFailed` ends the battle as `BattleResult.Expired`: the session stays, and the battle screen says "This battle timed out and ended while you were disconnected." with Leave. Leave removes it without sending anything, since the room is gone. |
 | Search | The server drops a search with the connection. A drop mid-search ends as `Idle(SearchError.ConnectionLost)` ("Search stopped: the connection was lost. Search again once it's back."). A logout ends as plain `Idle`. |
 | Bottom screen | A banner over whatever is open: "Connection lost. Reconnecting… (attempt N)" with a Log out button (no confirmation). A scrim under it dims the screen and swallows every touch, so nothing is sent while there's no connection. |
 | Top screen | A "Connection lost. Reconnecting…" bar over the battle. `TopUiState.battleLoad` (the session's `rejoins`) goes up once the room is rejoined, and `BattleWebView` loads the room page again, giving the web client a fresh connection. Showdown's client opens a live battle at its current turn. |
@@ -120,12 +120,21 @@ sequenceDiagram
     C->>S: |/join battle-1
     S-->>C: |updatesearch| games = {battle-1}
     R->>RR: handle(UpdateSearch): battle-1 already known
-    S-->>C: >battle-1 |init|battle + whole log
-    C-->>R: RoomInit(battle-1), replayed battle lines
-    R->>SM: handle(RoomInit): fresh session, rejoins + 1, still current
-    R->>SM: handle(replayed lines): log and field rebuilt
-    S-->>C: |request| (+ |sentchoice| if already chosen)
-    R->>SM: handle(Request), handle(SentChoice)
+    alt battle-1 still exists
+        S-->>C: >battle-1 |init|battle + whole log
+        C-->>R: RoomInit(battle-1), replayed battle lines
+        R->>SM: handle(RoomInit): fresh session, rejoins + 1, still current
+        R->>SM: handle(replayed lines): log and field rebuilt
+        S-->>C: |request| (+ |sentchoice| if already chosen)
+        R->>SM: handle(Request), handle(SentChoice)
+    else battle-1 timed out and ended while we were away
+        S-->>C: >battle-1 |noinit|nonexistent|…
+        C-->>R: RoomJoinFailed(battle-1)
+        R->>SM: handle(RoomJoinFailed): result = Expired, session kept
+        VM-->>B: "This battle timed out and ended while you were disconnected." + Leave
+        B->>VM: LeaveBattle(battle-1)
+        VM->>SM: leave(battle-1) via Repository: removed, nothing sent
+    end
     Rec-->>VM: Idle
     VM-->>B: banner gone, current turn's choices
     VM-->>W: battleLoad + 1: reload play.pokemonshowdown.com/battle-1
@@ -178,7 +187,8 @@ if (known == null) {
   connection); a refused password or taken name gives up and logs out; log out stops it; no reconnect after
   the app's own disconnect or while logged out; `games` joined once, again after a failed join or a drop.
 - `SessionManagerTest`: rebuild from the replay, no doubled log, current room kept, `SentChoice`,
-  `RoomJoinFailed`.
+  `RoomJoinFailed` ends a known battle as `Expired` (and adds nothing for an unknown room), leaving an
+  expired battle sends nothing.
 - `ShowdownRepositorySearchTest`: a drop while searching or requested gives `ConnectionLost`; a logout doesn't.
 - `GameViewModelReconnectTest`: banner with the attempt, battle still shown, top screen reconnecting bar,
   `battleLoad` up on a rejoin.

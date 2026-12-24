@@ -614,6 +614,7 @@ internal fun resultText(result: BattleResult): String =
         BattleResult.Won -> stringResource(R.string.battle_result_won)
         BattleResult.Lost -> stringResource(R.string.battle_result_lost)
         BattleResult.Tied -> stringResource(R.string.battle_result_tied)
+        BattleResult.Expired -> stringResource(R.string.battle_result_expired)
     }
 
 @Composable

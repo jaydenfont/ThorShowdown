@@ -49,6 +49,12 @@ enum class Fixture(
      */
     Rejoin("battle-rejoin.txt"),
 
+    /**
+     * The server's answer to `/join` for a room that's gone: the battle timed out and ended while we were
+     * disconnected (the text follows the server's `users.ts`).
+     */
+    Expired("battle-expired.txt"),
+
     /** The server's answer to a forfeit: qa-opponent wins. */
     Forfeited("battle-forfeited.txt"),
 

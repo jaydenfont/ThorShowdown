@@ -294,7 +294,8 @@ sequenceDiagram
 - Exposes one `StateFlow<SessionsState>`: the sessions plus `currentRoomId`.
 - Creates sessions on `RoomInit(battle)` (the new one becomes current), updates them on
   `Request`, `Turn`, `|error|` and `Win` / `Tie` (the result is kept for display), and
-  removes them on `|deinit|` or a failed rejoin (`|noinit|`). A `RoomInit` for a room it already has is a rejoin:
+  removes them on `|deinit|`. A failed rejoin (`|noinit|`) ends the battle as `Expired` ("timed out and ended
+  while you were disconnected"); leaving it removes it without a command. A `RoomInit` for a room it already has is a rejoin:
   the server replays the room, so the session is rebuilt from scratch and the current room stays current (#12);
   `|sentchoice|` marks the turn as already chosen.
 - Sends room commands, filling in the latest `rqid`. A turn is one `Choice.Actions` with an action per

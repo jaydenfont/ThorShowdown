@@ -730,7 +730,7 @@ class SessionManagerTest {
         startBattles(BATTLE_1)
         sessions.handle(requestEvent(BATTLE_1, rqid = 3))
 
-        sessions.handle(ShowdownEvent.SentChoice(BATTLE_1, "move 1"))
+        sessions.handle(ShowdownEvent.SentChoice(BATTLE_1, MOVE_1_CHOICE))
 
         val session =
             sessions.state.value.sessions
@@ -741,15 +741,47 @@ class SessionManagerTest {
     }
 
     @Test
-    fun SessionManager_JoinFailedForAKnownRoom_RemovesTheSession() {
+    fun SessionManager_JoinFailedForAKnownRoom_EndsTheBattleAsExpiredAndKeepsIt() {
         startBattles(BATTLE_1, BATTLE_2)
+        sessions.handle(requestEvent(BATTLE_2, rqid = 4))
+        sessions.handle(ShowdownEvent.SentChoice(BATTLE_2, MOVE_1_CHOICE))
 
         sessions.handle(ShowdownEvent.RoomJoinFailed(BATTLE_2, ROOM_GONE))
 
         val state = sessions.state.value
-        assertEquals(listOf(BATTLE_1), state.sessions.keys.toList())
-        assertEquals(BATTLE_1, state.currentRoomId)
+        val expired = state.sessions.getValue(BATTLE_2)
+        assertEquals(BattleResult.Expired, expired.result)
+        assertFalse(expired.awaitingChoice)
+        assertFalse(expired.canUndo)
+        assertEquals(BATTLE_2, state.currentRoomId)
     }
+
+    @Test
+    fun SessionManager_JoinFailedForAnUnknownRoom_AddsNoSession() {
+        startBattles(BATTLE_1)
+
+        sessions.handle(ShowdownEvent.RoomJoinFailed(BATTLE_2, ROOM_GONE))
+
+        assertEquals(
+            listOf(BATTLE_1),
+            sessions.state.value.sessions.keys
+                .toList(),
+        )
+    }
+
+    @Test
+    fun SessionManager_LeaveExpiredBattle_RemovesItWithoutSendingAnything() =
+        runTest {
+            startBattles(BATTLE_1, BATTLE_2)
+            sessions.handle(ShowdownEvent.RoomJoinFailed(BATTLE_2, ROOM_GONE))
+
+            sessions.leave(BATTLE_2)
+
+            val state = sessions.state.value
+            assertEquals(emptyList<RoomCommand>(), client.roomCommands)
+            assertEquals(listOf(BATTLE_1), state.sessions.keys.toList())
+            assertEquals(BATTLE_1, state.currentRoomId)
+        }
 
     private fun requestEvent(
         roomId: String,
@@ -788,6 +820,7 @@ class SessionManagerTest {
         const val OPPONENT_WARNING = "Bob has 60 seconds left."
         const val TIMER_OFF_MESSAGE = "Battle timer is now OFF."
         const val ROOM_GONE = "The room does not exist."
+        const val MOVE_1_CHOICE = "move 1"
         const val INVALID_CHOICE = "[Invalid choice] Can't move: Gengar's Shadow Ball is disabled"
     }
 }

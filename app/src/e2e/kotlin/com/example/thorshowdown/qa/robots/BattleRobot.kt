@@ -206,6 +206,12 @@ class BattleRobot(
         compose.awaitTag(TestTags.BATTLE_LEAVE)
     }
 
+    /** Waits for the finished battle with [message] as its result, and Leave. */
+    fun assertFinishedWith(message: String) {
+        compose.awaitText(TestTags.BATTLE_RESULT, message)
+        compose.awaitTag(TestTags.BATTLE_LEAVE)
+    }
+
     fun leave() {
         compose.onNodeWithTag(TestTags.BATTLE_LEAVE).performClick()
     }

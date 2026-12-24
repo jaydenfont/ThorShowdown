@@ -31,7 +31,7 @@ class SessionManager(
         when (event) {
             is ShowdownEvent.RoomInit -> if (event.type == RoomType.BATTLE) startSession(event.roomId)
             is ShowdownEvent.RoomDeinit -> endSession(event.roomId)
-            is ShowdownEvent.RoomJoinFailed -> endSession(event.roomId)
+            is ShowdownEvent.RoomJoinFailed -> updateSession(event.roomId) { it.expired() }
             is ShowdownEvent.SentChoice -> updateSession(event.roomId) { it.copy(waitingForOpponent = true) }
             is ShowdownEvent.Title -> updateSession(event.roomId) { it.copy(title = event.title) }
             is ShowdownEvent.Request -> updateSession(event.roomId) { it.withRequest(event.request) }
@@ -119,9 +119,17 @@ class SessionManager(
         send(roomId) { client.forfeit(roomId) }
     }
 
-    /** Leaves [roomId], forfeiting first if the battle isn't over. The session goes on `|deinit|`. */
+    /**
+     * Leaves [roomId], forfeiting first if the battle isn't over. The session goes on `|deinit|`, except
+     * for an [BattleResult.Expired] battle: its room is gone from the server, so it's removed straight away.
+     */
     suspend fun leave(roomId: String) {
-        val unfinished = mutableState.value.sessions[roomId]?.result == null
+        val result = mutableState.value.sessions[roomId]?.result
+        if (result == BattleResult.Expired) {
+            endSession(roomId)
+            return
+        }
+        val unfinished = result == null
         if (unfinished && !send(roomId) { client.forfeit(roomId) }) return
         send(roomId) { client.leave(roomId) }
     }
@@ -176,6 +184,9 @@ class SessionManager(
         updateSession(roomId) { it.copy(lastError = SEND_FAILED_MESSAGE) }
         return false
     }
+
+    /** The server no longer has this battle: it timed out and ended while we were disconnected. */
+    private fun BattleSession.expired(): BattleSession = copy(result = BattleResult.Expired, waitingForOpponent = false)
 
     private fun BattleSession.withRequest(request: BattleRequest): BattleSession =
         copy(request = request, waitingForOpponent = request.wait, lastError = null)

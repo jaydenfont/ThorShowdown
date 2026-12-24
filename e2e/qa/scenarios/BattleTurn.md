@@ -4,7 +4,8 @@ Lead-only team preview, then one turn of a Gen 9 Random Battle against qa-oppone
 undo and confirm again (`/choose team 1`); then choose Shadow Ball and undo it, switch to Lucario,
 which faints, then the forced switch to Landorus-Therian and the start of turn 2. On turn 2, Earthquake is
 chosen and the connection drops; the app reconnects, rejoins the room (`/join`) and gets the replay, the turn-2
-request and `|sentchoice|move 1` (#12).
+request and `|sentchoice|move 1` (#12). Then the connection drops again and the server answers the `/join` with
+`|noinit|nonexistent|`: the battle shows as timed out, and Leave goes back to the menu without sending `/leave`.
 Test: `app/src/e2e/kotlin/.../qa/scenarios/BattleTurnScenario.kt`.
 
 ## PreviewShown
@@ -50,3 +51,11 @@ Test: `app/src/e2e/kotlin/.../qa/scenarios/BattleTurnScenario.kt`.
 ## Rejoined
 - Bottom: no banner and no scrim. Header "qa-player vs. qa-opponent" with "Turn 2", a spinner with "Waiting for your opponent…" and a "Cancel choice" button, since the server says Earthquake was already chosen. Landorus-Therian's moves below.
 - Top: no reconnecting bar; the battle WebView for the room again (reloaded; the room is fake, so Showdown may show that it doesn't exist). No Showdown controls, header, chat or ads.
+
+## Expired
+- Bottom: the connection dropped again and the room is gone. No banner and no scrim. The battle is shown as finished: "This battle timed out and ended while you were disconnected." in place of a win or loss, with a Leave button; no move tiles, no Cancel choice. Nothing clipped or overlapping.
+- Top: no reconnecting bar; the battle WebView for the room (the room is fake, so Showdown may show that it doesn't exist). No Showdown controls, header, chat or ads.
+
+## LeftExpired
+- Bottom: the main menu again: "Logged in as qa-player", the format and "Start battle"; no battle open. The app sent no `/leave`.
+- Top: the idle status line (no battle).

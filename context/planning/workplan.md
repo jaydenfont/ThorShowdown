@@ -52,6 +52,9 @@ a WebView, and survive a dropped connection.
 |---|---|---|---|
 | [ ] | [#22 Bottom screen DS styling](https://github.com/jaydenfont/ThorShowdown/issues/22) | #7 | Visuals still to be decided. No Nintendo or Game Freak art, fonts or sprites. |
 | [ ] | [#23 Opponent's team](https://github.com/jaydenfont/ThorShowdown/issues/23) | #7 | Built from revealed battle lines. |
+| [x] | [#49 Type effectiveness](https://github.com/jaydenfont/ThorShowdown/issues/49) | #7, #28, #29 | Each move's effectiveness on its tile, in the target picker and per chip, by type only. Design: [type_effectiveness.md](../design/type_effectiveness.md). |
+| [ ] | [#56 Abilities and items in effectiveness](https://github.com/jaydenfont/ThorShowdown/issues/56) | #49 | The target's ability and item (Levitate, Air Balloon, Tera Shell). |
+| [ ] | [#59 Moves with unusual type rules](https://github.com/jaydenfont/ThorShowdown/issues/59) | #49 | The moves that get no effectiveness label yet (Weather Ball, Judgment, Future Sight, Struggle and others). |
 | [ ] | [#43 Dynamax and Z-Moves](https://github.com/jaydenfont/ThorShowdown/issues/43) | #29 | Past-gen and National Dex gimmicks on the shared `Gimmick` model; they swap the move grid for Max or Z moves. Design start: [gimmicks.md](../design/gimmicks.md). |
 
 ## VGC track (after P0)

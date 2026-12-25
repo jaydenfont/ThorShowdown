@@ -61,7 +61,7 @@ Server-->ShowdownClient: |request| {active (one per slot), moves with targets, s
 ShowdownClient-->Repository: messages flow
 Repository->SessionManager: handle(Request)
 SessionManager-->GameViewModel: battleState
-GameViewModel-->BottomScreen: bottomState (a slot per active Pokémon, targets named from the field)
+GameViewModel-->BottomScreen: bottomState (a slot per active Pokémon, targets named from the field, each move's effectiveness by type)
 note over BottomScreen: TurnDraft: a pick per slot; a single-target move opens the target picker;\nBack returns to the previous slot; fainted / unflagged slots pass
 BottomScreen->GameViewModel: onAction(ChooseTurn([Move(1, +2), Switch(3)]))
 GameViewModel->Repository: chooseTurn(roomId, actions)
@@ -71,7 +71,7 @@ ShowdownClient->Server: roomId|/choose move 1 +2, switch 3|rqid
 note over Server: waits for opponent, then runs the turn
 Server-->ShowdownClient: turn events (|move|, |-damage|, |turn|)
 ShowdownClient-->Repository: typed events (MoveUsed, Damaged, Turn)
-Repository->SessionManager: handle(events): appended to the session's BattleLog; switch / faint / swap / form change / Commander update its BattleField
+Repository->SessionManager: handle(events): appended to the session's BattleLog; switch / faint / swap / form change / Commander / Tera / type change / Transform update its BattleField
 Server-->WebView: same turn events (animates)
 end
 

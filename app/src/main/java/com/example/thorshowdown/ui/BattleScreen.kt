@@ -10,9 +10,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -27,6 +30,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,6 +58,7 @@ import kotlin.time.Duration.Companion.seconds
 private val SCREEN_PADDING = 12.dp
 private val ITEM_SPACING = 8.dp
 private val CARD_PADDING = 8.dp
+private val MAX_ERROR_HEIGHT = 96.dp
 private const val MOVES_PER_ROW = 2
 private const val MOVE_LIST_SEPARATOR = ", "
 private val TICK = 1.seconds
@@ -110,14 +115,7 @@ fun BattleScreen(
                 onShowMenu = { onAction(UserAction.OpenMenu) },
             )
             state.timer?.let { TimerCountdown(it, turn = state.turn) }
-            state.error?.let {
-                Text(
-                    it,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.testTag(TestTags.BATTLE_ERROR),
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
+            state.error?.let { ErrorText(it) }
             when {
                 showingLog -> LogPanel(state.log, onBack = { showingLog = false })
                 state.teamPreview != null -> TeamPreviewPanel(state, state.teamPreview, onAction)
@@ -157,6 +155,28 @@ fun BattleScreen(
                 onDismiss = { confirmingForfeit = false },
             )
         }
+    }
+}
+
+/** Scrolls beyond [MAX_ERROR_HEIGHT], by touch and with the D-pad, so long server text can't push the controls off (#11). */
+@Composable
+private fun ErrorText(text: String) {
+    // Keyed, so a new error starts at its top.
+    key(text) {
+        val scroll = rememberScrollState()
+        val scrolls = scroll.canScrollForward || scroll.canScrollBackward
+        Text(
+            text,
+            color = MaterialTheme.colorScheme.error,
+            modifier =
+                Modifier
+                    .heightIn(max = MAX_ERROR_HEIGHT)
+                    .testTag(TestTags.BATTLE_ERROR)
+                    // Text that fits needs no stop on the D-pad's way to the moves.
+                    .then(if (scrolls) Modifier.keyScrollable(scroll) else Modifier)
+                    .verticalScroll(scroll),
+            style = MaterialTheme.typography.bodySmall,
+        )
     }
 }
 

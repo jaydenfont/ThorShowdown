@@ -137,7 +137,20 @@ class ServerTextTest {
         assertTrue(text.none(Char::isSurrogate))
     }
 
+    @Test(timeout = LINEAR_TIME_LIMIT_MS)
+    fun ServerText_PopupWithAHugeRunOfPrefixes_IsReadInLinearTime() {
+        assertEquals("Hi", ServerText.fromPopup("|wide|".repeat(HUGE_PREFIX_REPEATS) + "Hi"))
+    }
+
+    @Test
+    fun ServerText_TextToLimit_IsKeptAsSentUpToTheLimit() {
+        assertEquals("[Invalid choice] a||<b>", ServerText.limited("[Invalid choice] a||<b>"))
+        assertEquals("a".repeat(MAX_LENGTH), ServerText.limited("a".repeat(MAX_LENGTH)))
+        assertEquals("a".repeat(MAX_LENGTH - 1) + "…", ServerText.limited("a".repeat(MAX_LENGTH + 1)))
+    }
+
     private companion object {
+        const val HUGE_PREFIX_REPEATS = 1_000_000
         const val MAX_LENGTH = 2_000
         const val HUGE_REPEATS = 200_000
         const val LINEAR_TIME_LIMIT_MS = 10_000L

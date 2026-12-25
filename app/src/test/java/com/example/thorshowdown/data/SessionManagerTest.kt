@@ -16,6 +16,7 @@ import com.example.thorshowdown.showdown.PokemonCondition
 import com.example.thorshowdown.showdown.PokemonDetails
 import com.example.thorshowdown.showdown.PokemonRef
 import com.example.thorshowdown.showdown.RoomType
+import com.example.thorshowdown.showdown.ServerText
 import com.example.thorshowdown.showdown.ShowdownEvent
 import com.example.thorshowdown.showdown.Side
 import com.example.thorshowdown.showdown.SlotChoice
@@ -925,6 +926,18 @@ class SessionManagerTest {
         assertTrue(session(BATTLE_1).awaitingChoice)
         sessions.handle(requestEvent(BATTLE_1, rqid = 5))
         assertNull(session(BATTLE_1).serverWarning)
+    }
+
+    @Test
+    fun SessionManager_OverlongBattleErrors_AreCutLikeOtherServerText() {
+        startBattles(BATTLE_1)
+        val overlong = "a".repeat(5_000)
+
+        sessions.handle(ShowdownEvent.BigError(BATTLE_1, overlong))
+        sessions.handle(ShowdownEvent.BattleError(BATTLE_1, overlong))
+
+        assertEquals(ServerText.limited(overlong), session(BATTLE_1).serverWarning)
+        assertEquals(ServerText.limited(overlong), session(BATTLE_1).lastError)
     }
 
     private fun session(roomId: String): BattleSession =

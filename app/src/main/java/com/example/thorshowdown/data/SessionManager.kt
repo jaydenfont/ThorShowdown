@@ -5,6 +5,7 @@ import com.example.thorshowdown.showdown.BattleRequest
 import com.example.thorshowdown.showdown.Choice
 import com.example.thorshowdown.showdown.NotConnectedException
 import com.example.thorshowdown.showdown.RoomType
+import com.example.thorshowdown.showdown.ServerText
 import com.example.thorshowdown.showdown.ShowdownClient
 import com.example.thorshowdown.showdown.ShowdownEvent
 import com.example.thorshowdown.showdown.SlotChoice
@@ -58,7 +59,7 @@ class SessionManager(
 
     private fun onBigError(error: ShowdownEvent.BigError) {
         logger.warning { "Battle warning in ${error.roomId}: ${error.message}" }
-        updateSession(error.roomId) { it.copy(serverWarning = error.message) }
+        updateSession(error.roomId) { it.copy(serverWarning = ServerText.limited(error.message)) }
     }
 
     /**
@@ -66,7 +67,7 @@ class SessionManager(
      * standing, unless a newer request has arrived since (then it says nothing about that one).
      */
     private fun BattleSession.withError(error: ShowdownEvent.BattleError): BattleSession {
-        val withReason = copy(lastError = error.message)
+        val withReason = copy(lastError = ServerText.limited(error.message))
         return when (error.kind) {
             BattleErrorKind.InvalidChoice, BattleErrorKind.UnavailableChoice -> withReason.copy(waitingForOpponent = false)
             BattleErrorKind.UndoRefused ->

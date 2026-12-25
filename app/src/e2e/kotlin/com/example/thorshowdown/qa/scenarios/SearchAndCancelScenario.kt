@@ -11,7 +11,7 @@ import org.junit.runner.RunWith
 
 /**
  * Pick a format, search for it, then cancel before a match; then import a team, search a format that
- * needs it, and delete it. Spec: e2e/qa/scenarios/SearchAndCancel.md.
+ * needs it, see the server refuse a search and send a message, and delete the team. Spec: e2e/qa/scenarios/SearchAndCancel.md.
  */
 @RunWith(AndroidJUnit4::class)
 class SearchAndCancelScenario {
@@ -89,12 +89,28 @@ class SearchAndCancelScenario {
         qa.server.push(NOT_SEARCHING)
         qa.menu.assertIdle()
 
+        showServerMessages()
+
         qa.menu.openTeams()
         qa.teams.openTeam(TEAM_NAME)
         qa.teams.deleteTeam()
         qa.checkpoint(SearchAndCancelCheckpoint.DeleteConfirm)
         qa.teams.confirmDelete()
         qa.teams.assertEmpty()
+    }
+
+    /** A popup that refuses a search shows under the format; one while idle shows in the banner until dismissed (#11). */
+    private suspend fun showServerMessages() {
+        qa.menu.findBattle()
+        qa.server.awaitSent(SEARCH_OU)
+        qa.server.push(TEAM_REJECTED)
+        qa.menu.assertSearchRefused(TEAM_REJECTED_TEXT)
+        qa.checkpoint(SearchAndCancelCheckpoint.SearchRefused)
+
+        qa.server.push(RESTARTING)
+        qa.menu.assertNotice(RESTARTING_TEXT)
+        qa.checkpoint(SearchAndCancelCheckpoint.NoticeShown)
+        qa.menu.dismissNotice()
     }
 
     private companion object {
@@ -112,6 +128,11 @@ class SearchAndCancelScenario {
         const val NOT_SEARCHING = "|updatesearch|{\"searching\":[],\"games\":null}"
         const val SEARCH_OU = "/search $OU_ID"
         const val SEARCHING_OU = "|updatesearch|{\"searching\":[\"$OU_ID\"],\"games\":null}"
+
+        const val TEAM_REJECTED = "|popup|Your team was rejected for the following reasons:||||- Pelipper needs a different ability."
+        const val TEAM_REJECTED_TEXT = "Your team was rejected for the following reasons:\n\n- Pelipper needs a different ability."
+        const val RESTARTING = "|popup||html|<strong class=\"message-error\">The server is restarting soon.</strong>"
+        const val RESTARTING_TEXT = "The server is restarting soon."
 
         /** A pokepast.es paste served by the fake container, and the packed team the app must send for it. */
         const val PASTE_ID = "0a1b2c3d4e5f6789"
@@ -140,5 +161,7 @@ enum class SearchAndCancelCheckpoint {
     TeamView,
     TeamPicker,
     SearchingWithTeam,
+    SearchRefused,
+    NoticeShown,
     DeleteConfirm,
 }

@@ -43,6 +43,19 @@ class BattleRobot(
         compose.onNodeWithTag(TestTags.PREVIEW_CONFIRM).assertIsEnabled().performClick()
     }
 
+    /**
+     * Waits for the server's [reason] for refusing a move, with the [count] moves on offer again. A disabled
+     * tile still opens its description, so its semantics don't say it's disabled: the screenshot shows that.
+     */
+    fun assertMoveRefused(
+        reason: String,
+        count: Int,
+    ) {
+        compose.awaitText(TestTags.BATTLE_ERROR, reason)
+        compose.awaitGone(TestTags.BATTLE_WAITING)
+        assertMovesShown(count)
+    }
+
     /** Waits for the "waiting for your opponent" state with its Cancel choice button. */
     fun assertWaitingWithUndo() {
         compose.awaitTag(TestTags.BATTLE_WAITING)

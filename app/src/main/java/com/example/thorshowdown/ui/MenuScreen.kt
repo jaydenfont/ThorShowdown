@@ -166,7 +166,13 @@ private fun SearchControl(
 ) {
     when (val search = state.search) {
         is SearchState.Idle -> {
-            search.error?.let { Text(searchErrorText(it), color = MaterialTheme.colorScheme.error) }
+            search.error?.let {
+                Text(
+                    searchErrorText(it),
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.testTag(TestTags.MENU_SEARCH_ERROR),
+                )
+            }
             FormatRow(state.picker.selected, onOpenPicker, Modifier.fillMaxWidth())
             state.team?.let { TeamRow(it, onOpenTeamPicker, Modifier.fillMaxWidth()) }
             Button(

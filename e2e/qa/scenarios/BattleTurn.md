@@ -1,7 +1,8 @@
 # BattleTurn
 
 Lead-only team preview, then one turn of a Gen 9 Random Battle against qa-opponent: pick Gengar to lead, confirm,
-undo and confirm again (`/choose team 1`); then choose Shadow Ball and undo it, switch to Lucario,
+undo and confirm again (`/choose team 1`); then choose Shadow Ball and undo it, choose Focus Blast,
+which the server refuses (#11), switch to Lucario,
 which faints, then the forced switch to Landorus-Therian and the start of turn 2, where the battle log is opened and closed with B
 (the gamepad's Back, injected into the bottom display, #9). On turn 2, Earthquake is
 chosen and the connection drops; the app reconnects, rejoins the room (`/join`) and gets the replay, the turn-2
@@ -29,8 +30,12 @@ Test: `app/src/e2e/kotlin/.../qa/scenarios/BattleTurnScenario.kt`.
 - Bottom: a spinner with "Waiting for your opponent…" and a "Cancel choice" button above the move tiles.
 - Top: as in MovesShown.
 
+## MoveRefused
+- Bottom: "Turn 1" in the header with the reason in red under it ("[Unavailable choice] Can't move: Gengar's Focus Blast is disabled"). Focus Blast is greyed out and the other three moves are enabled. No spinner and no "Waiting for your opponent…".
+- Top: as in MovesShown.
+
 ## PartyOpen
-- Bottom: the party list with six Pokémon in request order (Gengar "In battle" first, then Lucario, Landorus-Therian, Ting-Lu, Rotom-Wash, Iron Valiant), each with level and HP. Lucario's card is expanded with item and ability shown as display names ("Life Orb", "Inner Focus", not `lifeorb`), stats, moves and a "Switch in" button. A Back button at the bottom.
+- Bottom: the party list with six Pokémon in request order (Gengar "In battle" first, then Lucario, Landorus-Therian, Ting-Lu, Rotom-Wash, Iron Valiant), each with level and HP. Lucario's card is expanded with item and ability shown as display names ("Life Orb", "Inner Focus", not `lifeorb`), stats, moves and a "Switch in" button. The list scrolls, so the last one may be below the edge. The refusal's reason stays in red under the header until the next choice. A Back button at the bottom.
 - Top: as in MovesShown.
 
 ## ForcedSwitch

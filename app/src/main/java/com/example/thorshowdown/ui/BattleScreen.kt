@@ -110,7 +110,14 @@ fun BattleScreen(
                 onShowMenu = { onAction(UserAction.OpenMenu) },
             )
             state.timer?.let { TimerCountdown(it, turn = state.turn) }
-            state.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            state.error?.let {
+                Text(
+                    it,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.testTag(TestTags.BATTLE_ERROR),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
             when {
                 showingLog -> LogPanel(state.log, onBack = { showingLog = false })
                 state.teamPreview != null -> TeamPreviewPanel(state, state.teamPreview, onAction)

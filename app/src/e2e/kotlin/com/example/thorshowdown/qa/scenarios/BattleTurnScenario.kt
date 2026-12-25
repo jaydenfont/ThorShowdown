@@ -6,6 +6,7 @@ import com.example.thorshowdown.qa.Fixture
 import com.example.thorshowdown.qa.QaRule
 import com.example.thorshowdown.qa.robots.PadKey
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -59,11 +60,20 @@ class BattleTurnScenario {
             qa.server.awaitSent(UNDO)
             qa.battle.assertMovesShown(count = MOVE_COUNT)
 
+            qa.battle.chooseMove(FOCUS_BLAST)
+            qa.server.awaitSent(MOVE_FOCUS_BLAST)
+            Fixture.MoveRefused.pushTo(qa.server)
+            qa.battle.assertMoveRefused(MOVE_REFUSED_REASON, count = MOVE_COUNT)
+            qa.checkpoint(BattleTurnCheckpoint.MoveRefused)
+            // Disabled now, so this sends nothing: checked once the next choice has gone out.
+            qa.battle.chooseMove(FOCUS_BLAST)
+
             qa.battle.openParty()
             qa.battle.expandMember(LUCARIO)
             qa.checkpoint(BattleTurnCheckpoint.PartyOpen)
             qa.battle.switchIn(LUCARIO)
             qa.server.awaitSent(SWITCH_TO_LUCARIO)
+            assertEquals(1, qa.server.sent.count { MOVE_FOCUS_BLAST in it })
 
             Fixture.LucarioFaints.pushTo(qa.server)
             qa.battle.assertMustSwitch()
@@ -121,6 +131,9 @@ class BattleTurnScenario {
         /** The server lists the active Pokémon first, so after Lucario came in Landorus is third. */
         const val LANDORUS_AFTER_FAINT = 3
         const val MOVE_1 = "/choose move 1"
+        const val FOCUS_BLAST = 3
+        const val MOVE_FOCUS_BLAST = "/choose move 3"
+        const val MOVE_REFUSED_REASON = "Gengar's Focus Blast is disabled"
         const val UNDO = "/choose undo"
         const val SWITCH_TO_LUCARIO = "/choose switch 2"
         const val SWITCH_TO_LANDORUS = "/choose switch 3"
@@ -141,6 +154,7 @@ enum class BattleTurnCheckpoint {
     PreviewSent,
     MovesShown,
     ChoiceSent,
+    MoveRefused,
     PartyOpen,
     ForcedSwitch,
     TurnTwo,

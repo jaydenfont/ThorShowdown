@@ -15,6 +15,7 @@ object TestTags {
     const val MENU_FIND_BATTLE = "menu.findBattle"
     const val MENU_SEARCHING = "menu.searching"
     const val MENU_CANCEL_SEARCH = "menu.cancelSearch"
+    const val MENU_SEARCH_ERROR = "menu.searchError"
     const val MENU_FORMAT = "menu.format"
     const val FORMAT_PICKER = "formatPicker"
 
@@ -40,6 +41,7 @@ object TestTags {
     const val TEAM_VIEW_CLOSE = "teamView.close"
     const val TEAM_VIEW_DELETE = "teamView.delete"
     const val TEAM_DELETE_CONFIRM = "teamView.deleteConfirm"
+    const val BATTLE_ERROR = "battle.error"
     const val BATTLE_WAITING = "battle.waiting"
     const val BATTLE_UNDO = "battle.undo"
     const val BATTLE_PARTY = "battle.party"

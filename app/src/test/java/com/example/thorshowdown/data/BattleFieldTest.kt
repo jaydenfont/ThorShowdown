@@ -1,5 +1,7 @@
 package com.example.thorshowdown.data
 
+import com.example.thorshowdown.data.types.BaseTyping
+import com.example.thorshowdown.data.types.FieldTyping
 import com.example.thorshowdown.showdown.Gender
 import com.example.thorshowdown.showdown.PokemonCondition
 import com.example.thorshowdown.showdown.PokemonDetails
@@ -127,6 +129,217 @@ class BattleFieldTest {
         assertSame(field, unchanged)
     }
 
+    @Test
+    fun BattleField_SwitchIn_HasItsSpeciesTypesAndNothingAdded() {
+        val field = BattleField().handle(switched(FOE, "a", GARCHOMP)).handle(typeAdded("a", GRASS))
+
+        val switchedAgain = field.handle(switched(FOE, "a", AMOONGUSS))
+
+        assertEquals(FieldTyping(BaseTyping.OfSpecies(AMOONGUSS)), switchedAgain.typing("a"))
+    }
+
+    @Test
+    fun BattleField_SwitchInOfATerastallizedPokemon_KnowsItsTeraType() {
+        val field = BattleField().handle(switched(FOE, "a", GARCHOMP, teraType = STEEL))
+
+        assertEquals(FieldTyping(BaseTyping.OfSpecies(GARCHOMP), tera = STEEL), field.typing("a"))
+    }
+
+    @Test
+    fun BattleField_FormeChange_TakesTheNewSpeciesTypesAndKeepsTera() {
+        val field =
+            BattleField()
+                .handle(switched(FOE, "a", MIMIKYU, teraType = STEEL))
+                .handle(typeAdded("a", GRASS))
+
+        val changed = field.handle(ShowdownEvent.FormeChanged(ROOM, PokemonRef(FOE, "a", MIMIKYU), MIMIKYU_BUSTED, permanent = true))
+
+        assertEquals(FieldTyping(BaseTyping.OfSpecies(MIMIKYU_BUSTED), tera = STEEL), changed.typing("a"))
+    }
+
+    @Test
+    fun BattleField_IllusionEnds_TakesTheRealSpeciesTypesAndKeepsAddedAndTera() {
+        val field =
+            BattleField()
+                .handle(switched(FOE, "a", GARCHOMP, teraType = STEEL))
+                .handle(typeAdded("a", GRASS))
+
+        val revealed = field.handle(illusionEnded("a"))
+
+        assertEquals(FieldTyping(BaseTyping.OfSpecies(ZOROARK), added = GRASS, tera = STEEL), revealed.typing("a"))
+    }
+
+    @Test
+    fun BattleField_IllusionEndsAfterATypeChange_KeepsTheChangedTypes() {
+        val field = BattleField().handle(switched(FOE, "a", GARCHOMP)).handle(typeChanged("a", WATER))
+
+        val revealed = field.handle(illusionEnded("a"))
+
+        assertEquals(FieldTyping(BaseTyping.Named(listOf(WATER))), revealed.typing("a"))
+    }
+
+    @Test
+    fun BattleField_Terastallization_SetsTeraAndClearsTheAddedType() {
+        val field = BattleField().handle(switched(FOE, "a", GARCHOMP)).handle(typeAdded("a", GRASS))
+
+        val terastallized = field.handle(ShowdownEvent.Terastallized(ROOM, PokemonRef(FOE, "a", GARCHOMP), STEEL))
+
+        assertEquals(FieldTyping(BaseTyping.OfSpecies(GARCHOMP), tera = STEEL), terastallized.typing("a"))
+    }
+
+    @Test
+    fun BattleField_TypeChange_NamesTheNewTypesAndClearsTheAddedOne() {
+        val field = BattleField().handle(switched(FOE, "a", GARCHOMP)).handle(typeAdded("a", GRASS))
+
+        val changed = field.handle(typeChanged("a", "Water/Dark"))
+
+        assertEquals(FieldTyping(BaseTyping.Named(listOf(WATER, DARK))), changed.typing("a"))
+    }
+
+    @Test
+    fun BattleField_ReflectType_CopiesTheOtherPokemonsBaseAndAddedType() {
+        val field =
+            BattleField()
+                .handle(switched(FOE, "a", GARCHOMP))
+                .handle(switched(FOE, "b", AMOONGUSS))
+                .handle(typeAdded("b", DARK))
+
+        val reflected = field.handle(typeChanged("a", types = null, of = PokemonRef(FOE, "b", AMOONGUSS)))
+
+        assertEquals(FieldTyping(BaseTyping.OfSpecies(AMOONGUSS), added = DARK), reflected.typing("a"))
+    }
+
+    @Test
+    fun BattleField_ReflectTypeOnATerastallizedPokemon_CopiesItsTeraType() {
+        val field =
+            BattleField()
+                .handle(switched(FOE, "a", GARCHOMP))
+                .handle(switched(FOE, "b", AMOONGUSS, teraType = STEEL))
+
+        val reflected = field.handle(typeChanged("a", types = null, of = PokemonRef(FOE, "b", AMOONGUSS)))
+
+        assertEquals(FieldTyping(BaseTyping.Named(listOf(STEEL))), reflected.typing("a"))
+    }
+
+    @Test
+    fun BattleField_ReflectTypeOnAStellarPokemon_CopiesItsBaseTypes() {
+        val field =
+            BattleField()
+                .handle(switched(FOE, "a", GARCHOMP))
+                .handle(switched(FOE, "b", AMOONGUSS, teraType = "Stellar"))
+
+        val reflected = field.handle(typeChanged("a", types = null, of = PokemonRef(FOE, "b", AMOONGUSS)))
+
+        assertEquals(FieldTyping(BaseTyping.OfSpecies(AMOONGUSS)), reflected.typing("a"))
+    }
+
+    @Test
+    fun BattleField_ReflectTypeOfNobodyKnown_MakesTheTypesUnknown() {
+        val field = BattleField().handle(switched(FOE, "a", GARCHOMP)).handle(typeAdded("a", GRASS))
+
+        val withoutOther = field.handle(typeChanged("a", types = null, of = null))
+        val emptyPosition = field.handle(typeChanged("a", types = null, of = PokemonRef(FOE, "b", AMOONGUSS)))
+
+        assertEquals(FieldTyping(BaseTyping.Unknown), withoutOther.typing("a"))
+        assertEquals(FieldTyping(BaseTyping.Unknown), emptyPosition.typing("a"))
+    }
+
+    @Test
+    fun BattleField_TypeAdded_ReplacesAnEarlierAddedType() {
+        val field = BattleField().handle(switched(FOE, "a", GARCHOMP)).handle(typeAdded("a", GRASS))
+
+        val added = field.handle(typeAdded("a", "Ghost"))
+
+        assertEquals(FieldTyping(BaseTyping.OfSpecies(GARCHOMP), added = "Ghost"), added.typing("a"))
+    }
+
+    @Test
+    fun BattleField_TypeAddedWithoutAType_LeavesTheFieldUnchanged() {
+        val field = BattleField().handle(switched(FOE, "a", GARCHOMP))
+
+        assertSame(field, field.handle(typeAdded("a", type = null)))
+    }
+
+    @Test
+    fun BattleField_TypeChangeEnds_ReturnsToTheSpeciesTypes() {
+        val field =
+            BattleField()
+                .handle(switched(FOE, "a", GARCHOMP))
+                .handle(typeChanged("a", WATER))
+                .handle(typeAdded("a", GRASS))
+
+        val ended = field.handle(ShowdownEvent.EffectEnded(ROOM, PokemonRef(FOE, "a", GARCHOMP), TYPE_CHANGE))
+
+        assertEquals(FieldTyping(BaseTyping.OfSpecies(GARCHOMP)), ended.typing("a"))
+    }
+
+    @Test
+    fun BattleField_Transform_CopiesTypesButKeepsItsOwnTeraAndSpecies() {
+        val field =
+            BattleField()
+                .handle(switched(FOE, "a", DITTO, teraType = STEEL))
+                .handle(switched(US, "a", GHOLDENGO, teraType = WATER))
+                .handle(ShowdownEvent.EffectStarted(ROOM, PokemonRef(US, "a", GHOLDENGO), TYPE_ADD, GRASS, of = null))
+
+        val transformed = field.handle(transformed(into = PokemonRef(US, "a", GHOLDENGO)))
+
+        assertEquals(FieldTyping(BaseTyping.OfSpecies(GHOLDENGO), added = GRASS, tera = STEEL), transformed.typing("a"))
+        assertEquals(DITTO, transformed.at(FOE, 1)?.species)
+    }
+
+    @Test
+    fun BattleField_TransformIntoNobodyKnown_MakesTheTypesUnknown() {
+        val field = BattleField().handle(switched(FOE, "a", DITTO, teraType = STEEL))
+
+        val transformed = field.handle(transformed(into = PokemonRef(US, "a", GHOLDENGO)))
+
+        assertEquals(FieldTyping(BaseTyping.Unknown, tera = STEEL), transformed.typing("a"))
+    }
+
+    @Test
+    fun BattleField_AllySwitchAndFaint_CarryTheTypesAlong() {
+        val field =
+            BattleField()
+                .handle(switched(FOE, "a", GARCHOMP))
+                .handle(switched(FOE, "b", AMOONGUSS))
+                .handle(typeChanged("a", WATER))
+
+        val moved =
+            field
+                .handle(ShowdownEvent.Swapped(ROOM, PokemonRef(FOE, "a", GARCHOMP), position = 1))
+                .handle(ShowdownEvent.Fainted(ROOM, PokemonRef(FOE, "b", GARCHOMP)))
+
+        assertEquals(FieldTyping(BaseTyping.Named(listOf(WATER))), moved.typing("b"))
+        assertEquals(FieldTyping(BaseTyping.OfSpecies(AMOONGUSS)), moved.typing("a"))
+    }
+
+    @Test
+    fun BattleField_UnrelatedEffect_LeavesTheFieldUnchanged() {
+        val field = BattleField().handle(switched(FOE, "a", GARCHOMP))
+        val garchomp = PokemonRef(FOE, "a", GARCHOMP)
+
+        assertSame(field, field.handle(ShowdownEvent.EffectStarted(ROOM, garchomp, SUBSTITUTE, detail = null, of = null)))
+        assertSame(field, field.handle(ShowdownEvent.EffectEnded(ROOM, garchomp, SUBSTITUTE)))
+    }
+
+    private fun BattleField.typing(foePosition: String): FieldTyping? = at(FOE, if (foePosition == "a") 1 else 2)?.typing
+
+    private fun typeChanged(
+        foePosition: String,
+        types: String?,
+        of: PokemonRef? = null,
+    ) = ShowdownEvent.EffectStarted(ROOM, PokemonRef(FOE, foePosition, GARCHOMP), TYPE_CHANGE, types, of)
+
+    private fun typeAdded(
+        foePosition: String,
+        type: String?,
+    ) = ShowdownEvent.EffectStarted(ROOM, PokemonRef(FOE, foePosition, GARCHOMP), TYPE_ADD, type, of = null)
+
+    private fun illusionEnded(foePosition: String) =
+        ShowdownEvent.IllusionEnded(ROOM, PokemonRef(FOE, foePosition, ZOROARK), PokemonDetails(ZOROARK, LEVEL, Gender.Male))
+
+    private fun transformed(into: PokemonRef) = ShowdownEvent.Transformed(ROOM, PokemonRef(FOE, "a", DITTO), into)
+
     private fun commanding() =
         BattleField()
             .handle(switched(FOE, "a", TATSUGIRI))
@@ -137,12 +350,14 @@ class BattleFieldTest {
         side: String,
         position: String,
         species: String,
+        teraType: String? = null,
     ) = ShowdownEvent.Switched(
         ROOM,
         PokemonRef(side, position, species),
         PokemonDetails(species, LEVEL, Gender.Male),
         PokemonCondition.parse(FULL_HP),
         dragged = false,
+        teraType = teraType,
     )
 
     private companion object {
@@ -159,6 +374,14 @@ class BattleFieldTest {
         const val DONDOZO = "Dondozo"
         const val COMMANDER = "ability: Commander"
         const val PROTECT = "move: Protect"
+        const val DITTO = "Ditto"
+        const val TYPE_CHANGE = "typechange"
+        const val TYPE_ADD = "typeadd"
+        const val SUBSTITUTE = "Substitute"
+        const val STEEL = "Steel"
+        const val WATER = "Water"
+        const val DARK = "Dark"
+        const val GRASS = "Grass"
         const val LEVEL = 50
         const val FULL_HP = "100/100"
     }

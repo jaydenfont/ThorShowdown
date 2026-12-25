@@ -30,6 +30,10 @@ data class BattleSession(
     val preview: TeamPreview = TeamPreview(),
     /** How many times the room was rejoined (and rebuilt from the server's replay) after a reconnect. */
     val rejoins: Int = 0,
+    /** The generation whose rules the battle uses, from `|gen|`; null until it arrives. */
+    val generation: Int? = null,
+    /** Whether the Inverse rule swaps weaknesses and resistances. */
+    val inverse: Boolean = false,
 ) {
     /** Whether the player has a choice to make right now. */
     val awaitingChoice: Boolean

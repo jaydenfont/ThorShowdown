@@ -22,7 +22,7 @@ Test: `app/src/e2e/kotlin/.../qa/scenarios/BattleTurnScenario.kt`.
 - Top: as in PreviewShown.
 
 ## MovesShown
-- Bottom: header "qa-player vs. qa-opponent" with "Turn 1", Menu, Log and Timer buttons; a "Terastallize (Ghost)" chip; four enabled move tiles, each with its name, type and power (e.g. Shadow Ball, Ghost · 80) and PP (24/24, 16/16, 8/8, 32/32 in order) in a 2×2 grid; Party and Forfeit buttons below. Nothing clipped or overlapping.
+- Bottom: header "qa-player vs. qa-opponent" with "Turn 1", Menu, Log and Timer buttons; a "Terastallize (Ghost)" chip; four enabled move tiles, each with its name, type and power (e.g. Shadow Ball, Ghost · 80) and PP (24/24, 16/16, 8/8, 32/32 in order) in a 2×2 grid; between the two, how the move fares against Dragapult on one line: Shadow Ball "2× super effective", Sludge Wave "½× not very effective", Focus Blast "0× no effect", and nothing on Nasty Plot; Party and Forfeit buttons below. Nothing clipped or overlapping.
 - Top: the battle WebView for the room. The room is fake, so Showdown may show that it doesn't exist; it must not show Showdown's own move or switch buttons, header, chat or ads.
 
 ## ChoiceSent
@@ -38,7 +38,7 @@ Test: `app/src/e2e/kotlin/.../qa/scenarios/BattleTurnScenario.kt`.
 - Top: as in MovesShown.
 
 ## TurnTwo
-- Bottom: "Turn 2" in the header, a "Terastallize (Ground)" chip and Landorus-Therian's four moves (Earthquake, U-turn, Stealth Rock, Stone Edge), all enabled.
+- Bottom: "Turn 2" in the header, a "Terastallize (Ground)" chip and Landorus-Therian's four moves (Earthquake, U-turn, Stealth Rock, Stone Edge), all enabled. Against the Terastallized (Ghost) Dragapult: Earthquake and Stone Edge "1× neutral", U-turn "½× not very effective", nothing on Stealth Rock.
 - Top: as in MovesShown.
 
 ## LogOpen

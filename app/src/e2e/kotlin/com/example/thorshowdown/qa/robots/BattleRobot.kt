@@ -1,7 +1,9 @@
 package com.example.thorshowdown.qa.robots
 
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -20,6 +22,17 @@ class BattleRobot(
             compose.onNodeWithTag(TestTags.move(slot)).assertIsEnabled()
         }
     }
+
+    /** Waits until move [slot]'s tile shows [text], e.g. its effectiveness "2× super effective". */
+    fun assertMoveShows(
+        slot: Int,
+        text: String,
+    ) {
+        compose.awaitText(TestTags.move(slot), text)
+    }
+
+    /** Checks move [slot]'s tile says nothing about effectiveness, as for a status move. */
+    fun assertMoveHasNoEffectiveness(slot: Int) = assertNoEffectiveness(TestTags.move(slot))
 
     fun chooseMove(slot: Int) {
         compose.onNodeWithTag(TestTags.move(slot)).performClick()
@@ -162,6 +175,9 @@ class BattleRobot(
         compose.awaitText(TestTags.target(target), label)
     }
 
+    /** Checks the target button for [target] says nothing about effectiveness. */
+    fun assertTargetHasNoEffectiveness(target: TargetLoc) = assertNoEffectiveness(TestTags.target(target))
+
     /** Closes the target picker with its own Back, returning to the moves. */
     fun cancelTarget() {
         compose.onNodeWithTag(TestTags.BATTLE_TARGET_CANCEL).performClick()
@@ -209,5 +225,14 @@ class BattleRobot(
 
     fun leave() {
         compose.onNodeWithTag(TestTags.BATTLE_LEAVE).performClick()
+    }
+
+    private fun assertNoEffectiveness(tag: String) {
+        compose.onNodeWithTag(tag).assert(hasText(MULTIPLIER_SIGN, substring = true).not())
+    }
+
+    private companion object {
+        /** In every multiplier label, and in nothing else on a tile or target button. */
+        const val MULTIPLIER_SIGN = "×"
     }
 }

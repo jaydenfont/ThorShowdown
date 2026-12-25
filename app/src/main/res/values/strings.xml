@@ -3,6 +3,9 @@
 
     <!-- Top screen -->
     <string name="top_log_in_below">Log in on the bottom screen</string>
+    <string name="top_reconnecting">Connection lost. Reconnecting…</string>
+    <string name="reconnect_banner">Connection lost. Reconnecting… (attempt %1$d)</string>
+    <string name="reconnect_log_out">Log out</string>
     <string name="top_no_battle">Logged in as %1$s. No battle yet: find one on the bottom screen.</string>
 
     <!-- Login (bottom screen) -->
@@ -150,6 +153,7 @@
     <string name="battle_result_won">You won!</string>
     <string name="battle_result_lost">You lost.</string>
     <string name="battle_result_tied">It\x27s a tie.</string>
+    <string name="battle_result_expired">This battle timed out and ended while you were disconnected.</string>
     <string name="battle_forfeit_title">Forfeit this battle?</string>
     <string name="battle_forfeit_text">It counts as a loss.</string>
     <string name="battle_forfeit_confirm">Forfeit</string>
@@ -188,6 +192,7 @@
     <string name="lobby_error_interrupted">Search stopped: %1$s Search again to keep looking.</string>
     <string name="lobby_error_no_response">Showdown didn\'t respond to the search. Try again.</string>
     <string name="lobby_error_send_failed">Not connected to Showdown. Try again.</string>
+    <string name="lobby_error_connection_lost">Search stopped: the connection was lost. Search again once it\'s back.</string>
 
     <!-- Teams (bottom screen) -->
     <string name="teams_title">Teams</string>

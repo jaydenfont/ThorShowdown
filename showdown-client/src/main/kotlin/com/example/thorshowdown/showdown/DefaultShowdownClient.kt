@@ -26,6 +26,9 @@ public class DefaultShowdownClient(
 
     @Volatile private var connected = false
 
+    /** Set by [disconnect], so the close that follows is reported as ours rather than a drop. */
+    @Volatile private var closing = false
+
     /** Challstr of the current connection; a new one arrives with every connection. */
     private val latestChallstr = MutableStateFlow<String?>(null)
 
@@ -33,12 +36,14 @@ public class DefaultShowdownClient(
         if (connected) return
         logger.info { "Connecting to ${config.socketUrl}" }
         transport.open(config.socketUrl)
+        closing = false
         connected = true
         mutableEvents.emit(ShowdownEvent.Connected)
         scope.launch { transport.incoming.first(::handleUntilClosed) }
     }
 
     override suspend fun disconnect() {
+        closing = true
         connected = false
         transport.close()
     }
@@ -149,10 +154,11 @@ public class DefaultShowdownClient(
                 false
             }
             is TransportEvent.Closed -> {
-                logger.info { "Disconnected: ${event.reason ?: CLOSED_BY_CLIENT_MESSAGE}" }
+                val closedByClient = closing
+                logger.info { "Disconnected: ${event.reason ?: CLOSED_BY_CLIENT_MESSAGE} (closed by client: $closedByClient)" }
                 connected = false
                 latestChallstr.value = null
-                mutableEvents.emit(ShowdownEvent.Disconnected(event.reason))
+                mutableEvents.emit(ShowdownEvent.Disconnected(event.reason, closedByClient))
                 true
             }
         }

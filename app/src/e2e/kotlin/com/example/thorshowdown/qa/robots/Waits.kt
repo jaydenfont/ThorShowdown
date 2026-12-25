@@ -34,6 +34,12 @@ fun ComposeTestRule.awaitTextWithin(
     waitUntilAtLeastOneExists(hasAnyAncestor(hasTestTag(tag)) and hasText(text, substring = true), SCREEN_TIMEOUT_MILLIS)
 }
 
+/** Waits until no node tagged [tag] is left on either screen. */
+@OptIn(ExperimentalTestApi::class)
+fun ComposeTestRule.awaitGone(tag: String) {
+    waitUntilDoesNotExist(hasTestTag(tag), SCREEN_TIMEOUT_MILLIS)
+}
+
 /** Waits until the node tagged [tag] is selected, e.g. a picked card. */
 @OptIn(ExperimentalTestApi::class)
 fun ComposeTestRule.awaitSelected(tag: String) {

@@ -22,7 +22,12 @@ public object ProtocolParser {
             Protocol.MessageType.INACTIVE_OFF to 1,
             Protocol.MessageType.UPDATE_SEARCH to 1,
             Protocol.MessageType.REQUEST to 1,
+            Protocol.MessageType.SENT_CHOICE to 1,
+            Protocol.MessageType.NO_INIT to 2,
         )
+
+    /** `|noinit|` reasons that mean this connection isn't in the room; `rename` isn't one of them. */
+    private val JOIN_FAILURES = setOf(Protocol.NoInitReason.NONEXISTENT, Protocol.NoInitReason.JOIN_FAILED)
 
     /** Parses one raw WebSocket text message, which may contain several rooms' lines. */
     public fun parse(raw: String): List<ShowdownEvent> {
@@ -67,6 +72,8 @@ public object ProtocolParser {
                 Protocol.MessageType.INIT -> RoomType.fromWireName(fields.first())?.let { ShowdownEvent.RoomInit(roomId, it) }
                 Protocol.MessageType.TITLE -> ShowdownEvent.Title(roomId, fields.first())
                 Protocol.MessageType.DEINIT -> ShowdownEvent.RoomDeinit(roomId)
+                Protocol.MessageType.NO_INIT -> return noInit(roomId, fields)
+                Protocol.MessageType.SENT_CHOICE -> ShowdownEvent.SentChoice(roomId, fields.first())
                 Protocol.MessageType.WIN -> ShowdownEvent.Win(roomId, fields.first())
                 Protocol.MessageType.TIE -> ShowdownEvent.Tie(roomId)
                 Protocol.MessageType.ERROR -> ShowdownEvent.BattleError(roomId, fields.first())
@@ -92,6 +99,17 @@ public object ProtocolParser {
         BattleLineParser.parse(roomId, type, fields).also {
             if (it == null) logger.warning("Malformed |$type| line in room '$roomId'; keeping it as Unparsed")
         }
+
+    /** A failed join becomes [ShowdownEvent.RoomJoinFailed]; any other `|noinit|` stays unparsed. */
+    private fun noInit(
+        roomId: String,
+        fields: List<String>,
+    ): ShowdownEvent {
+        val reason = fields.first()
+        val message = fields.getOrNull(1)
+        if (reason !in JOIN_FAILURES || message == null) return unparsed(roomId, Protocol.MessageType.NO_INIT, fields)
+        return ShowdownEvent.RoomJoinFailed(roomId, message)
+    }
 
     private fun updateUser(fields: List<String>): ShowdownEvent.UpdateUser? {
         if (fields.size < 3) return null

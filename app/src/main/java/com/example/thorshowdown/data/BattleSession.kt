@@ -28,6 +28,8 @@ data class BattleSession(
     val field: BattleField = BattleField(),
     /** Both teams as team preview showed them; empty in formats without team preview. */
     val preview: TeamPreview = TeamPreview(),
+    /** How many times the room was rejoined (and rebuilt from the server's replay) after a reconnect. */
+    val rejoins: Int = 0,
 ) {
     /** Whether the player has a choice to make right now. */
     val awaitingChoice: Boolean
@@ -43,6 +45,7 @@ enum class BattleResult {
     Won,
     Lost,
     Tied,
+    Expired,
 }
 
 /** All battle sessions in creation order, plus the one being shown. */

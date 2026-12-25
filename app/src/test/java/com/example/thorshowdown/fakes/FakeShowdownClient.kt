@@ -79,7 +79,13 @@ class FakeShowdownClient(
 
     override suspend fun cancelSearch() = record(SearchCommand.CancelSearch)
 
-    override suspend fun join(roomId: String) = Unit
+    /** Rooms joined, in order. */
+    val joins = mutableListOf<String>()
+
+    override suspend fun join(roomId: String) {
+        commandFailure?.let { throw it }
+        joins += roomId
+    }
 
     override suspend fun leave(roomId: String) = record(RoomCommand.Leave(roomId))
 

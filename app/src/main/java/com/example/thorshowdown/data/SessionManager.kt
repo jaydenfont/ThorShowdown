@@ -31,6 +31,8 @@ class SessionManager(
         when (event) {
             is ShowdownEvent.RoomInit -> if (event.type == RoomType.BATTLE) startSession(event.roomId)
             is ShowdownEvent.RoomDeinit -> endSession(event.roomId)
+            is ShowdownEvent.RoomJoinFailed -> updateSession(event.roomId) { it.expired() }
+            is ShowdownEvent.SentChoice -> updateSession(event.roomId) { it.copy(waitingForOpponent = true) }
             is ShowdownEvent.Title -> updateSession(event.roomId) { it.copy(title = event.title) }
             is ShowdownEvent.Request -> updateSession(event.roomId) { it.withRequest(event.request) }
             is ShowdownEvent.Turn -> updateSession(event.roomId) { it.copy(turn = event.number, log = it.log.handle(event)) }
@@ -117,9 +119,17 @@ class SessionManager(
         send(roomId) { client.forfeit(roomId) }
     }
 
-    /** Leaves [roomId], forfeiting first if the battle isn't over. The session goes on `|deinit|`. */
+    /**
+     * Leaves [roomId], forfeiting first if the battle isn't over. The session goes on `|deinit|`, except
+     * for an [BattleResult.Expired] battle: its room is gone from the server, so it's removed straight away.
+     */
     suspend fun leave(roomId: String) {
-        val unfinished = mutableState.value.sessions[roomId]?.result == null
+        val result = mutableState.value.sessions[roomId]?.result
+        if (result == BattleResult.Expired) {
+            endSession(roomId)
+            return
+        }
+        val unfinished = result == null
         if (unfinished && !send(roomId) { client.forfeit(roomId) }) return
         send(roomId) { client.leave(roomId) }
     }
@@ -175,6 +185,9 @@ class SessionManager(
         return false
     }
 
+    /** The server no longer has this battle: it timed out and ended while we were disconnected. */
+    private fun BattleSession.expired(): BattleSession = copy(result = BattleResult.Expired, waitingForOpponent = false)
+
     private fun BattleSession.withRequest(request: BattleRequest): BattleSession =
         copy(request = request, waitingForOpponent = request.wait, lastError = null)
 
@@ -192,9 +205,20 @@ class SessionManager(
         return if (ourName != null && toId(ourName) == toId(winner)) BattleResult.Won else BattleResult.Lost
     }
 
+    /**
+     * A new battle becomes current. A battle we already have was rejoined: the server replays it from the
+     * start, so it's rebuilt from scratch rather than added to, and whichever room was current stays current.
+     */
     private fun startSession(roomId: String) {
-        logger.info { "Battle started: $roomId" }
-        mutableState.update { SessionsState(it.sessions + (roomId to BattleSession(roomId)), currentRoomId = roomId) }
+        mutableState.update { state ->
+            val known = state.sessions[roomId]
+            if (known == null) {
+                SessionsState(state.sessions + (roomId to BattleSession(roomId)), currentRoomId = roomId)
+            } else {
+                state.copy(sessions = state.sessions + (roomId to BattleSession(roomId, rejoins = known.rejoins + 1)))
+            }
+        }
+        logger.info { "Battle room opened: $roomId" }
     }
 
     /** Removes [roomId]; if it was current, the most recently created remaining session takes over. */

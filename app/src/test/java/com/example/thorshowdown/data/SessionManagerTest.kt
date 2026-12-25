@@ -684,6 +684,105 @@ class SessionManagerTest {
         )
     }
 
+    @Test
+    fun SessionManager_RoomInitForAKnownRoom_RebuildsItFromTheReplay() {
+        startBattles(BATTLE_1)
+        sessions.handle(ShowdownEvent.Title(BATTLE_1, TITLE))
+        sessions.handle(requestEvent(BATTLE_1, rqid = 3))
+        sessions.handle(ShowdownEvent.Turn(BATTLE_1, 4))
+
+        sessions.handle(ShowdownEvent.RoomInit(BATTLE_1, RoomType.BATTLE))
+
+        val session =
+            sessions.state.value.sessions
+                .getValue(BATTLE_1)
+        assertEquals(BattleSession(BATTLE_1, rejoins = 1), session)
+    }
+
+    @Test
+    fun SessionManager_ReplayAfterARejoin_IsNotAddedTwice() {
+        startBattles(BATTLE_1)
+        sessions.handle(ShowdownEvent.Fainted(BATTLE_1, PokemonRef("p2", "a", "Garchomp")))
+
+        sessions.handle(ShowdownEvent.RoomInit(BATTLE_1, RoomType.BATTLE))
+        sessions.handle(ShowdownEvent.Fainted(BATTLE_1, PokemonRef("p2", "a", "Garchomp")))
+
+        val log =
+            sessions.state.value.sessions
+                .getValue(BATTLE_1)
+                .log
+        assertEquals(listOf(BattleLogEntry.Fainted(PokemonRef("p2", "a", "Garchomp"))), log.turns.single().entries)
+    }
+
+    @Test
+    fun SessionManager_RejoinOfABattleInTheBackground_KeepsTheCurrentRoom() {
+        startBattles(BATTLE_1, BATTLE_2)
+
+        sessions.handle(ShowdownEvent.RoomInit(BATTLE_1, RoomType.BATTLE))
+
+        val state = sessions.state.value
+        assertEquals(BATTLE_2, state.currentRoomId)
+        assertEquals(listOf(BATTLE_1, BATTLE_2), state.sessions.keys.toList())
+    }
+
+    @Test
+    fun SessionManager_SentChoiceAfterARejoin_WaitsAndAllowsUndo() {
+        startBattles(BATTLE_1)
+        sessions.handle(requestEvent(BATTLE_1, rqid = 3))
+
+        sessions.handle(ShowdownEvent.SentChoice(BATTLE_1, MOVE_1_CHOICE))
+
+        val session =
+            sessions.state.value.sessions
+                .getValue(BATTLE_1)
+        assertTrue(session.waitingForOpponent)
+        assertFalse(session.awaitingChoice)
+        assertTrue(session.canUndo)
+    }
+
+    @Test
+    fun SessionManager_JoinFailedForAKnownRoom_EndsTheBattleAsExpiredAndKeepsIt() {
+        startBattles(BATTLE_1, BATTLE_2)
+        sessions.handle(requestEvent(BATTLE_2, rqid = 4))
+        sessions.handle(ShowdownEvent.SentChoice(BATTLE_2, MOVE_1_CHOICE))
+
+        sessions.handle(ShowdownEvent.RoomJoinFailed(BATTLE_2, ROOM_GONE))
+
+        val state = sessions.state.value
+        val expired = state.sessions.getValue(BATTLE_2)
+        assertEquals(BattleResult.Expired, expired.result)
+        assertFalse(expired.awaitingChoice)
+        assertFalse(expired.canUndo)
+        assertEquals(BATTLE_2, state.currentRoomId)
+    }
+
+    @Test
+    fun SessionManager_JoinFailedForAnUnknownRoom_AddsNoSession() {
+        startBattles(BATTLE_1)
+
+        sessions.handle(ShowdownEvent.RoomJoinFailed(BATTLE_2, ROOM_GONE))
+
+        assertEquals(
+            listOf(BATTLE_1),
+            sessions.state.value.sessions.keys
+                .toList(),
+        )
+    }
+
+    @Test
+    fun SessionManager_LeaveExpiredBattle_RemovesItWithoutSendingAnything() =
+        runTest {
+            startBattles(BATTLE_1, BATTLE_2)
+            sessions.handle(ShowdownEvent.RoomJoinFailed(BATTLE_2, ROOM_GONE))
+
+            sessions.leave(BATTLE_2)
+
+            val state = sessions.state.value
+            assertEquals(emptyList<RoomCommand>(), client.roomCommands)
+            assertEquals(listOf(BATTLE_1), state.sessions.keys.toList())
+            assertEquals(BATTLE_1, state.currentRoomId)
+        }
+
     private fun requestEvent(
         roomId: String,
         rqid: Int,
@@ -720,6 +819,8 @@ class SessionManagerTest {
         const val TIME_LEFT_MESSAGE = "Time left: 120 sec this turn | 240 sec total"
         const val OPPONENT_WARNING = "Bob has 60 seconds left."
         const val TIMER_OFF_MESSAGE = "Battle timer is now OFF."
+        const val ROOM_GONE = "The room does not exist."
+        const val MOVE_1_CHOICE = "move 1"
         const val INVALID_CHOICE = "[Invalid choice] Can't move: Gengar's Shadow Ball is disabled"
     }
 }

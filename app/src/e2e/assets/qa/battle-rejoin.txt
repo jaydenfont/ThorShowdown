@@ -1,0 +1,38 @@
+>battle-gen9randombattle-qa1
+|init|battle
+|title|qa-player vs. qa-opponent
+|player|p1|qa-player|1|
+|player|p2|qa-opponent|2|
+|teamsize|p1|6
+|teamsize|p2|6
+|gametype|singles
+|gen|9
+|tier|[Gen 9] Random Battle
+|
+|start
+|switch|p1a: Gengar|Gengar, L82, M|241/241
+|switch|p2a: Dragapult|Dragapult, L82, F|100/100
+|turn|1
+|
+|switch|p1a: Lucario|Lucario, L81, M|252/252
+|-terastallize|p2a: Dragapult|Ghost
+|-weather|RainDance
+|move|p1a: Lucario|Swords Dance|p1a: Lucario
+|-boost|p1a: Lucario|atk|2
+|-status|p2a: Dragapult|brn
+|-damage|p2a: Dragapult|60/100|[from] brn
+|-heal|p2a: Dragapult|70/100|[from] item: Leftovers
+|-curestatus|p2a: Dragapult|brn
+|cant|p2a: Dragapult|par
+|move|p2a: Dragapult|Draco Meteor|p1a: Lucario
+|-damage|p1a: Lucario|100/252
+|-damage|p1a: Lucario|0 fnt
+|faint|p1a: Lucario
+|upkeep
+|
+|switch|p1a: Landorus-Therian|Landorus-Therian, L78, M|300/300
+|turn|2
+---
+>battle-gen9randombattle-qa1
+|request|{"active":[{"moves":[{"move":"Earthquake","id":"earthquake","pp":16,"maxpp":16,"target":"allAdjacent","disabled":false},{"move":"U-turn","id":"uturn","pp":32,"maxpp":32,"target":"normal","disabled":false},{"move":"Stealth Rock","id":"stealthrock","pp":32,"maxpp":32,"target":"foeSide","disabled":false},{"move":"Stone Edge","id":"stoneedge","pp":8,"maxpp":8,"target":"normal","disabled":false}],"canTerastallize":"Ground"}],"side":{"name":"qa-player","id":"p1","pokemon":[{"ident":"p1: Landorus-Therian","details":"Landorus-Therian, L78, M","condition":"300/300","active":true,"moves":["earthquake","uturn","stealthrock","stoneedge"],"item":"leftovers","ability":"intimidate"},{"ident":"p1: Gengar","details":"Gengar, L82, M","condition":"241/241","active":false,"moves":["shadowball","sludgewave","focusblast","nastyplot"],"item":"choicespecs","ability":"cursedbody"},{"ident":"p1: Lucario","details":"Lucario, L81, M","condition":"0 fnt","active":false,"moves":["closecombat","extremespeed","swordsdance","icepunch"],"item":"lifeorb","ability":"innerfocus"},{"ident":"p1: Ting-Lu","details":"Ting-Lu, L79, M","condition":"350/350","active":false,"moves":["earthquake","ruination","whirlwind","stealthrock"],"item":"leftovers","ability":"vesselofruin"},{"ident":"p1: Rotom-Wash","details":"Rotom-Wash, L80, M","condition":"260/260","active":false,"moves":["hydropump","voltswitch","willowisp","painsplit"],"item":"leftovers","ability":"levitate"},{"ident":"p1: Iron Valiant","details":"Iron Valiant, L82, M","condition":"280/280","active":false,"moves":["closecombat","moonblast","knockoff","swordsdance"],"item":"boosterenergy","ability":"quarkdrive"}]},"rqid":4}
+|sentchoice|move 1

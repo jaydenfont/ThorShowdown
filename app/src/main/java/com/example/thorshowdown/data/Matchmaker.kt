@@ -37,9 +37,15 @@ class Matchmaker(
             is ShowdownEvent.UpdateSearch -> onUpdateSearch(event.searching)
             is ShowdownEvent.Popup -> onPopup(event.message)
             is ShowdownEvent.PrivateMessage -> if (event.from == ShowdownEvent.PrivateMessage.SYSTEM_SENDER) onServerMessage(event.message)
-            is ShowdownEvent.Disconnected -> _state.value = SearchState.Idle()
+            is ShowdownEvent.Disconnected -> onDisconnected(event.closedByClient)
             else -> Unit
         }
+    }
+
+    /** The server drops a search with the connection; a drop mid-search is reported, a logout isn't. */
+    private fun onDisconnected(closedByClient: Boolean) {
+        val wasSearching = _state.value !is SearchState.Idle
+        _state.value = if (wasSearching && !closedByClient) SearchState.Idle(SearchError.ConnectionLost) else SearchState.Idle()
     }
 
     /**

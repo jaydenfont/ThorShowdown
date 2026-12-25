@@ -139,7 +139,7 @@ class ShowdownClientTest {
 
             client.disconnect()
 
-            assertEquals(listOf(ShowdownEvent.Connected, ShowdownEvent.Disconnected(reason = null)), events)
+            assertEquals(listOf(ShowdownEvent.Connected, ShowdownEvent.Disconnected(reason = null, closedByClient = true)), events)
             assertThrows(NotConnectedException::class.java) {
                 runBlocking { client.search("gen9randombattle") }
             }
@@ -154,10 +154,43 @@ class ShowdownClientTest {
 
             server.drop(reason = "server restart")
 
-            assertEquals(listOf(ShowdownEvent.Connected, ShowdownEvent.Disconnected(reason = "server restart")), events)
+            assertEquals(
+                listOf(ShowdownEvent.Connected, ShowdownEvent.Disconnected(reason = "server restart", closedByClient = false)),
+                events,
+            )
             assertThrows(NotConnectedException::class.java) {
                 runBlocking { client.search("gen9randombattle") }
             }
+        }
+
+    @Test
+    fun ShowdownClient_ConnectAfterServerDrop_OpensANewConnection() =
+        runTest(UnconfinedTestDispatcher()) {
+            val client = newClient()
+            val events = collectEvents(client)
+            client.connect()
+            server.drop(reason = "network lost")
+
+            client.connect()
+            client.search("gen9randombattle")
+
+            assertEquals(2, server.openCount)
+            assertEquals(ShowdownEvent.Connected, events.last())
+            assertEquals(listOf("|/search gen9randombattle"), server.sent)
+        }
+
+    @Test
+    fun ShowdownClient_ServerDropAfterAnEarlierDisconnect_IsNotClosedByClient() =
+        runTest(UnconfinedTestDispatcher()) {
+            val client = newClient()
+            val events = collectEvents(client)
+            client.connect()
+            client.disconnect()
+            client.connect()
+
+            server.drop(reason = "network lost")
+
+            assertEquals(ShowdownEvent.Disconnected(reason = "network lost", closedByClient = false), events.last())
         }
 
     @Test

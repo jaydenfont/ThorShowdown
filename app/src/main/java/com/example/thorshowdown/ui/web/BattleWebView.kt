@@ -27,11 +27,13 @@ private const val INSTALL_FUNCTION = "thorShowdownInstall"
 
 /**
  * The Showdown web client showing battle [roomId] (or a blank page when null), view only.
- * One WebView lives as long as this composable; changing [roomId] loads that room's page.
+ * One WebView lives as long as this composable; changing [roomId] loads that room's page, and so does
+ * raising [load] (after a reconnect), which gives the web client a fresh connection to the room.
  */
 @Composable
 fun BattleWebView(
     roomId: String?,
+    load: Int,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -40,15 +42,28 @@ fun BattleWebView(
     AndroidView(
         factory = { webView },
         modifier = modifier,
-        update = { it.show(ShowdownUrls.roomUrl(roomId)) },
+        update = { it.show(ShowdownUrls.roomUrl(roomId), load) },
     )
 }
 
-/** Loads [url] unless it's already the page being shown; tracked by us, since Showdown rewrites its own URL. */
-private fun WebView.show(url: String) {
-    if (tag == url) return
-    tag = url
-    logger.info { "Showing $url" }
+/** What the WebView was last told to show: a page, and which load of it. */
+private data class Shown(
+    val url: String,
+    val load: Int,
+)
+
+/**
+ * Loads [url] unless it's already the page being shown at this [load]; tracked by us, since Showdown
+ * rewrites its own URL.
+ */
+private fun WebView.show(
+    url: String,
+    load: Int,
+) {
+    val wanted = Shown(url, load)
+    if (tag == wanted) return
+    tag = wanted
+    logger.info { "Showing $url (load $load)" }
     loadUrl(url)
 }
 

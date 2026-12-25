@@ -49,6 +49,20 @@ class BattleRobot(
         compose.awaitTag(TestTags.BATTLE_UNDO)
     }
 
+    /** Waits for the "reconnecting" banner and scrim on the bottom screen and the bar on the top one. */
+    fun assertReconnecting() {
+        compose.awaitTag(TestTags.RECONNECT_BANNER)
+        compose.awaitTag(TestTags.RECONNECT_SCRIM)
+        compose.awaitTag(TestTags.TOP_RECONNECTING)
+    }
+
+    /** Waits until the connection is back: the banner, scrim and top bar are gone. */
+    fun assertReconnected() {
+        compose.awaitGone(TestTags.RECONNECT_BANNER)
+        compose.awaitGone(TestTags.RECONNECT_SCRIM)
+        compose.awaitGone(TestTags.TOP_RECONNECTING)
+    }
+
     fun undo() {
         compose.onNodeWithTag(TestTags.BATTLE_UNDO).performClick()
     }
@@ -189,6 +203,12 @@ class BattleRobot(
     /** Waits for the finished state: the result and Leave battle. */
     fun assertFinished() {
         compose.awaitTag(TestTags.BATTLE_RESULT)
+        compose.awaitTag(TestTags.BATTLE_LEAVE)
+    }
+
+    /** Waits for the finished battle with [message] as its result, and Leave. */
+    fun assertFinishedWith(message: String) {
+        compose.awaitText(TestTags.BATTLE_RESULT, message)
         compose.awaitTag(TestTags.BATTLE_LEAVE)
     }
 

@@ -37,4 +37,7 @@ sealed interface SearchError {
 
     /** The command couldn't be sent. */
     data object SendFailed : SearchError
+
+    /** The connection dropped; the server drops the search with it. */
+    data object ConnectionLost : SearchError
 }

@@ -42,6 +42,19 @@ enum class Fixture(
     /** Landorus-Therian sent in; the turn-2 request (rqid 4). */
     TurnTwo("battle-turn-two.txt"),
 
+    /**
+     * The server's answer to rejoining the room after a reconnect (#12), built from the files above: the
+     * room init and every battle line up to turn 2 in one message (the replay), then the turn-2 request
+     * (rqid 4) with `|sentchoice|move 1`, since Earthquake was chosen before the drop.
+     */
+    Rejoin("battle-rejoin.txt"),
+
+    /**
+     * The server's answer to `/join` for a room that's gone: the battle timed out and ended while we were
+     * disconnected (the text follows the server's `users.ts`).
+     */
+    Expired("battle-expired.txt"),
+
     /** The server's answer to a forfeit: qa-opponent wins. */
     Forfeited("battle-forfeited.txt"),
 

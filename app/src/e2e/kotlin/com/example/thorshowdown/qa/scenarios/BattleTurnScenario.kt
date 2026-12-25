@@ -1,24 +1,30 @@
 package com.example.thorshowdown.qa.scenarios
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.example.thorshowdown.qa.Canaries
 import com.example.thorshowdown.qa.Fixture
 import com.example.thorshowdown.qa.QaRule
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Team preview, then one turn of a battle: pick Gengar to lead, confirm, undo and confirm again;
  * then choose a move and undo it, switch to Lucario, which faints, then the
- * forced switch to Landorus-Therian, then opens the battle log. Spec: e2e/qa/scenarios/BattleTurn.md.
+ * forced switch to Landorus-Therian, then opens the battle log. On turn 2 a move is chosen and the
+ * connection drops: the app reconnects, rejoins the room and shows the turn as already chosen (#12).
+ * Then it drops again and the room is gone: the battle shows as timed out, and Leave returns to the menu.
+ * Spec: e2e/qa/scenarios/BattleTurn.md.
  */
 @RunWith(AndroidJUnit4::class)
 class BattleTurnScenario {
     @get:Rule val qa = QaRule()
 
     @Test
-    fun BattleTurn_PickLeadThenChooseUndoSwitchAndForcedSwitch_SendsEachChoice() =
+    fun BattleTurn_PickLeadThenChooseUndoSwitchForcedSwitchAndReconnect_SendsEachChoiceAndRejoinsOrExpires() =
         runBlocking {
             qa.logInToMenu()
             Fixture.TeamPreview.pushTo(qa.server)
@@ -71,6 +77,35 @@ class BattleTurnScenario {
             qa.checkpoint(BattleTurnCheckpoint.LogOpen)
             qa.battle.back()
             qa.battle.assertMovesShown(count = MOVE_COUNT)
+
+            qa.battle.chooseMove(1)
+            qa.server.awaitSent(MOVE_1)
+            qa.battle.assertWaitingWithUndo()
+            // Failing sends keep each reconnect attempt failing until the banner has been captured.
+            qa.server.failSends = true
+            qa.server.drop(NETWORK_LOST)
+            qa.battle.assertReconnecting()
+            qa.checkpoint(BattleTurnCheckpoint.Reconnecting)
+
+            qa.server.failSends = false
+            qa.server.awaitSent(JOIN_ROOM, timeout = RECONNECT_TIMEOUT)
+            Fixture.Rejoin.pushTo(qa.server)
+            qa.battle.assertReconnected()
+            qa.battle.assertWaitingWithUndo()
+            qa.checkpoint(BattleTurnCheckpoint.Rejoined)
+
+            qa.server.drop(NETWORK_LOST)
+            qa.battle.assertReconnecting()
+            qa.server.awaitSent(JOIN_ROOM, timeout = RECONNECT_TIMEOUT)
+            Fixture.Expired.pushTo(qa.server)
+            qa.battle.assertReconnected()
+            qa.battle.assertFinishedWith(TIMED_OUT)
+            qa.checkpoint(BattleTurnCheckpoint.Expired)
+
+            qa.battle.leave()
+            qa.menu.assertShownFor(Canaries.USERNAME)
+            assertTrue(qa.server.sent.none { it.contains(LEAVE_COMMAND) })
+            qa.checkpoint(BattleTurnCheckpoint.LeftExpired)
         }
 
     private companion object {
@@ -86,8 +121,29 @@ class BattleTurnScenario {
         const val UNDO = "/choose undo"
         const val SWITCH_TO_LUCARIO = "/choose switch 2"
         const val SWITCH_TO_LANDORUS = "/choose switch 3"
+        const val NETWORK_LOST = "network lost"
+        const val JOIN_ROOM = "/join ${Fixture.ROOM_ID}"
+        const val LEAVE_COMMAND = "/leave"
+        const val TIMED_OUT = "timed out and ended"
+
+        /** Attempts come 1, 2, 4, 8, then every 10 s after the drop, and the checkpoint takes a few seconds. */
+        val RECONNECT_TIMEOUT = 30.seconds
     }
 }
 
 /** Screenshot points; each has a heading in e2e/qa/scenarios/BattleTurn.md. */
-enum class BattleTurnCheckpoint { PreviewShown, LeadPicked, PreviewSent, MovesShown, ChoiceSent, PartyOpen, ForcedSwitch, TurnTwo, LogOpen }
+enum class BattleTurnCheckpoint {
+    PreviewShown,
+    LeadPicked,
+    PreviewSent,
+    MovesShown,
+    ChoiceSent,
+    PartyOpen,
+    ForcedSwitch,
+    TurnTwo,
+    LogOpen,
+    Reconnecting,
+    Rejoined,
+    Expired,
+    LeftExpired,
+}

@@ -144,7 +144,7 @@ class ShowdownRepositoryFormatsTest {
             val repository = repository()
             client.emit(CATALOGUE)
 
-            client.emit(ShowdownEvent.Disconnected(reason = null))
+            client.emit(ShowdownEvent.Disconnected(reason = "network lost", closedByClient = false))
 
             assertEquals(RANDOM_BATTLE, repository.formats.value.selected)
         }

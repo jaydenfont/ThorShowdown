@@ -1,6 +1,5 @@
 package com.example.thorshowdown.ui
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -39,7 +37,10 @@ fun ActiveRoomsScreen(
 ) {
     var leaving by rememberSaveable { mutableStateOf<String?>(null) }
     DialogHost {
-        Column(modifier = Modifier.fillMaxSize().padding(SCREEN_PADDING), verticalArrangement = Arrangement.spacedBy(ITEM_SPACING)) {
+        Column(
+            modifier = Modifier.fillMaxSize().behindDialogs().padding(SCREEN_PADDING),
+            verticalArrangement = Arrangement.spacedBy(ITEM_SPACING),
+        ) {
             Text(stringResource(R.string.menu_active_rooms), style = MaterialTheme.typography.titleMedium)
             if (state.rooms.isEmpty()) {
                 Text(stringResource(R.string.active_rooms_empty), modifier = Modifier.weight(1f).testTag(TestTags.ACTIVE_ROOMS_EMPTY))
@@ -54,13 +55,7 @@ fun ActiveRoomsScreen(
                     }
                 }
             }
-            BackHandler { onAction(UserAction.Back) }
-            OutlinedButton(
-                onClick = { onAction(UserAction.Back) },
-                modifier = Modifier.fillMaxWidth().testTag(TestTags.BATTLE_BACK).focusRing(),
-            ) {
-                Text(stringResource(R.string.battle_back))
-            }
+            BackButton(onBack = { onAction(UserAction.Back) }, testTag = TestTags.BATTLE_BACK)
         }
         leaving?.let { roomId ->
             InlineDialog(
@@ -95,15 +90,15 @@ private fun RoomRow(
     onShow: () -> Unit,
     onLeave: () -> Unit,
 ) {
+    val shape = MaterialTheme.shapes.medium
     Surface(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .focusRing(
-                    MaterialTheme.shapes.medium,
-                ).clickable(onClick = onShow)
+                .focusRing(shape)
+                .clickable(onClick = onShow)
                 .testTag(TestTags.ACTIVE_ROOMS_ROW),
-        shape = MaterialTheme.shapes.medium,
+        shape = shape,
         tonalElevation = 2.dp,
     ) {
         Row(modifier = Modifier.padding(ROW_PADDING), verticalAlignment = Alignment.CenterVertically) {

@@ -61,6 +61,29 @@ class OpenDialogsTest {
         assertFalse(dialogs.isTop(FIRST))
     }
 
+    @Test
+    fun OpenDialogs_NoneOpened_NoneIsOpen() {
+        assertFalse(dialogs.isAnyOpen)
+    }
+
+    @Test
+    fun OpenDialogs_OneOpened_OneIsOpen() {
+        dialogs.open(FIRST)
+
+        assertTrue(dialogs.isAnyOpen)
+    }
+
+    @Test
+    fun OpenDialogs_LastOneClosed_NoneIsOpen() {
+        dialogs.open(FIRST)
+        dialogs.open(SECOND)
+
+        dialogs.close(FIRST)
+        dialogs.close(SECOND)
+
+        assertFalse(dialogs.isAnyOpen)
+    }
+
     private companion object {
         val FIRST = Any()
         val SECOND = Any()

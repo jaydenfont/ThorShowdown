@@ -3,6 +3,7 @@ package com.example.thorshowdown.ui
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -15,6 +16,15 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+
+/** A held key repeats faster than a step animates, so its repeats jump instead of queueing animations. */
+private suspend fun scrollBy(
+    state: ScrollableState,
+    delta: Float,
+    held: Boolean,
+) {
+    if (held) state.scrollBy(delta) else state.animateScrollBy(delta)
+}
 
 private val KEY_SCROLL_STEP = 120.dp
 
@@ -36,6 +46,6 @@ fun Modifier.keyScrollable(state: ScrollableState): Modifier {
                     event.key == Key.DirectionUp && state.canScrollBackward -> -step
                     else -> null
                 }
-            delta?.let { scope.launch { state.animateScrollBy(it) } } != null
+            delta?.let { scope.launch { scrollBy(state, it, held = event.nativeKeyEvent.repeatCount > 0) } } != null
         }.focusable()
 }

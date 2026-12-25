@@ -13,7 +13,8 @@ import org.junit.runner.RunWith
 
 /**
  * Forfeit a battle after confirming, see the loss, then leave back to the menu, all with the buttons
- * (#9): A presses the focused control, the D-pad can't leave the dialog, B closes it.
+ * (#9): A presses the focused control, the D-pad can't leave the dialog, B closes it and focus goes
+ * back to Forfeit.
  * Spec: e2e/qa/scenarios/ForfeitAndLeave.md.
  */
 @RunWith(AndroidJUnit4::class)
@@ -35,17 +36,18 @@ class ForfeitAndLeaveScenario {
 
             qa.gamepad.press(PadKey.A)
             qa.gamepad.awaitFocused(TestTags.BATTLE_FORFEIT_DISMISS)
-            qa.gamepad.press(PadKey.Up)
-            qa.gamepad.press(PadKey.Left)
-            qa.gamepad.assertFocusOnOneOf(TestTags.BATTLE_FORFEIT_DISMISS, TestTags.BATTLE_FORFEIT_CONFIRM)
+            // Every way out: Up and Down stay put, Right and Left move between the two buttons.
+            listOf(PadKey.Up, PadKey.Down, PadKey.Right, PadKey.Left).forEach(qa.gamepad::press)
+            qa.gamepad.assertFocused(TestTags.BATTLE_FORFEIT_DISMISS)
             qa.checkpoint(ForfeitAndLeaveCheckpoint.ConfirmForfeit)
 
             qa.gamepad.press(PadKey.B)
             qa.battle.assertNoForfeitDialog()
             qa.battle.assertMovesShown(count = MOVE_COUNT)
+            qa.gamepad.awaitFocused(TestTags.BATTLE_FORFEIT)
+            check(qa.server.sent.none { FORFEIT in it }) { FORFEITED_ON_B }
             qa.checkpoint(ForfeitAndLeaveCheckpoint.DialogClosedWithB)
 
-            qa.gamepad.moveFocusTo(TestTags.BATTLE_FORFEIT)
             qa.gamepad.press(PadKey.A)
             qa.gamepad.moveFocusTo(TestTags.BATTLE_FORFEIT_CONFIRM)
             qa.gamepad.press(PadKey.A)
@@ -66,6 +68,7 @@ class ForfeitAndLeaveScenario {
     private companion object {
         const val MOVE_COUNT = 4
         const val FORFEIT = "/forfeit"
+        const val FORFEITED_ON_B = "B sent /forfeit instead of only closing the dialog"
         const val LEAVE = "/leave ${Fixture.ROOM_ID}"
     }
 }

@@ -1,6 +1,5 @@
 package com.example.thorshowdown.ui
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -8,7 +7,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -67,10 +65,7 @@ fun ColumnScope.LogPanel(
             }
         }
     }
-    BackHandler(onBack = onBack)
-    OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth().testTag(TestTags.BATTLE_BACK).focusRing()) {
-        Text(stringResource(R.string.battle_back))
-    }
+    BackButton(onBack = onBack, testTag = TestTags.BATTLE_BACK)
 }
 
 /** Turn 0 is the opening, before the first turn: the lead Pokémon switching in. */

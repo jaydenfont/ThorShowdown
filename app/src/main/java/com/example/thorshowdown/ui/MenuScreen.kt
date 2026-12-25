@@ -42,7 +42,12 @@ fun MenuScreen(
     var pickingTeam by rememberSaveable { mutableStateOf(false) }
     DialogHost {
         Column(
-            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(SCREEN_PADDING),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .behindDialogs()
+                    .verticalScroll(rememberScrollState())
+                    .padding(SCREEN_PADDING),
             verticalArrangement = Arrangement.spacedBy(ITEM_SPACING, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {

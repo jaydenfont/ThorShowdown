@@ -1,6 +1,5 @@
 package com.example.thorshowdown.ui
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -101,7 +100,7 @@ fun BattleScreen(
 
     DialogHost {
         Column(
-            modifier = Modifier.fillMaxSize().padding(SCREEN_PADDING),
+            modifier = Modifier.fillMaxSize().behindDialogs().padding(SCREEN_PADDING),
             verticalArrangement = Arrangement.spacedBy(ITEM_SPACING),
         ) {
             Header(
@@ -428,7 +427,7 @@ private fun SlotHeader(
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(text, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f).testTag(testTag))
         if (canGoBack) {
-            BackHandler(onBack = onBack)
+            ScreenBackHandler(onBack = onBack)
             TextButton(
                 onClick = onBack,
                 modifier = Modifier.testTag(TestTags.BATTLE_SLOT_BACK).focusRing(),
@@ -477,10 +476,7 @@ private fun ColumnScope.TargetPicker(
             }
         }
     }
-    BackHandler(onBack = onCancel)
-    OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth().testTag(TestTags.BATTLE_TARGET_CANCEL).focusRing()) {
-        Text(stringResource(R.string.battle_back))
-    }
+    BackButton(onBack = onCancel, testTag = TestTags.BATTLE_TARGET_CANCEL)
 }
 
 /** e.g. "Garchomp (foe, right)"; "Empty" names a position nobody has entered. */
@@ -516,10 +512,7 @@ private fun ColumnScope.PartyPanel(
         )
     }
     Column(modifier = Modifier.weight(1f)) { PartyList(party, canSwitchIn, onSwitchIn) }
-    BackHandler(onBack = onBack)
-    OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth().testTag(TestTags.BATTLE_BACK).focusRing()) {
-        Text(stringResource(R.string.battle_back))
-    }
+    BackButton(onBack = onBack, testTag = TestTags.BATTLE_BACK)
 }
 
 /** All six Pokémon; tapping one shows its details and, when [canSwitchIn] allows, Switch in. */

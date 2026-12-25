@@ -1,6 +1,5 @@
 package com.example.thorshowdown.ui
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxScope
@@ -46,7 +45,10 @@ fun TeamsScreen(
 ) {
     var viewing by rememberSaveable { mutableStateOf<String?>(null) }
     DialogHost {
-        Column(modifier = Modifier.fillMaxSize().padding(SCREEN_PADDING), verticalArrangement = Arrangement.spacedBy(ITEM_SPACING)) {
+        Column(
+            modifier = Modifier.fillMaxSize().behindDialogs().padding(SCREEN_PADDING),
+            verticalArrangement = Arrangement.spacedBy(ITEM_SPACING),
+        ) {
             Text(stringResource(R.string.teams_title), style = MaterialTheme.typography.titleMedium)
             if (state.teams.isEmpty()) {
                 Text(stringResource(R.string.teams_empty), modifier = Modifier.weight(1f).testTag(TestTags.TEAMS_EMPTY))
@@ -61,13 +63,7 @@ fun TeamsScreen(
             ) {
                 Text(stringResource(R.string.teams_import))
             }
-            BackHandler { onAction(UserAction.Back) }
-            OutlinedButton(
-                onClick = { onAction(UserAction.Back) },
-                modifier = Modifier.fillMaxWidth().testTag(TestTags.TEAMS_BACK).focusRing(),
-            ) {
-                Text(stringResource(R.string.battle_back))
-            }
+            BackButton(onBack = { onAction(UserAction.Back) }, testTag = TestTags.TEAMS_BACK)
         }
         state.teams.firstOrNull { it.id == viewing }?.let { team ->
             TeamViewDialog(team, onDelete = { onAction(UserAction.DeleteTeam(team.id)) }, onDismiss = { viewing = null })

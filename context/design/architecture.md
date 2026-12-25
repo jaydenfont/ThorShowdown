@@ -180,13 +180,16 @@ sequenceDiagram
 - Both screens are one app (#14): `BottomScreenLifecycle` observes the activity's lifecycle and shows the
   bottom screen on `onStart`, hides it on `onStop` (Home, Back, recents) and dismisses it on `onDestroy`.
   Hiding keeps the window, so the bottom screen comes back as it was. Back on the bottom screen goes to the
-  activity's `onBackPressedDispatcher`, so it does what Back on the top screen does. Home while the bottom
+  activity's `onBackPressedDispatcher`, so it does what Back on the top screen does: closes what's open,
+  else nothing (#9). Home while the bottom
   screen has focus goes to the bottom display's own home, which the app can't see. Details: [dual_screen.md](dual_screen.md).
 - Creates the single `GameViewModel` shared by both screens.
 - Gamepad input (#9) needs no mapping: Android's default keymap turns A into select and B into Back,
   and Compose moves focus with the D-pad. Back on the bottom screen goes to the `OnBackPressedDispatcher`
   (`BackKeys` in `PresentationBottomScreen`), where a no-op root callback makes Back do nothing when
-  nothing is open. Keys go to the screen touched last (#53). See [gamepad.md](gamepad.md).
+  nothing is open. Screens with dialogs make them modal for focus (`DialogHost.behindDialogs`), and
+  `BlocksInput` turns off focus and Back under the reconnect banner. Keys go to the screen touched last
+  (#53). See [gamepad.md](gamepad.md).
 - Keeps no game logic of its own.
 
 ### TopScreen + WebView (display 0)

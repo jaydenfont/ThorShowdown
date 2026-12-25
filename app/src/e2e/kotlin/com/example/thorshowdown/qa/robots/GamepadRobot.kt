@@ -8,14 +8,19 @@ import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.thorshowdown.qa.shell
 
-/** A key the scenario sends to the bottom screen. A and B go through Android's gamepad fallbacks. */
+/**
+ * A key the scenario sends to the bottom screen. A and B go through the fallbacks in the emulator's
+ * virtual keyboard map (`Virtual.kcm`), which match the Thor's gamepad one (`Generic.kcm`) for them.
+ */
 enum class PadKey(
     val keyCode: String,
 ) {
     A("KEYCODE_BUTTON_A"),
     B("KEYCODE_BUTTON_B"),
     Up("KEYCODE_DPAD_UP"),
+    Down("KEYCODE_DPAD_DOWN"),
     Left("KEYCODE_DPAD_LEFT"),
+    Right("KEYCODE_DPAD_RIGHT"),
 
     /** Not a Thor button: moves focus to the next control, to reach one without depending on the layout. */
     Tab("KEYCODE_TAB"),
@@ -63,9 +68,9 @@ class GamepadRobot(
         compose.waitUntil(FOCUS_TIMEOUT_MILLIS) { isFocused(tag) }
     }
 
-    /** Checks that one of the controls tagged [tags] has focus. */
-    fun assertFocusOnOneOf(vararg tags: String) {
-        check(tags.any(::isFocused)) { "$FOCUS_ELSEWHERE ${tags.joinToString()}" }
+    /** Checks that the control tagged [tag] has focus. */
+    fun assertFocused(tag: String) {
+        check(isFocused(tag)) { "$FOCUS_ELSEWHERE $tag" }
     }
 
     private fun isFocused(tag: String): Boolean = compose.onAllNodes(hasTestTag(tag) and isFocused()).fetchSemanticsNodes().isNotEmpty()
@@ -76,6 +81,6 @@ class GamepadRobot(
         const val MAX_TABS = 30
         const val FOCUS_TIMEOUT_MILLIS = 5_000L
         const val NEVER_FOCUSED = "Tab never reached"
-        const val FOCUS_ELSEWHERE = "Focus is on none of"
+        const val FOCUS_ELSEWHERE = "Focus isn't on"
     }
 }

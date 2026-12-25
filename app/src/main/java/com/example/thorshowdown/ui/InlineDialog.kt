@@ -1,6 +1,5 @@
 package com.example.thorshowdown.ui
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -24,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,11 +31,14 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
 
 private val DIALOG_PADDING = 24.dp
 private val DIALOG_SPACING = 16.dp
@@ -43,8 +46,8 @@ private val DIALOG_MAX_WIDTH = 560.dp
 private val DIALOG_ELEVATION = 6.dp
 private const val SCRIM_ALPHA = 0.32f
 
-/** The dialogs open in the nearest [DialogHost]; one outside any host is always on top. */
-private val LocalOpenDialogs = staticCompositionLocalOf<OpenDialogs?> { null }
+/** The dialogs open in the nearest [DialogHost]; an [InlineDialog] must be inside one. */
+private val LocalOpenDialogs = staticCompositionLocalOf<OpenDialogs> { error("InlineDialog used outside a DialogHost") }
 
 /**
  * A dialog drawn inside the screen's own layout, over [BoxScope]'s content, instead of in a separate
@@ -66,7 +69,7 @@ fun BoxScope.InlineDialog(
     dismissButton: (@Composable () -> Unit)? = null,
 ) {
     val onTop = rememberOnTop()
-    BackHandler(enabled = onTop, onBack = onDismissRequest)
+    ScreenBackHandler(enabled = onTop, onBack = onDismissRequest)
     Box(
         modifier =
             Modifier
@@ -96,19 +99,56 @@ fun BoxScope.InlineDialog(
     }
 }
 
-/** A full-size box for screens that show [InlineDialog]s over their content. */
+/** What a [DialogHost]'s content can use: a [BoxScope] to draw [InlineDialog]s in, and [behindDialogs]. */
+interface DialogHostScope : BoxScope {
+    /**
+     * Marks the screen's own content, behind the dialogs. While a dialog is open focus can't move into
+     * it, and when the last one closes focus goes back to the control that had it (#9).
+     */
+    fun Modifier.behindDialogs(): Modifier
+}
+
+/**
+ * A full-size box for screens that show [InlineDialog]s over their content; the content goes in a
+ * [DialogHostScope.behindDialogs] layout.
+ */
 @Composable
-fun DialogHost(content: @Composable BoxScope.() -> Unit) {
+fun DialogHost(content: @Composable DialogHostScope.() -> Unit) {
     val dialogs = remember { OpenDialogs() }
-    CompositionLocalProvider(LocalOpenDialogs provides dialogs) {
-        Box(modifier = Modifier.fillMaxSize(), content = content)
+    val behind = remember { FocusRequester() }
+    val inputModes = LocalInputModeManager.current
+    LaunchedEffect(dialogs) {
+        snapshotFlow { dialogs.isAnyOpen }.drop(1).filter { open -> !open }.collect {
+            if (inputModes.inputMode == InputMode.Keyboard) behind.requestFocus()
+        }
     }
+    CompositionLocalProvider(LocalOpenDialogs provides dialogs) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            val scope = remember(this) { HostScope(this, dialogs, behind) }
+            scope.content()
+        }
+    }
+}
+
+private class HostScope(
+    box: BoxScope,
+    private val dialogs: OpenDialogs,
+    private val behind: FocusRequester,
+) : DialogHostScope,
+    BoxScope by box {
+    // Two groups: one focusProperties per group, as the restorer sets its own onEnter and onExit.
+    override fun Modifier.behindDialogs(): Modifier =
+        focusProperties { onEnter = { if (dialogs.isAnyOpen) cancelFocusChange() } }
+            .focusGroup()
+            .focusRequester(behind)
+            .focusRestorer()
+            .focusGroup()
 }
 
 /** Registers this dialog with its host while it's shown; returns whether it's the one on top. */
 @Composable
 private fun rememberOnTop(): Boolean {
-    val dialogs = LocalOpenDialogs.current ?: return true
+    val dialogs = LocalOpenDialogs.current
     val dialog = remember { Any() }
     DisposableEffect(dialogs) {
         dialogs.open(dialog)

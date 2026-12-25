@@ -20,15 +20,18 @@ already do most of the work; the app only fills the gaps that show up without to
 | Gap | Fix |
 |---|---|
 | B closed the bottom screen | The bottom screen is a `Presentation` (a dialog), which Back cancels. `PresentationBottomScreen` (#14) makes it not cancelable, and its key listener (`BackKeys`) sends Back to the Activity's `OnBackPressedDispatcher`. The presentation's views get the Activity as their `OnBackPressedDispatcherOwner`, so the bottom screen's `BackHandler`s register there. |
-| B did nothing useful | B does what the on-screen Back or Cancel does: closes an inline dialog, the battle log, the party panel or the target picker, goes back a slot in doubles, leaves Active rooms or Teams. With nothing open it does nothing (a no-op callback registered first in `MainActivity`), so a stray press never leaves a battle or the app. |
+| B did nothing useful | B does what the on-screen Back or Cancel does: closes an inline dialog, the battle log, the party panel or the target picker, goes back a slot in doubles, leaves Active rooms or Teams. Each of those uses `BackButton` (the full-width Back button plus its handler) or `ScreenBackHandler`. With nothing open it does nothing (a no-op callback registered first in `MainActivity`), so a stray press never leaves a battle or the app. |
+| Predictive back could skip the key listener | `targetSdk` is 37, and from Android 16 an app targeting it gets Back as an `OnBackInvokedCallback`, not a `KEYCODE_BACK` key, unless it opts out. The manifest sets `android:enableOnBackInvokedCallback="false"`, so B stays a key on the bottom screen and reaches `BackKeys`. |
 | Dialogs didn't hold focus | `InlineDialog` takes focus while the buttons are in use and keeps it: the D-pad can't move out (`onExit` cancels any move that isn't a focus request), the scrim isn't focusable (a tap detector, not `clickable`), and if focus lands elsewhere (the first press, a dialog over it closing) the dialog pulls it back. `OpenDialogs` (one per `DialogHost`) says which dialog is on top, so a format picker opened from the team import takes focus and Back over it. |
-| The reconnect overlay blocked touch only | While reconnecting, focus is dropped and can't enter the screen under the banner (`onEnter` cancels), so only the banner's Log out can be reached. |
-| Focus was hard to see | `Modifier.focusRing(shape)`: a 3 dp ring in the theme's primary color while the control has focus, on every button, chip, card and list row. |
-| Long text couldn't be scrolled | `Modifier.keyScrollable(state)` on the battle log and a team's text: the content takes focus and Up / Down scroll it a step; at either end focus moves on. |
+| Focus could land behind a dialog | The `DialogHost` is modal for focus: the screen's content sits in `behindDialogs()`, which focus can't enter while any dialog is open. |
+| Closing a dialog lost your place | `behindDialogs()` also remembers the control that had focus (`focusRestorer`), and when the last dialog closes the host asks for focus back, so B on the forfeit dialog leaves focus on Forfeit. |
+| The reconnect overlay blocked touch only | While reconnecting, `BlocksInput` drops focus (forced, past the dialog's own guard), stops it entering the screen under the banner (`onEnter` cancels), and turns off every `ScreenBackHandler` below it (`LocalInputBlocked`), so only the banner's Log out can be reached and B does nothing. |
+| Focus was hard to see | `Modifier.focusRing(shape)`: a 3 dp ring in the theme's primary color while the control has focus, on every button, chip, card and list row. A modifier node draws it, so a focus change redraws without recomposing. |
+| Long text couldn't be scrolled | `Modifier.keyScrollable(state)` on the battle log and a team's text: the content takes focus and Up / Down scroll it a step (a held key jumps instead of queueing animations); at either end focus moves on. |
 
-Out of scope: shortcut buttons (L/R, Select) and a custom mapping. When a dialog or panel closes, focus
-goes to the first control on the screen (Compose's default when the focused control goes away), not back
-to the control that opened it.
+Out of scope: shortcut buttons (L/R, Select), a custom mapping, and a theme-wide focus indication in
+place of `focusRing` on each control (follow-up). When a panel (not a dialog) closes, focus goes to the
+first control on the screen, Compose's default when the focused control goes away.
 
 **Not fixed here (#53):** Android sends key presses to the display that has input focus, which follows
 the last touch, so after a tap on the top screen the buttons drive the web page. Keeping the top window
@@ -44,11 +47,13 @@ flowchart LR
     IM -->|"focused window<br/>(last touched)"| P["PresentationBottomScreen<br/>(display 1)"]
     P -->|"BACK"| BK["BackKeys"]
     BK --> D["OnBackPressedDispatcher<br/>(MainActivity)"]
-    D --> BH["BackHandlers<br/>dialogs, panels, screens"]
+    D --> BH["ScreenBackHandlers<br/>dialogs, panels, screens<br/>(off while BlocksInput blocks)"]
     D --> Noop["no-op root callback"]
     P -->|"DPAD_*, DPAD_CENTER"| C["Compose focus<br/>BottomScreen"]
     C --> FR["focusRing"]
-    C --> ID["InlineDialog<br/>holds focus (OpenDialogs)"]
+    C --> BI["BlocksInput<br/>(reconnecting)"]
+    BI --> DH["DialogHost<br/>behindDialogs: no entry while open,<br/>focus restored on close"]
+    DH --> ID["InlineDialog<br/>holds focus (OpenDialogs)"]
     C --> KS["keyScrollable"]
     C -->|"onAction"| VM["GameViewModel"]
 ```
@@ -78,6 +83,7 @@ sequenceDiagram
     IM->>P: fallback BACK
     P->>D: BackKeys.onKey → onBackPressed()
     D->>C: topmost BackHandler: dismiss the dialog
+    C->>C: DialogHost: last dialog closed, focus back to Forfeit
     U->>IM: A on a move
     IM->>P: DPAD_CENTER
     P->>C: click
@@ -98,18 +104,29 @@ Presentation(activity, display).apply {
     window?.decorView?.setViewTreeOnBackPressedDispatcherOwner(activity)
 }
 
-// A screen: B does what its Back button does.
-BackHandler { onAction(UserAction.Back) }
-OutlinedButton(onClick = { onAction(UserAction.Back) }, modifier = Modifier.focusRing()) { Text("Back") }
+// A screen: B does what its Back button does (BackButton registers a ScreenBackHandler).
+BackButton(onBack = { onAction(UserAction.Back) }, testTag = TestTags.TEAMS_BACK)
+
+// A screen with dialogs: its content can't take focus while one is open, and gets it back after.
+DialogHost {
+    Column(modifier = Modifier.fillMaxSize().behindDialogs()) { /* the screen */ }
+    if (confirmingForfeit) ForfeitDialog(onConfirm = { /* ... */ }, onDismiss = { confirmingForfeit = false })
+}
 
 // InlineDialog: the dialog on top holds focus while the buttons are in use.
 Surface(modifier = Modifier.holdsFocusWhen(onTop)) { /* title, text, buttons */ }
+
+// BottomScreen: while reconnecting, no focus and no Back below the banner.
+BlocksInput(blocked = reconnecting != null) { Content(state, onAction) }
 ```
 
 ## Tests
 
 - `BackKeysTest`: Back is consumed on press, goes back once on release, not on a canceled release;
   other keys are left alone.
-- `OpenDialogsTest`: the newest dialog is on top; closing it hands back to the one below.
-- The rest is input routing and focus, checked on the emulator by injecting key events (see
-  [workflow_tests.md](workflow_tests.md)) and by hand on the Thor.
+- `OpenDialogsTest`: the newest dialog is on top; closing it hands back to the one below; whether any is open.
+- `GamepadFocusTest` (instrumented, Compose): a dialog takes focus and keeps it from every D-pad
+  direction, closing it puts focus back on its opener, a blocked screen drops focus and refuses it, and
+  Back closes the dialog on top, runs the screen's Back with nothing open, and does nothing while blocked.
+- `ForfeitAndLeave` (workflow test): the same on the real app, with key events injected into the bottom
+  display (see [workflow_tests.md](workflow_tests.md)); also by hand on the Thor.

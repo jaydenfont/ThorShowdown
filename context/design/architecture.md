@@ -201,7 +201,8 @@ sequenceDiagram
 - Finds the bottom display (`DisplayManager`, first non-default display) and
   shows it as a `Presentation` running `BottomScreen(...)`. The bottom screen never opens dialog
   windows (they would land on the top display, and a presentation's context refuses them); its dialogs
-  (forfeit, move details) are `InlineDialog`s drawn inside its own layout.
+  (forfeit, move details) are `InlineDialog`s drawn inside its own layout. The window shrinks while the
+  keyboard is open, so screens and dialogs with text fields scroll (#11, [dual_screen.md](dual_screen.md)).
 - Both screens are one app (#14): `BottomScreenLifecycle` observes the activity's lifecycle and shows the
   bottom screen on `onStart`, hides it on `onStop` (Home, Back, recents) and dismisses it on `onDestroy`.
   Hiding keeps the window, so the bottom screen comes back as it was. Back on the bottom screen goes to the

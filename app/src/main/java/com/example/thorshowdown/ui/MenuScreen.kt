@@ -2,6 +2,7 @@ package com.example.thorshowdown.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -76,12 +77,15 @@ fun MenuScreen(
             }
             ComingSoon(R.string.menu_ladder)
             ComingSoon(R.string.menu_settings)
-            ShareLogButton(onClick = { sharingLog = true })
-            TextButton(
-                onClick = { if (state.hasUnfinishedBattle) confirmingLogout = true else onAction(UserAction.LogOut) },
-                modifier = Modifier.testTag(TestTags.MENU_LOGOUT).focusRing(),
-            ) {
-                Text(stringResource(R.string.menu_logout))
+            // One row, so the menu still fits the bottom screen without scrolling (#11).
+            Row(horizontalArrangement = Arrangement.spacedBy(ITEM_SPACING)) {
+                ShareLogButton(onClick = { sharingLog = true })
+                TextButton(
+                    onClick = { if (state.hasUnfinishedBattle) confirmingLogout = true else onAction(UserAction.LogOut) },
+                    modifier = Modifier.testTag(TestTags.MENU_LOGOUT).focusRing(),
+                ) {
+                    Text(stringResource(R.string.menu_logout))
+                }
             }
         }
         if (pickingFormat) {

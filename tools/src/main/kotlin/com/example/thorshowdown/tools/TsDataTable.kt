@@ -9,8 +9,19 @@ private const val SINGLE_QUOTE = "'"
 /** A block starts at one tab: `\tid: {` (some IDs are quoted). */
 private val BLOCK_START = Regex("""^\t"?([a-z0-9]+)"?: \{$""")
 
-/** A field directly in the block sits at exactly two tabs. */
-private val FIELD = Regex("""^\t\t(\w+): (.+),$""")
+/** A field directly in the block sits at exactly two tabs; a `//` comment may follow it. */
+private val FIELD = Regex("""^\t\t(\w+): (.+?),(?:\s*//.*)?$""")
+
+/** The lines of each block of a Showdown data table (see [tsBlockFields]), keyed by ID. */
+internal fun tsBlocks(source: String): Map<String, List<String>> {
+    val blocks = linkedMapOf<String, MutableList<String>>()
+    var current: MutableList<String>? = null
+    source.lineSequence().forEach { line ->
+        val start = BLOCK_START.find(line)
+        if (start == null) current?.add(line) else current = blocks.getOrPut(start.groupValues[1]) { mutableListOf() }
+    }
+    return blocks
+}
 
 /**
  * For each block of a Showdown data table (a `data` TypeScript object literal with one block per ID),
@@ -20,16 +31,14 @@ private val FIELD = Regex("""^\t\t(\w+): (.+),$""")
 internal fun tsBlockFields(
     source: String,
     wanted: Set<String>,
-): Map<String, Map<String, String>> {
-    val blocks = linkedMapOf<String, MutableMap<String, String>>()
-    var current: MutableMap<String, String>? = null
-    source.lineSequence().forEach { line ->
-        BLOCK_START.find(line)?.let { current = blocks.getOrPut(it.groupValues[1]) { mutableMapOf() } }
-        val field = FIELD.find(line) ?: return@forEach
-        if (field.groupValues[1] in wanted) current?.put(field.groupValues[1], field.groupValues[2])
+): Map<String, Map<String, String>> =
+    tsBlocks(source).mapValues { (_, lines) ->
+        lines
+            .mapNotNull(FIELD::find)
+            .map { it.groupValues[1] to it.groupValues[2] }
+            .filter { (name, _) -> name in wanted }
+            .toMap()
     }
-    return blocks
-}
 
 /** A JS string literal: double-quoted ones decode as JSON strings; single-quoted ones have no escapes here. */
 internal fun tsString(literal: String): String =

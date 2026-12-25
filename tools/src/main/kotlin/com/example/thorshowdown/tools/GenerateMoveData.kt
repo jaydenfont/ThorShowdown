@@ -7,31 +7,68 @@ import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.util.logging.Logger
 
-/** Showdown's move stats (MIT, smogon/pokemon-showdown). */
-private const val MOVES_URL = "https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/moves.ts"
+/** Showdown's data tables (MIT, smogon/pokemon-showdown). */
+private const val DATA_URL = "https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data"
+private const val MOVES_URL = "$DATA_URL/moves.ts"
+private const val MOVES_TEXT_URL = "$DATA_URL/text/moves.ts"
 
-/** Showdown's move descriptions (MIT, smogon/pokemon-showdown). */
-private const val MOVES_TEXT_URL = "https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/text/moves.ts"
+/** Only the display names of these two are used. */
+private const val ITEMS_URL = "$DATA_URL/items.ts"
+private const val ABILITIES_URL = "$DATA_URL/abilities.ts"
+private const val POKEDEX_URL = "$DATA_URL/pokedex.ts"
+private const val TYPE_CHART_URL = "$DATA_URL/typechart.ts"
 
-/** Showdown's item and ability tables (MIT, smogon/pokemon-showdown); only their display names are used. */
-private const val ITEMS_URL = "https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/items.ts"
-private const val ABILITIES_URL = "https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/abilities.ts"
+/** Older generations' overrides; not every generation has every file. */
+private const val POKEDEX_OVERRIDES = "pokedex.ts"
+private const val TYPE_CHART_OVERRIDES = "typechart.ts"
+private const val MOVES_OVERRIDES = "moves.ts"
+private val OLDER_GENERATIONS = 8 downTo 1
+private val POKEDEX_GENERATIONS = setOf(8, 7, 6, 5, 4, 2, 1)
+private val TYPE_CHART_GENERATIONS = setOf(8, 6, 5, 2, 1)
 private const val MOVES_FILE = "moves.json"
 private const val ITEMS_FILE = "items.json"
 private const val ABILITIES_FILE = "abilities.json"
+private const val TYPES_FILE = "types.json"
 private const val HTTP_OK = 200
 
 private val logger: Logger = Logger.getLogger("GenerateMoveData")
 
-/** Downloads Showdown's data and writes the app's bundled `moves.json`, `items.json` and `abilities.json` to the directory in [args]. */
+/**
+ * Downloads Showdown's data and writes the app's bundled `moves.json`, `types.json`, `items.json` and
+ * `abilities.json` to the directory in [args]. Any failed download stops it.
+ */
 fun main(args: Array<String>) {
     val outputDir = File(requireNotNull(args.firstOrNull()) { "Usage: GenerateMoveData <output data directory>" })
     val http = HttpClient.newHttpClient()
     outputDir.mkdirs()
-    write(outputDir, MOVES_FILE, MoveDataGenerator.generate(http.download(MOVES_URL), http.download(MOVES_TEXT_URL)))
+    val movesTs = http.download(MOVES_URL)
+    write(outputDir, MOVES_FILE, MoveDataGenerator.generate(movesTs, http.download(MOVES_TEXT_URL)))
+    write(outputDir, TYPES_FILE, generateTypeData(http, movesTs))
     write(outputDir, ITEMS_FILE, NameDataGenerator.generate(http.download(ITEMS_URL)))
     write(outputDir, ABILITIES_FILE, NameDataGenerator.generate(http.download(ABILITIES_URL)))
 }
+
+private fun generateTypeData(
+    http: HttpClient,
+    movesTs: String,
+): String =
+    TypeDataGenerator.generate(
+        current = ShowdownTypeSources(http.download(POKEDEX_URL), http.download(TYPE_CHART_URL), movesTs),
+        older =
+            OLDER_GENERATIONS.associateWith { generation ->
+                ShowdownTypeSources(
+                    pokedexTs = if (generation in POKEDEX_GENERATIONS) http.download(overridesUrl(generation, POKEDEX_OVERRIDES)) else "",
+                    typeChartTs =
+                        if (generation in TYPE_CHART_GENERATIONS) http.download(overridesUrl(generation, TYPE_CHART_OVERRIDES)) else "",
+                    movesTs = http.download(overridesUrl(generation, MOVES_OVERRIDES)),
+                )
+            },
+    )
+
+private fun overridesUrl(
+    generation: Int,
+    file: String,
+): String = "$DATA_URL/mods/gen$generation/$file"
 
 private fun write(
     dir: File,

@@ -8,8 +8,10 @@ Where it fits: [architecture.md](architecture.md) (MainActivity). QA: [workflow_
 The app is one activity on the top display (display 0) plus a `Presentation` on the bottom display. Before
 #14, pressing Home sent only the top screen away: the bottom screen stayed up over the bottom display's
 own home until the app was killed. Back did the same on the top screen, and Back on the bottom screen did
-the opposite (it closed the bottom screen and left the top). Now Home and Back send the whole app to the
-background, and coming back from the launcher or recents brings both screens back as they were.
+the opposite (it closed the bottom screen and left the top). Now Home sends the whole app to the
+background, and coming back from the launcher or recents brings both screens back as they were. Back on
+either screen goes to the app's back handling; since #9 it closes what's open and otherwise does nothing
+(see [gamepad.md](gamepad.md)), so it no longer sends the app away.
 
 ## What was wrong
 
@@ -30,7 +32,7 @@ Checked on the emulator (API 33, secondary display) with `dumpsys window` before
 | Hide, don't dismiss | `Dialog.hide()` keeps the window and its `ComposeView`, so `remember` state (typed text, an open panel, scroll position) is still there after Home. The ViewModel's state survives either way. |
 | `BottomScreenWindow` | A small interface (`show`, `hide`, `dismiss`, `isClosed`) between the observer and the `Presentation`, so the observer can be tested without Android windows. `PresentationBottomScreen` is the real one. |
 | Opening late | The window is opened on the first `onStart` instead of in `onCreate`. If there is no second display, or the system closed the window (its display went away), the next start tries again. |
-| Back on the bottom screen | The presentation isn't cancelable, and its key listener sends Back to the activity's `onBackPressedDispatcher`. Back on either screen now does the same thing: today that is the system's default (the task goes to the back), and a future `BackHandler` sees Back from both screens. |
+| Back on the bottom screen | The presentation isn't cancelable, and its key listener sends Back to the activity's `onBackPressedDispatcher`. Back on either screen does the same thing: the bottom screen's `BackHandler`s close what's open, and with nothing open a no-op root callback makes it do nothing (#9). |
 | Home on the bottom screen | Not handled (see below). |
 
 ### Home while the bottom screen has focus
@@ -84,7 +86,7 @@ sequenceDiagram
     A->>L: onStart
     L->>W: openWindow() (first non-default display)
     L->>W: show()
-    P->>Sys: Home (top screen focused), or Back on either screen
+    P->>Sys: Home (top screen focused)
     Sys->>A: onStop (task goes to the back)
     A->>L: onStop
     L->>W: hide() (window and Compose state kept)
@@ -132,7 +134,7 @@ lifecycle.addObserver(BottomScreenLifecycle(::openBottomScreen))
 
 // PresentationBottomScreen: Back on the bottom screen does what Back on the top screen does
 setCancelable(false)
-setOnKeyListener { _, keyCode, event -> keyCode == KeyEvent.KEYCODE_BACK && handleBack(event) }
+setOnKeyListener { _, keyCode, event -> backKeys.onKey(keyCode, event.action, event.isCanceled) }
 ```
 
 ## Tests

@@ -1,5 +1,6 @@
 package com.example.thorshowdown.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -53,7 +54,11 @@ fun ActiveRoomsScreen(
                     }
                 }
             }
-            OutlinedButton(onClick = { onAction(UserAction.Back) }, modifier = Modifier.fillMaxWidth().testTag(TestTags.BATTLE_BACK)) {
+            BackHandler { onAction(UserAction.Back) }
+            OutlinedButton(
+                onClick = { onAction(UserAction.Back) },
+                modifier = Modifier.fillMaxWidth().testTag(TestTags.BATTLE_BACK).focusRing(),
+            ) {
                 Text(stringResource(R.string.battle_back))
             }
         }
@@ -68,12 +73,17 @@ fun ActiveRoomsScreen(
                             leaving = null
                             onAction(UserAction.LeaveBattle(roomId))
                         },
-                        modifier = Modifier.testTag(TestTags.ACTIVE_ROOMS_LEAVE_CONFIRM),
+                        modifier = Modifier.testTag(TestTags.ACTIVE_ROOMS_LEAVE_CONFIRM).focusRing(),
                     ) {
                         Text(stringResource(R.string.active_rooms_leave_confirm))
                     }
                 },
-                dismissButton = { TextButton(onClick = { leaving = null }) { Text(stringResource(R.string.battle_forfeit_dismiss)) } },
+                dismissButton = {
+                    TextButton(
+                        onClick = { leaving = null },
+                        modifier = Modifier.focusRing(),
+                    ) { Text(stringResource(R.string.battle_forfeit_dismiss)) }
+                },
             )
         }
     }
@@ -86,7 +96,13 @@ private fun RoomRow(
     onLeave: () -> Unit,
 ) {
     Surface(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onShow).testTag(TestTags.ACTIVE_ROOMS_ROW),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .focusRing(
+                    MaterialTheme.shapes.medium,
+                ).clickable(onClick = onShow)
+                .testTag(TestTags.ACTIVE_ROOMS_ROW),
         shape = MaterialTheme.shapes.medium,
         tonalElevation = 2.dp,
     ) {
@@ -95,7 +111,7 @@ private fun RoomRow(
                 Text(room.title ?: stringResource(R.string.battle_untitled), style = MaterialTheme.typography.titleSmall)
                 Text(roomStatus(room), style = MaterialTheme.typography.bodySmall)
             }
-            TextButton(onClick = onLeave, modifier = Modifier.testTag(TestTags.ACTIVE_ROOMS_LEAVE)) {
+            TextButton(onClick = onLeave, modifier = Modifier.testTag(TestTags.ACTIVE_ROOMS_LEAVE).focusRing()) {
                 Text(stringResource(R.string.battle_leave))
             }
         }

@@ -60,6 +60,7 @@ object TestTags {
     const val BATTLE_LOG_PANEL = "battle.logPanel"
     const val BATTLE_FORFEIT = "battle.forfeit"
     const val BATTLE_FORFEIT_CONFIRM = "battle.forfeitConfirm"
+    const val BATTLE_FORFEIT_DISMISS = "battle.forfeitDismiss"
     const val BATTLE_MUST_SWITCH = "battle.mustSwitch"
     const val BATTLE_SLOT_PROMPT = "battle.slotPrompt"
     const val BATTLE_SLOT_BACK = "battle.slotBack"

@@ -12,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -27,7 +28,7 @@ fun TeamRow(
     onOpenPicker: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    OutlinedButton(onClick = onOpenPicker, modifier = modifier.testTag(TestTags.MENU_TEAM)) {
+    OutlinedButton(onClick = onOpenPicker, modifier = modifier.testTag(TestTags.MENU_TEAM).focusRing()) {
         Text(team.chosen?.let { stringResource(R.string.menu_team, it.name) } ?: stringResource(R.string.menu_team_none))
     }
 }
@@ -56,6 +57,7 @@ fun BoxScope.TeamPickerDialog(
                             modifier =
                                 Modifier
                                     .fillMaxWidth()
+                                    .focusRing(RectangleShape)
                                     .clickable { onChoose(option.id) }
                                     .padding(vertical = OPTION_PADDING)
                                     .testTag(TestTags.TEAM_OPTION_PREFIX + option.id),
@@ -64,9 +66,14 @@ fun BoxScope.TeamPickerDialog(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.team_picker_close)) } },
+        confirmButton = {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.focusRing(),
+            ) { Text(stringResource(R.string.team_picker_close)) }
+        },
         dismissButton = {
-            TextButton(onClick = onManage, modifier = Modifier.testTag(TestTags.TEAM_PICKER_MANAGE)) {
+            TextButton(onClick = onManage, modifier = Modifier.testTag(TestTags.TEAM_PICKER_MANAGE).focusRing()) {
                 Text(stringResource(R.string.team_picker_manage))
             }
         },

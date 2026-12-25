@@ -1,5 +1,6 @@
 package com.example.thorshowdown.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -44,7 +45,12 @@ fun ColumnScope.LogPanel(
     }
     LazyColumn(
         state = listState,
-        modifier = Modifier.weight(1f).fillMaxWidth().testTag(TestTags.BATTLE_LOG_PANEL),
+        modifier =
+            Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .testTag(TestTags.BATTLE_LOG_PANEL)
+                .keyScrollable(listState),
         verticalArrangement = Arrangement.spacedBy(ITEM_SPACING),
     ) {
         log.forEach { turn ->
@@ -61,7 +67,8 @@ fun ColumnScope.LogPanel(
             }
         }
     }
-    OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth().testTag(TestTags.BATTLE_BACK)) {
+    BackHandler(onBack = onBack)
+    OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth().testTag(TestTags.BATTLE_BACK).focusRing()) {
         Text(stringResource(R.string.battle_back))
     }
 }

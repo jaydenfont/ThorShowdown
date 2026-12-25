@@ -54,13 +54,13 @@ fun MenuScreen(
             SearchControl(state, onAction, onOpenPicker = { pickingFormat = true }, onOpenTeamPicker = { pickingTeam = true })
             OutlinedButton(
                 onClick = { onAction(UserAction.OpenActiveRooms) },
-                modifier = Modifier.fillMaxWidth().testTag(TestTags.MENU_ACTIVE_ROOMS),
+                modifier = Modifier.fillMaxWidth().testTag(TestTags.MENU_ACTIVE_ROOMS).focusRing(),
             ) {
                 Text(stringResource(R.string.menu_active_rooms))
             }
             OutlinedButton(
                 onClick = { onAction(UserAction.OpenTeams) },
-                modifier = Modifier.fillMaxWidth().testTag(TestTags.MENU_TEAMS),
+                modifier = Modifier.fillMaxWidth().testTag(TestTags.MENU_TEAMS).focusRing(),
             ) {
                 Text(stringResource(R.string.menu_teams))
             }
@@ -68,7 +68,7 @@ fun MenuScreen(
             ComingSoon(R.string.menu_settings)
             TextButton(
                 onClick = { if (state.hasUnfinishedBattle) confirmingLogout = true else onAction(UserAction.LogOut) },
-                modifier = Modifier.testTag(TestTags.MENU_LOGOUT),
+                modifier = Modifier.testTag(TestTags.MENU_LOGOUT).focusRing(),
             ) {
                 Text(stringResource(R.string.menu_logout))
             }
@@ -109,7 +109,7 @@ fun MenuScreen(
                             confirmingLogout = false
                             onAction(UserAction.LogOut)
                         },
-                        modifier = Modifier.testTag(TestTags.MENU_LOGOUT_CONFIRM),
+                        modifier = Modifier.testTag(TestTags.MENU_LOGOUT_CONFIRM).focusRing(),
                     ) {
                         Text(stringResource(R.string.menu_logout_confirm))
                     }
@@ -117,6 +117,7 @@ fun MenuScreen(
                 dismissButton = {
                     TextButton(
                         onClick = { confirmingLogout = false },
+                        modifier = Modifier.focusRing(),
                     ) { Text(stringResource(R.string.menu_logout_dismiss)) }
                 },
             )
@@ -151,7 +152,7 @@ private fun SearchControl(
             Button(
                 onClick = { onAction(UserAction.FindBattle) },
                 enabled = state.canStart,
-                modifier = Modifier.fillMaxWidth().testTag(TestTags.MENU_FIND_BATTLE),
+                modifier = Modifier.fillMaxWidth().testTag(TestTags.MENU_FIND_BATTLE).focusRing(),
             ) {
                 Text(stringResource(R.string.menu_start_battle))
             }
@@ -160,7 +161,10 @@ private fun SearchControl(
             Text(stringResource(R.string.menu_format, search.formatName()))
             CircularProgressIndicator()
             Text(stringResource(R.string.menu_searching), modifier = Modifier.testTag(TestTags.MENU_SEARCHING))
-            TextButton(onClick = { onAction(UserAction.CancelSearch) }, modifier = Modifier.testTag(TestTags.MENU_CANCEL_SEARCH)) {
+            TextButton(
+                onClick = { onAction(UserAction.CancelSearch) },
+                modifier = Modifier.testTag(TestTags.MENU_CANCEL_SEARCH).focusRing(),
+            ) {
                 Text(stringResource(R.string.menu_cancel_search))
             }
         }

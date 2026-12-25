@@ -16,6 +16,7 @@ Status: high-level design plus stub scaffolding in `app/`. Component designs:
 - [doubles.md](doubles.md): doubles turns, per-slot choices and target selection (#28).
 - [gimmicks.md](gimmicks.md): battle gimmicks (Mega Evolution, Ultra Burst, Terastallization) on one model (#29).
 - [reconnect.md](reconnect.md): getting a dropped connection back and rejoining battles (#12, #21).
+- [gamepad.md](gamepad.md): the Thor's buttons on the bottom screen: Back, focus, dialogs (#9).
 - [release.md](release.md): versions, the signing key and the release workflow; the app id is `io.github.jaydenfont.thorshowdown` (#38).
 - [dual_screen.md](dual_screen.md): both screens going to the background and coming back together (Home, Back, recents) (#14).
 
@@ -182,7 +183,10 @@ sequenceDiagram
   activity's `onBackPressedDispatcher`, so it does what Back on the top screen does. Home while the bottom
   screen has focus goes to the bottom display's own home, which the app can't see. Details: [dual_screen.md](dual_screen.md).
 - Creates the single `GameViewModel` shared by both screens.
-- Receives gamepad input (focused window) and forwards it to the ViewModel.
+- Gamepad input (#9) needs no mapping: Android's default keymap turns A into select and B into Back,
+  and Compose moves focus with the D-pad. Back on the bottom screen goes to the `OnBackPressedDispatcher`
+  (`BackKeys` in `PresentationBottomScreen`), where a no-op root callback makes Back do nothing when
+  nothing is open. Keys go to the screen touched last (#53). See [gamepad.md](gamepad.md).
 - Keeps no game logic of its own.
 
 ### TopScreen + WebView (display 0)
@@ -198,7 +202,10 @@ sequenceDiagram
 - Navigation is locked to `https://play.pokemonshowdown.com` (`ShowdownUrls.isAllowed`).
 - Details: [webview.md](webview.md); spike findings: [webview_spike.md](../research/webview_spike.md).
 
-### BottomScreen (display 1, touch)
+### BottomScreen (display 1, touch and buttons)
+- Works with the buttons as well as touch (#9): every control shows a focus ring when focused, B does
+  what the on-screen Back does, inline dialogs hold focus, and the reconnect overlay blocks the buttons
+  too. See [gamepad.md](gamepad.md).
 - Stateless composable: move buttons (name, type, power, PP), switch menu, forfeit, timer, and a Log panel (opened from the header).
 - Built entirely from `|request|` data held in the SessionManager (plus the `BattleField` to name targets).
 - **Doubles (#28):** one slot per active Pokémon (`BattleUiState.slots`). The only screen-held battle state is
@@ -448,5 +455,5 @@ fun onAction(action: UserAction) {
   sees spectator info.
 
 ## Open questions
-- Gamepad mapping: which Thor buttons map to moves/switches/confirm?
+- Resolved in #9: gamepad mapping. None is needed; the default keymap and Compose focus drive the app, see [gamepad.md](gamepad.md).
 - Resolved in #12/#21: reconnect strategy, see [reconnect.md](reconnect.md).

@@ -4,6 +4,7 @@ import android.hardware.display.DisplayManager
 import android.os.Bundle
 import android.view.Display
 import androidx.activity.ComponentActivity
+import androidx.activity.addCallback
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.runtime.collectAsState
@@ -19,6 +20,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Added first, so every Back handler on screen comes before it: with nothing open, Back does
+        // nothing rather than sending the app to the background (#9).
+        onBackPressedDispatcher.addCallback(this) {}
 
         setContent {
             ThorShowdownTheme {

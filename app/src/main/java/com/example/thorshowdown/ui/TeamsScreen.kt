@@ -1,5 +1,6 @@
 package com.example.thorshowdown.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxScope
@@ -54,10 +55,17 @@ fun TeamsScreen(
                     items(state.teams, key = TeamRowUi::id) { team -> TeamListRow(team, onOpen = { viewing = team.id }) }
                 }
             }
-            Button(onClick = { onAction(UserAction.OpenTeamImport) }, modifier = Modifier.fillMaxWidth().testTag(TestTags.TEAMS_IMPORT)) {
+            Button(
+                onClick = { onAction(UserAction.OpenTeamImport) },
+                modifier = Modifier.fillMaxWidth().testTag(TestTags.TEAMS_IMPORT).focusRing(),
+            ) {
                 Text(stringResource(R.string.teams_import))
             }
-            OutlinedButton(onClick = { onAction(UserAction.Back) }, modifier = Modifier.fillMaxWidth().testTag(TestTags.TEAMS_BACK)) {
+            BackHandler { onAction(UserAction.Back) }
+            OutlinedButton(
+                onClick = { onAction(UserAction.Back) },
+                modifier = Modifier.fillMaxWidth().testTag(TestTags.TEAMS_BACK).focusRing(),
+            ) {
                 Text(stringResource(R.string.battle_back))
             }
         }
@@ -74,7 +82,10 @@ private fun TeamListRow(
     onOpen: () -> Unit,
 ) {
     Surface(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onOpen).testTag(TestTags.TEAMS_ROW_PREFIX + team.id),
+        modifier =
+            Modifier.fillMaxWidth().focusRing(MaterialTheme.shapes.medium).clickable(onClick = onOpen).testTag(
+                TestTags.TEAMS_ROW_PREFIX + team.id,
+            ),
         shape = MaterialTheme.shapes.medium,
         tonalElevation = 2.dp,
     ) {
@@ -104,10 +115,14 @@ private fun BoxScope.TeamViewDialog(
                         onDelete()
                         onDismiss()
                     },
-                    modifier = Modifier.testTag(TestTags.TEAM_DELETE_CONFIRM),
+                    modifier = Modifier.testTag(TestTags.TEAM_DELETE_CONFIRM).focusRing(),
                 ) { Text(stringResource(R.string.team_delete_confirm)) }
             },
-            dismissButton = { TextButton(onClick = { confirmingDelete = false }) { Text(stringResource(R.string.team_delete_dismiss)) } },
+            dismissButton = {
+                TextButton(onClick = {
+                    confirmingDelete = false
+                }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.team_delete_dismiss)) }
+            },
         )
         return
     }
@@ -115,18 +130,19 @@ private fun BoxScope.TeamViewDialog(
         onDismissRequest = onDismiss,
         title = { Text(team.name) },
         text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+            val scroll = rememberScrollState()
+            Column(modifier = Modifier.keyScrollable(scroll).verticalScroll(scroll)) {
                 Text(team.formatName, style = MaterialTheme.typography.bodySmall)
                 Text(team.text, fontFamily = FontFamily.Monospace, modifier = Modifier.testTag(TestTags.TEAM_VIEW_TEXT))
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.testTag(TestTags.TEAM_VIEW_CLOSE)) {
+            TextButton(onClick = onDismiss, modifier = Modifier.testTag(TestTags.TEAM_VIEW_CLOSE).focusRing()) {
                 Text(stringResource(R.string.team_view_close))
             }
         },
         dismissButton = {
-            TextButton(onClick = { confirmingDelete = true }, modifier = Modifier.testTag(TestTags.TEAM_VIEW_DELETE)) {
+            TextButton(onClick = { confirmingDelete = true }, modifier = Modifier.testTag(TestTags.TEAM_VIEW_DELETE).focusRing()) {
                 Text(stringResource(R.string.team_view_delete), color = MaterialTheme.colorScheme.error)
             }
         },
@@ -149,7 +165,7 @@ private fun BoxScope.TeamImportDialog(
                 OutlinedButton(
                     onClick = { pickingFormat = true },
                     enabled = state.format != null && !state.importing,
-                    modifier = Modifier.fillMaxWidth().testTag(TestTags.TEAM_IMPORT_FORMAT),
+                    modifier = Modifier.fillMaxWidth().testTag(TestTags.TEAM_IMPORT_FORMAT).focusRing(),
                 ) {
                     Text(
                         state.format?.let { stringResource(R.string.team_import_format, it.name) }
@@ -178,7 +194,7 @@ private fun BoxScope.TeamImportDialog(
             TextButton(
                 onClick = { onAction(UserAction.ImportTeam(input)) },
                 enabled = state.format != null && !state.importing,
-                modifier = Modifier.testTag(TestTags.TEAM_IMPORT_SUBMIT),
+                modifier = Modifier.testTag(TestTags.TEAM_IMPORT_SUBMIT).focusRing(),
             ) {
                 Text(stringResource(if (state.importing) R.string.team_import_importing else R.string.team_import_submit))
             }
@@ -186,6 +202,7 @@ private fun BoxScope.TeamImportDialog(
         dismissButton = {
             TextButton(
                 onClick = { onAction(UserAction.CloseTeamImport) },
+                modifier = Modifier.focusRing(),
             ) { Text(stringResource(R.string.team_import_cancel)) }
         },
     )

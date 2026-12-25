@@ -4,33 +4,59 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.thorshowdown.qa.Canaries
 import com.example.thorshowdown.qa.Fixture
 import com.example.thorshowdown.qa.QaRule
+import com.example.thorshowdown.qa.robots.PadKey
+import com.example.thorshowdown.ui.TestTags
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Forfeit a battle after confirming, see the loss, then leave back to the menu. Spec: e2e/qa/scenarios/ForfeitAndLeave.md. */
+/**
+ * Forfeit a battle after confirming, see the loss, then leave back to the menu, all with the buttons
+ * (#9): A presses the focused control, the D-pad can't leave the dialog, B closes it.
+ * Spec: e2e/qa/scenarios/ForfeitAndLeave.md.
+ */
 @RunWith(AndroidJUnit4::class)
 class ForfeitAndLeaveScenario {
     @get:Rule val qa = QaRule()
 
     @Test
-    fun ForfeitAndLeave_ConfirmForfeitThenLeave_ReturnsToLobby() =
+    fun ForfeitAndLeave_ConfirmForfeitThenLeaveWithTheButtons_ReturnsToLobby() =
         runBlocking {
+            // First, as a player's first touch would: typing into the login form with the window unfocused
+            // leaves the keyboard to pop up when it gains focus later.
+            qa.gamepad.focusBottomScreen()
             qa.logInToMenu()
             Fixture.BattleStart.pushTo(qa.server)
             qa.battle.assertMovesShown(count = MOVE_COUNT)
 
-            qa.battle.forfeit()
+            qa.gamepad.moveFocusTo(TestTags.BATTLE_FORFEIT)
+            qa.checkpoint(ForfeitAndLeaveCheckpoint.ForfeitFocused)
+
+            qa.gamepad.press(PadKey.A)
+            qa.gamepad.awaitFocused(TestTags.BATTLE_FORFEIT_DISMISS)
+            qa.gamepad.press(PadKey.Up)
+            qa.gamepad.press(PadKey.Left)
+            qa.gamepad.assertFocusOnOneOf(TestTags.BATTLE_FORFEIT_DISMISS, TestTags.BATTLE_FORFEIT_CONFIRM)
             qa.checkpoint(ForfeitAndLeaveCheckpoint.ConfirmForfeit)
-            qa.battle.confirmForfeit()
+
+            qa.gamepad.press(PadKey.B)
+            qa.battle.assertNoForfeitDialog()
+            qa.battle.assertMovesShown(count = MOVE_COUNT)
+            qa.checkpoint(ForfeitAndLeaveCheckpoint.DialogClosedWithB)
+
+            qa.gamepad.moveFocusTo(TestTags.BATTLE_FORFEIT)
+            qa.gamepad.press(PadKey.A)
+            qa.gamepad.moveFocusTo(TestTags.BATTLE_FORFEIT_CONFIRM)
+            qa.gamepad.press(PadKey.A)
             qa.server.awaitSent(FORFEIT)
 
             Fixture.Forfeited.pushTo(qa.server)
             qa.battle.assertFinished()
             qa.checkpoint(ForfeitAndLeaveCheckpoint.Lost)
 
-            qa.battle.leave()
+            qa.gamepad.moveFocusTo(TestTags.BATTLE_LEAVE)
+            qa.gamepad.press(PadKey.A)
             qa.server.awaitSent(LEAVE)
             Fixture.Deinit.pushTo(qa.server)
             qa.menu.assertShownFor(Canaries.USERNAME)
@@ -45,4 +71,4 @@ class ForfeitAndLeaveScenario {
 }
 
 /** Screenshot points; each has a heading in e2e/qa/scenarios/ForfeitAndLeave.md. */
-enum class ForfeitAndLeaveCheckpoint { ConfirmForfeit, Lost, BackInMenu }
+enum class ForfeitAndLeaveCheckpoint { ForfeitFocused, ConfirmForfeit, DialogClosedWithB, Lost, BackInMenu }

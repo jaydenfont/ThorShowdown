@@ -52,7 +52,7 @@ fun ReconnectBanner(
             )
             TextButton(
                 onClick = { onAction(UserAction.LogOut) },
-                modifier = Modifier.testTag(TestTags.RECONNECT_LOG_OUT),
+                modifier = Modifier.testTag(TestTags.RECONNECT_LOG_OUT).focusRing(),
             ) {
                 Text(stringResource(R.string.reconnect_log_out))
             }

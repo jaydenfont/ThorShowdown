@@ -5,9 +5,11 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.example.thorshowdown.showdown.fakes.LogCapture
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -50,6 +52,23 @@ class DataStoreTeamStoreTest {
 
             assertEquals(SavedTeams(), teams)
         }
+
+    @Test
+    fun DataStoreTeamStore_BrokenJson_LogsNoPartOfIt() {
+        val logs = LogCapture(DataStoreTeamStore::class.java.name)
+
+        logs.use {
+            runTest {
+                val dataStore = dataStore()
+                dataStore.edit { it[stringPreferencesKey(TEAMS_KEY)] = """{"teams":[{"name":"SecretTeam","text":SecretNickname}]}""" }
+
+                assertEquals(SavedTeams(), DataStoreTeamStore(dataStore).load())
+            }
+        }
+
+        assertEquals(1, logs.messages.size)
+        assertTrue(logs.messages.single(), listOf("SecretTeam", "SecretNickname", "{").none { it in logs.messages.single() })
+    }
 
     private companion object {
         const val STORE_FILE = "teams.preferences_pb"

@@ -100,7 +100,7 @@ class SessionManager(
             if (roomId in state.sessions) {
                 state.copy(currentRoomId = roomId)
             } else {
-                logger.warning { "Can't select unknown room $roomId" }
+                logger.info { "Ignoring selection of unknown room $roomId" }
                 state
             }
         }

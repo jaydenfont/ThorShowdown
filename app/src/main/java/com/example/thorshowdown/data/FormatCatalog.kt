@@ -59,7 +59,7 @@ class FormatCatalog(
     suspend fun select(id: String) {
         val format = find(id)
         if (format == null || format.support() != FormatSupport.Playable) {
-            logger.warning { "Ignoring pick of format '$id': ${format?.support() ?: "not in the catalogue"}" }
+            logger.info { "Ignoring pick of format '$id': ${format?.support() ?: "not in the catalogue"}" }
             return
         }
         val updated = inputs.updateAndGet { it.copy(recentIds = (listOf(id) + (it.recentIds - id)).take(MAX_RECENT)) }

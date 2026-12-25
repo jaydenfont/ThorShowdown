@@ -1,5 +1,8 @@
 package com.example.thorshowdown.data
 
+import com.example.thorshowdown.data.diagnostics.DiagnosticLog
+import com.example.thorshowdown.data.diagnostics.DiagnosticsTracker
+import com.example.thorshowdown.data.diagnostics.NoDiagnosticLog
 import com.example.thorshowdown.data.local.LocalDataSource
 import com.example.thorshowdown.data.local.SavedLogin
 import com.example.thorshowdown.data.local.SavedTeams
@@ -19,6 +22,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
+import java.io.File
 import java.io.IOException
 import java.util.UUID
 import java.util.logging.Logger
@@ -26,7 +30,7 @@ import java.util.logging.Logger
 /**
  * App-scoped single source of truth. Combines the Showdown client and local data.
  * Collects the client's events in [scope] from construction, so none are missed before `connect()`.
- * Teams are imported through [teamImporter] and saved with IDs from [newTeamId].
+ * Teams are imported through [teamImporter] and saved with IDs from [newTeamId]. Technical events go to [diagnostics].
  */
 class ShowdownRepository(
     private val client: ShowdownClient,
@@ -35,6 +39,7 @@ class ShowdownRepository(
     teamImporter: TeamImporter,
     scope: CoroutineScope,
     newTeamId: () -> String = { UUID.randomUUID().toString() },
+    private val diagnostics: DiagnosticLog = NoDiagnosticLog,
 ) {
     private val sessionManager = SessionManager(client)
 
@@ -78,10 +83,17 @@ class ShowdownRepository(
     /** Held while a login runs, so overlapping attempts can't race each other. */
     private val loginInProgress = Mutex()
 
+    private val diagnosticsTracker = DiagnosticsTracker(diagnostics, loginState, searchState, reconnect, sessions)
+
     // Stays below every property: the event collector runs at once, so what it uses must exist by now.
     init {
+        // First, so nothing the others cause is missed.
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { diagnosticsTracker.followLogin() }
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { diagnosticsTracker.followSearch() }
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { diagnosticsTracker.followReconnect() }
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             client.events.collect { event ->
+                diagnosticsTracker.handle(event)
                 formatCatalog.handle(event)
                 val shownBySearch = matchmaker.handle(event)
                 serverMessages.handle(event, shownBySearch)
@@ -90,7 +102,12 @@ class ShowdownRepository(
                 if (event is ShowdownEvent.Disconnected && !event.closedByClient) onConnectionDropped()
             }
         }
-        scope.launch(start = CoroutineStart.UNDISPATCHED) { local.failures.collect(storageNotices::handle) }
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            local.failures.collect { failure ->
+                diagnosticsTracker.handle(failure)
+                storageNotices.handle(failure)
+            }
+        }
         scope.launch { formatCatalog.load() }
         scope.launch { teamLibrary.load() }
     }
@@ -223,6 +240,13 @@ class ShowdownRepository(
         _loginState.value = LoginState.LoggedOut(null)
     }
 
+    /** Writes a fresh copy of the diagnostic log for sharing. Null, with a notice for the player, if that fails. */
+    suspend fun exportLog(): File? {
+        val log = diagnostics.export()
+        if (log == null) noticeBoard.post(NoticeContent.LogNotExported)
+        return log
+    }
+
     /** Removes the notice with [id]; ignored if it's gone. */
     fun dismissNotice(id: Long) = noticeBoard.dismiss(id)
 
@@ -263,8 +287,8 @@ class ShowdownRepository(
     suspend fun startSearch() {
         val format = formats.value.selected
         when {
-            _loginState.value !is LoginState.LoggedIn -> logger.warning { "Ignoring search: not logged in" }
-            format == null -> logger.warning { "Ignoring search: no format catalogue yet" }
+            _loginState.value !is LoginState.LoggedIn -> logger.info { "Ignoring search: not logged in" }
+            format == null -> logger.info { "Ignoring search: no format catalogue yet" }
             format.presetTeam -> matchmaker.start(format, packedTeam = null)
             else -> searchWithTeam(format)
         }
@@ -273,7 +297,7 @@ class ShowdownRepository(
     private suspend fun searchWithTeam(format: FormatInfo) {
         val packedTeam = teamLibrary.packedTeamFor(format.id)
         if (packedTeam == null) {
-            logger.warning { "Ignoring search for ${format.id}: no team for it" }
+            logger.info { "Ignoring search for ${format.id}: no team for it" }
             return
         }
         matchmaker.start(format, packedTeam)
@@ -289,7 +313,7 @@ class ShowdownRepository(
     ): TeamImportResult {
         val format = formatCatalog.find(formatId)
         if (format == null || format.presetTeam) {
-            logger.warning { "Ignoring team import for '$formatId': the format takes no team" }
+            logger.info { "Ignoring team import for '$formatId': the format takes no team" }
             return TeamImportResult.FormatTakesNoTeam
         }
         return teamLibrary.import(input, formatId)

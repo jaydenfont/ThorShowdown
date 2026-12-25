@@ -26,6 +26,9 @@ sealed interface NoticeContent {
         val store: StoreKind,
         val operation: StorageOperation,
     ) : NoticeContent
+
+    /** The diagnostic log couldn't be prepared for sharing. */
+    data object LogNotExported : NoticeContent
 }
 
 /** Notices waiting to be read, oldest first. At most [MAX_WAITING] wait; a new one pushes out the oldest. */

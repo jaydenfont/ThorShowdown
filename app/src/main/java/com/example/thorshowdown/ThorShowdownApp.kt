@@ -1,7 +1,12 @@
 package com.example.thorshowdown
 
 import android.app.Application
+import android.os.Build
 import com.example.thorshowdown.data.ShowdownRepository
+import com.example.thorshowdown.data.diagnostics.CrashRecorder
+import com.example.thorshowdown.data.diagnostics.DiagnosticEvent
+import com.example.thorshowdown.data.diagnostics.FileDiagnosticLog
+import com.example.thorshowdown.data.diagnostics.LogHeader
 import com.example.thorshowdown.data.local.LocalDataSource
 import com.example.thorshowdown.data.local.StorageResets
 import com.example.thorshowdown.data.moves.AssetMoveDex
@@ -24,6 +29,11 @@ class ThorShowdownApp : Application() {
     /** Damaged files, passed from the stores that replace them to the [LocalDataSource] that reports them. */
     private val storageResets = StorageResets()
 
+    /** Created here rather than in the [AppContainer]: crashes are recorded before a container is chosen. */
+    private val diagnosticLog by lazy {
+        FileDiagnosticLog(filesDir.resolve(DIAGNOSTICS_DIRECTORY), cacheDir.resolve(SHARED_LOG_DIRECTORY), logHeader())
+    }
+
     private val graph = AppGraph { DefaultAppContainer(this, config, storageResets) }
 
     /** Bundled move data, loaded in the background at first use. */
@@ -42,7 +52,15 @@ class ThorShowdownApp : Application() {
             container.webSession,
             TeamImporter.create(container.pasteFetcher),
             applicationScope,
+            diagnostics = diagnosticLog,
         )
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        CrashRecorder.install(diagnosticLog)
+        diagnosticLog.record(DiagnosticEvent.AppStarted)
+        if (isDebuggable()) ProtocolTrace.install()
     }
 
     /**
@@ -51,5 +69,22 @@ class ThorShowdownApp : Application() {
      */
     fun installContainer(container: AppContainer) {
         graph.install(container)
+    }
+
+    private fun logHeader() =
+        LogHeader(
+            appVersion = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty(),
+            debuggable = isDebuggable(),
+            manufacturer = Build.MANUFACTURER,
+            model = Build.MODEL,
+            androidVersion = Build.VERSION.RELEASE,
+        )
+
+    private companion object {
+        /** In the app's private files; excluded from backups (see res/xml). */
+        const val DIAGNOSTICS_DIRECTORY = "diagnostics"
+
+        /** In the cache; the only folder the app's FileProvider can share (see res/xml/shared_files.xml). */
+        const val SHARED_LOG_DIRECTORY = "shared-log"
     }
 }

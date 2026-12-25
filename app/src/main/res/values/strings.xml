@@ -13,6 +13,7 @@
     <string name="notice_more">%1$d more</string>
     <string name="notice_dismiss">Dismiss</string>
     <string name="notice_storage">Storage problem</string>
+    <string name="notice_log_not_exported">The log couldn\'t be prepared. Try again.</string>
     <string name="notice_login_reset">Your saved login was damaged and had to be reset. Log in again.</string>
     <string name="notice_formats_reset">Your recent formats were damaged and had to be reset.</string>
     <string name="notice_teams_reset">Your saved teams were damaged and had to be reset. You\'ll need to import them again.</string>

@@ -82,7 +82,7 @@ fun NoticeBanner(
 private fun headingOf(content: NoticeContent): String =
     when (content) {
         is NoticeContent.FromServer -> stringResource(R.string.notice_from_server)
-        is NoticeContent.Storage -> stringResource(R.string.notice_storage)
+        is NoticeContent.Storage, NoticeContent.LogNotExported -> stringResource(R.string.notice_storage)
     }
 
 @Composable
@@ -90,6 +90,7 @@ private fun textOf(content: NoticeContent): String =
     when (content) {
         is NoticeContent.FromServer -> content.text
         is NoticeContent.Storage -> stringResource(storageTextOf(content.store, content.operation))
+        NoticeContent.LogNotExported -> stringResource(R.string.notice_log_not_exported)
     }
 
 /** Formats and teams are only read, saved or reset (removing one is a save), and unread formats aren't a notice. */

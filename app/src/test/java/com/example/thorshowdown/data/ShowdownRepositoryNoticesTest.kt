@@ -23,6 +23,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 import kotlin.time.Duration.Companion.seconds
 
@@ -200,6 +201,16 @@ class ShowdownRepositoryNoticesTest {
 
             assertEquals(LoginFailure.WrongPassword, (repository.loginState.value as LoginState.LoggedOut).error?.reason)
             assertEquals(emptyList<NoticeContent>(), repository.noticeContents())
+        }
+
+    @Test
+    fun ShowdownRepository_LogExportFails_IsANoticeAndNoFile() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repository = newRepository()
+
+            assertNull(repository.exportLog())
+
+            assertEquals(listOf(NoticeContent.LogNotExported), repository.noticeContents())
         }
 
     private fun ShowdownRepository.noticeContents(): List<NoticeContent> = notices.value.map { it.content }

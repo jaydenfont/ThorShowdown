@@ -6,9 +6,15 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.ComposeTestRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 
 /** A cold start on the emulator can take ~10 s before the first frame (Keystore, WebView). */
 private const val SCREEN_TIMEOUT_MILLIS = 20_000L
+
+/** Longer than the keyboard takes to start opening after a field gets focus, which moves everything on screen. */
+private const val SETTLE_MILLIS = 500L
 
 /** Waits until a node tagged [tag] exists on either screen. */
 @OptIn(ExperimentalTestApi::class)
@@ -44,4 +50,17 @@ fun ComposeTestRule.awaitGone(tag: String) {
 @OptIn(ExperimentalTestApi::class)
 fun ComposeTestRule.awaitSelected(tag: String) {
     waitUntilAtLeastOneExists(hasTestTag(tag) and isSelected(), SCREEN_TIMEOUT_MILLIS)
+}
+
+/**
+ * Scrolls the node tagged [tag] into view and taps it once it stays put. Use it after typing: the
+ * keyboard opens a moment later and shrinks the bottom window, so a player has to scroll to the button too.
+ */
+fun ComposeTestRule.scrollToAndTap(tag: String) {
+    waitUntil(SCREEN_TIMEOUT_MILLIS) {
+        val before = onNodeWithTag(tag).performScrollTo().fetchSemanticsNode().boundsInWindow
+        Thread.sleep(SETTLE_MILLIS)
+        onNodeWithTag(tag).fetchSemanticsNode().boundsInWindow == before
+    }
+    onNodeWithTag(tag).performClick()
 }

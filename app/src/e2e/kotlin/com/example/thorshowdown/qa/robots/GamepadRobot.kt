@@ -49,6 +49,7 @@ class GamepadRobot(
         compose.waitForIdle()
     }
 
+    /** Presses [key] on the bottom display, as the Thor's button would, and waits for the UI to settle. */
     fun press(key: PadKey) {
         shell("$INPUT -d $bottomDisplayId keyevent ${key.keyCode}")
         compose.waitForIdle()

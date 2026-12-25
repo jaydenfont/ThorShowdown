@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
 /** A held key repeats faster than a step animates, so its repeats jump instead of queueing animations. */
-private suspend fun scrollBy(
+private suspend fun scrollStep(
     state: ScrollableState,
     delta: Float,
     held: Boolean,
@@ -46,6 +46,6 @@ fun Modifier.keyScrollable(state: ScrollableState): Modifier {
                     event.key == Key.DirectionUp && state.canScrollBackward -> -step
                     else -> null
                 }
-            delta?.let { scope.launch { scrollBy(state, it, held = event.nativeKeyEvent.repeatCount > 0) } } != null
+            delta?.let { scope.launch { scrollStep(state, it, held = event.nativeKeyEvent.repeatCount > 0) } } != null
         }.focusable()
 }

@@ -18,8 +18,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import com.example.thorshowdown.R
 
-/** True inside [BlocksInput] while it blocks: Back handlers there are off. */
-private val LocalInputBlocked = compositionLocalOf { false }
+/** True inside [BlocksInput] while it blocks: Back handlers there are off, and dialogs don't take focus. */
+internal val LocalInputBlocked = compositionLocalOf { false }
 
 /**
  * [content] that takes no button input while [blocked] (reconnecting, #9): focus is dropped, even out

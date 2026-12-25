@@ -45,9 +45,10 @@ private val DIALOG_SPACING = 16.dp
 private val DIALOG_MAX_WIDTH = 560.dp
 private val DIALOG_ELEVATION = 6.dp
 private const val SCRIM_ALPHA = 0.32f
+private const val NO_DIALOG_HOST = "InlineDialog used outside a DialogHost"
 
 /** The dialogs open in the nearest [DialogHost]; an [InlineDialog] must be inside one. */
-private val LocalOpenDialogs = staticCompositionLocalOf<OpenDialogs> { error("InlineDialog used outside a DialogHost") }
+private val LocalOpenDialogs = staticCompositionLocalOf<OpenDialogs> { error(NO_DIALOG_HOST) }
 
 /**
  * A dialog drawn inside the screen's own layout, over [BoxScope]'s content, instead of in a separate
@@ -159,7 +160,7 @@ private fun rememberOnTop(): Boolean {
 
 /**
  * While the buttons are in use and [onTop], pulls focus into this group whenever it's elsewhere (the
- * dialog just opened, a dialog over it closed, or the first press landed behind it), and stops the
+ * dialog just opened, a dialog over it closed, a reconnect block ([BlocksInput]) lifted), and stops the
  * D-pad from moving focus out. A focus request (direction Enter) may still leave, so a dialog opened
  * over this one can take focus.
  */
@@ -168,8 +169,10 @@ private fun Modifier.holdsFocusWhen(onTop: Boolean): Modifier {
     val requester = remember { FocusRequester() }
     var hasFocus by remember { mutableStateOf(false) }
     val usingButtons = LocalInputModeManager.current.inputMode == InputMode.Keyboard
-    LaunchedEffect(onTop, usingButtons, hasFocus) {
-        if (onTop && usingButtons && !hasFocus) requester.requestFocus()
+    // A key, so focus comes back when a reconnect block lifts: nothing else changes then.
+    val blocked = LocalInputBlocked.current
+    LaunchedEffect(onTop, usingButtons, hasFocus, blocked) {
+        if (onTop && usingButtons && !hasFocus && !blocked) requester.requestFocus()
     }
     return focusRequester(requester)
         .onFocusChanged { hasFocus = it.hasFocus }

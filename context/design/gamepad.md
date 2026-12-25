@@ -25,7 +25,7 @@ already do most of the work; the app only fills the gaps that show up without to
 | Dialogs didn't hold focus | `InlineDialog` takes focus while the buttons are in use and keeps it: the D-pad can't move out (`onExit` cancels any move that isn't a focus request), the scrim isn't focusable (a tap detector, not `clickable`), and if focus lands elsewhere (the first press, a dialog over it closing) the dialog pulls it back. `OpenDialogs` (one per `DialogHost`) says which dialog is on top, so a format picker opened from the team import takes focus and Back over it. |
 | Focus could land behind a dialog | The `DialogHost` is modal for focus: the screen's content sits in `behindDialogs()`, which focus can't enter while any dialog is open. |
 | Closing a dialog lost your place | `behindDialogs()` also remembers the control that had focus (`focusRestorer`), and when the last dialog closes the host asks for focus back, so B on the forfeit dialog leaves focus on Forfeit. |
-| The reconnect overlay blocked touch only | While reconnecting, `BlocksInput` drops focus (forced, past the dialog's own guard), stops it entering the screen under the banner (`onEnter` cancels), and turns off every `ScreenBackHandler` below it (`LocalInputBlocked`), so only the banner's Log out can be reached and B does nothing. |
+| The reconnect overlay blocked touch only | While reconnecting, `BlocksInput` drops focus (forced, past the dialog's own guard), stops it entering the screen under the banner (`onEnter` cancels), and turns off every `ScreenBackHandler` below it (`LocalInputBlocked`), so only the banner's Log out can be reached and B does nothing. When it lifts, a dialog that was open takes focus back (the block is one of `holdsFocusWhen`'s keys), since the screen behind it can't. |
 | Focus was hard to see | `Modifier.focusRing(shape)`: a 3 dp ring in the theme's primary color while the control has focus, on every button, chip, card and list row. A modifier node draws it, so a focus change redraws without recomposing. |
 | Long text couldn't be scrolled | `Modifier.keyScrollable(state)` on the battle log and a team's text: the content takes focus and Up / Down scroll it a step (a held key jumps instead of queueing animations); at either end focus moves on. |
 
@@ -125,8 +125,12 @@ BlocksInput(blocked = reconnecting != null) { Content(state, onAction) }
 - `BackKeysTest`: Back is consumed on press, goes back once on release, not on a canceled release;
   other keys are left alone.
 - `OpenDialogsTest`: the newest dialog is on top; closing it hands back to the one below; whether any is open.
-- `GamepadFocusTest` (instrumented, Compose): a dialog takes focus and keeps it from every D-pad
-  direction, closing it puts focus back on its opener, a blocked screen drops focus and refuses it, and
-  Back closes the dialog on top, runs the screen's Back with nothing open, and does nothing while blocked.
+- `GamepadFocusTest` (instrumented, Compose):
+  - a dialog takes focus and keeps it from every D-pad direction;
+  - a dialog over another keeps focus on its own button even when Tab tries to leave;
+  - closing a dialog puts focus back on its opener;
+  - a blocked screen drops focus and refuses it, and a dialog open across a block gets focus back after it;
+  - Back closes only the dialog on top (also over another dialog), runs the screen's Back with nothing
+    open, and does nothing while blocked.
 - `ForfeitAndLeave` (workflow test): the same on the real app, with key events injected into the bottom
   display (see [workflow_tests.md](workflow_tests.md)); also by hand on the Thor.

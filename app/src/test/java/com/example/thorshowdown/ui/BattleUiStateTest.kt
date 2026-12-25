@@ -6,6 +6,8 @@ import com.example.thorshowdown.data.SessionManager
 import com.example.thorshowdown.data.TeamPreview
 import com.example.thorshowdown.data.log.BattleLog
 import com.example.thorshowdown.data.moves.MoveInfo
+import com.example.thorshowdown.data.types.BundledData
+import com.example.thorshowdown.data.types.Effectiveness.Multiplier
 import com.example.thorshowdown.fakes.FakeShowdownClient
 import com.example.thorshowdown.showdown.ActivePokemon
 import com.example.thorshowdown.showdown.BattleRequest
@@ -427,6 +429,134 @@ class BattleUiStateTest {
         assertEquals(1, state.teamPreview?.pickCount)
         assertEquals(6, state.teamPreview?.opponent?.size)
         assertEquals(6, state.party.size)
+    }
+
+    @Test
+    fun BattleUiState_DamagingMoveInSingles_ShowsHowItFaresAgainstTheFoe() {
+        val slot = labelled(moves = listOf("icebeam", "nastyplot"))
+
+        assertEquals(listOf(FoeEffectiveness(column = 1, Multiplier(2))), slot.moves[0].foes)
+        assertEquals(emptyList<FoeEffectiveness>(), slot.moves[1].foes)
+    }
+
+    @Test
+    fun BattleUiState_ChoiceSent_KeepsTheMovesEffectiveness() {
+        val state = battle(moves = listOf("icebeam"), waitingForOpponent = true)
+
+        assertEquals(BattlePhase.Waiting, state.phase)
+        assertEquals(
+            listOf(FoeEffectiveness(column = 1, Multiplier(2))),
+            state.slots
+                .single()
+                .moves
+                .single()
+                .foes,
+        )
+    }
+
+    @Test
+    fun BattleUiState_FoeTerastallizes_ChangesTheEffectiveness() {
+        val slot =
+            labelled(
+                moves = listOf("icebeam"),
+                lines = "|-terastallize|p2a: Garchomp|Steel",
+            )
+
+        assertEquals(listOf(FoeEffectiveness(column = 1, Multiplier(-1))), slot.moves.single().foes)
+    }
+
+    @Test
+    fun BattleUiState_TemporaryFormOnTheField_DecidesOurMovesType() {
+        val slot =
+            labelled(
+                moves = listOf("aurawheel"),
+                ours = "Morpeko",
+                foe = "Gengar",
+                lines = "|-formechange|p1a: Morpeko|Morpeko-Hangry",
+            )
+
+        assertEquals(listOf(FoeEffectiveness(column = 1, Multiplier(1))), slot.moves.single().foes)
+    }
+
+    @Test
+    fun BattleUiState_OnlyABaseAbility_IsUsedForOurMoves() {
+        val slot = labelled(moves = listOf("hypervoice"), baseAbility = "pixilate")
+
+        assertEquals(listOf(FoeEffectiveness(column = 1, Multiplier(1))), slot.moves.single().foes)
+    }
+
+    @Test
+    fun BattleUiState_TeraPicked_ChangesTeraBlast() {
+        val slot = labelled(moves = listOf("terablast", "icebeam"), canTerastallize = "Ice")
+
+        assertEquals(listOf(FoeEffectiveness(column = 1, Multiplier(0))), slot.movesWith(null)[0].foes)
+        assertEquals(listOf(FoeEffectiveness(column = 1, Multiplier(2))), slot.movesWith(Gimmick.Terastallize)[0].foes)
+    }
+
+    @Test
+    fun BattleUiState_MegaPicked_SilencesNormalMoves() {
+        val slot = labelled(moves = listOf("bodyslam"), canMegaEvo = true)
+
+        assertEquals(listOf(FoeEffectiveness(column = 1, Multiplier(0))), slot.movesWith(null).single().foes)
+        assertEquals(emptyList<FoeEffectiveness>(), slot.movesWith(Gimmick.MegaEvolve).single().foes)
+    }
+
+    @Test
+    fun BattleUiState_GimmickThatChangesNothing_KeepsTheSameMoves() {
+        val slot = labelled(moves = listOf("icebeam"), canTerastallize = "Ice", canMegaEvo = true)
+
+        assertEquals(emptyMap<Gimmick, List<MoveButton>>(), slot.movesByGimmick)
+        assertEquals(slot.moves, slot.movesWith(Gimmick.Terastallize))
+    }
+
+    private fun labelled(
+        moves: List<String>,
+        ours: String = "Eelektross",
+        foe: String = GARCHOMP,
+        baseAbility: String = "",
+        canTerastallize: String? = null,
+        canMegaEvo: Boolean = false,
+        lines: String = "",
+    ): SlotUi = battle(moves, ours, foe, baseAbility, canTerastallize, canMegaEvo, lines).slots.single()
+
+    /** A generation 9 battle of [ours] against [foe] with the bundled data, after the extra battle [lines]. */
+    private fun battle(
+        moves: List<String>,
+        ours: String = "Eelektross",
+        foe: String = GARCHOMP,
+        baseAbility: String = "",
+        canTerastallize: String? = null,
+        canMegaEvo: Boolean = false,
+        lines: String = "",
+        waitingForOpponent: Boolean = false,
+    ): BattleUiState {
+        val sessions = SessionManager(FakeShowdownClient())
+        val opening = "|gen|9\n|switch|p1a: $ours|$ours, L50|100/100\n|switch|p2a: $foe|$foe, L50|100/100\n$lines"
+        sessions.handle(ShowdownEvent.RoomInit(ROOM, RoomType.BATTLE))
+        ProtocolParser.parse(">$ROOM\n$opening").forEach(sessions::handle)
+        val request =
+            BattleRequest(
+                active =
+                    listOf(
+                        ActivePokemon(
+                            moves = moves.map { MoveSlot(BundledData.moves.getValue(it).name, it, pp = 8, maxPp = 8) },
+                            canTerastallize = canTerastallize,
+                            canMegaEvo = canMegaEvo,
+                        ),
+                    ),
+                side =
+                    Side(
+                        PLAYER,
+                        SIDE_ID,
+                        listOf(SidePokemon("p1: $ours", "$ours, L50", "100/100", active = true, baseAbility = baseAbility)),
+                    ),
+                rqid = RQID,
+            )
+        val session =
+            sessions.state.value.sessions
+                .getValue(ROOM)
+                .copy(request = request, waitingForOpponent = waitingForOpponent)
+        return BattleUiState.from(session, BundledData.moves, typeData = BundledData.types)
     }
 
     private fun previewRequest(maxChosenTeamSize: Int?) =

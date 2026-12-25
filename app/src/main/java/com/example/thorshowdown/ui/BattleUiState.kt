@@ -3,6 +3,7 @@ package com.example.thorshowdown.ui
 import com.example.thorshowdown.data.BattleResult
 import com.example.thorshowdown.data.BattleSession
 import com.example.thorshowdown.data.moves.MoveInfo
+import com.example.thorshowdown.data.types.TypeData
 import com.example.thorshowdown.showdown.Gender
 import com.example.thorshowdown.showdown.PokemonCondition
 import com.example.thorshowdown.showdown.PokemonDetails
@@ -43,9 +44,10 @@ data class BattleUiState(
             moveData: Map<String, MoveInfo> = emptyMap(),
             itemNames: Map<String, String> = emptyMap(),
             abilityNames: Map<String, String> = emptyMap(),
+            typeData: TypeData = TypeData.EMPTY,
         ): BattleUiState {
             val phase = phaseOf(session)
-            val slots = SlotsBuilder(session, phase, moveData).build()
+            val slots = SlotsBuilder(session, phase, moveData, typeData).build()
             return BattleUiState(
                 roomId = session.roomId,
                 title = session.title,
@@ -194,6 +196,8 @@ data class MoveButton(
     val disabledReason: String? = null,
     /** Who the player picks between when using it; empty when the move needs no target (singles, spread moves). */
     val targets: List<TargetOption> = emptyList(),
+    /** How it fares against each foe the app can judge, left to right; empty for status moves. */
+    val foes: List<FoeEffectiveness> = emptyList(),
 )
 
 /** One of the player's Pokémon; [slot] is 1-based in the request's team order, as sent in a switch. */

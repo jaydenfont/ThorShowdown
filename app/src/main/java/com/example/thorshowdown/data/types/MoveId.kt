@@ -12,6 +12,7 @@ internal object MoveId {
     const val HIDDEN_POWER = "hiddenpower"
     const val IVY_CUDGEL = "ivycudgel"
     const val NIHIL_LIGHT = "nihillight"
+    const val POLLEN_PUFF = "pollenpuff"
     const val RAGING_BULL = "ragingbull"
     const val REVELATION_DANCE = "revelationdance"
     const val SHEER_COLD = "sheercold"

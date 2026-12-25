@@ -5,6 +5,7 @@ internal object AbilityId {
     const val AERILATE = "aerilate"
     const val DRAGONIZE = "dragonize"
     const val GALVANIZE = "galvanize"
+    const val ILLUSION = "illusion"
     const val LIQUID_VOICE = "liquidvoice"
     const val MINDS_EYE = "mindseye"
     const val NORMALIZE = "normalize"

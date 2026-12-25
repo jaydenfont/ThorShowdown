@@ -43,7 +43,7 @@ class EffectivenessCalculator(
         generation: Int,
     ): Boolean =
         when {
-            move.info.category == STATUS -> false
+            move.info.isStatus -> false
             move.id in UNCOVERED_MOVES -> false
             move.id == MoveId.BEAT_UP -> generation >= FIRST_WITH_DARK_BEAT_UP
             // In generation 1 several of these ignore immunity.
@@ -99,8 +99,6 @@ class EffectivenessCalculator(
         }
 
     private companion object {
-        const val STATUS = "Status"
-
         /** Before this, Beat Up is typeless. */
         const val FIRST_WITH_DARK_BEAT_UP = 5
         const val FIRST_WITH_ICE_STOPPING_SHEER_COLD = 7

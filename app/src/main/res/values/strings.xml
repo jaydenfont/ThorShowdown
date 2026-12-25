@@ -168,6 +168,20 @@
     <string name="move_no_description">No description available.</string>
     <string name="move_disabled">Disabled: %1$s</string>
     <string name="move_close">Close</string>
+    <string name="move_effectiveness_note">Effectiveness is by type only. The target\'s ability, item and other effects aren\'t counted.</string>
+
+    <!-- Type effectiveness; %1$s is the multiplier, e.g. "2×" -->
+    <string name="effectiveness_extremely">%1$s extremely effective</string>
+    <string name="effectiveness_super">%1$s super effective</string>
+    <string name="effectiveness_neutral">%1$s neutral</string>
+    <string name="effectiveness_not_very">%1$s not very effective</string>
+    <string name="effectiveness_mostly_not">%1$s mostly ineffective</string>
+    <string name="effectiveness_none">%1$s no effect</string>
+    <string name="effectiveness_one_hit_ko">one-hit knockout</string>
+    <string name="effectiveness_one_hit_ko_short">OHKO</string>
+    <string name="effectiveness_foe_left">Left %1$s</string>
+    <string name="effectiveness_foe_right">Right %1$s</string>
+    <string name="effectiveness_both_foes">%1$s · %2$s</string>
 
     <!-- Party member -->
     <string name="party_level">%1$s Lv. %2$d</string>

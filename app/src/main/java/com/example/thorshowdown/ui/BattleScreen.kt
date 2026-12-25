@@ -63,7 +63,7 @@ private const val CLOCK_FORMAT = "%d:%02d"
 private const val DISABLED_ALPHA = 0.6f
 
 /** In doubles, the target column on the player's left. */
-private const val LEFT_COLUMN = 1
+internal const val LEFT_COLUMN = 1
 
 /** Bottom-screen battle menu (#7, functional pass): moves, Tera, party, switching, undo, forfeit. */
 @Composable
@@ -204,12 +204,14 @@ private fun ColumnScope.ChooseOrWait(
     var aimingSlot by rememberSaveable(state.roomId, state.turn, slot?.position) { mutableStateOf<Int?>(null) }
     val choosing = state.phase == BattlePhase.Choose && slot != null
     val gimmicks = draft.gimmicks.takeIf { choosing }.orEmpty()
+    val usedGimmick = gimmick?.takeIf { picked -> gimmicks.any { it.gimmick == picked } }
+    val moves = slot?.movesWith(usedGimmick).orEmpty()
     val useMove: (MoveButton, TargetLoc?) -> Unit = { move, target ->
         aimingSlot = null
-        onPick(SlotChoice.Move(move.slot, target, gimmick = gimmick?.takeIf { picked -> gimmicks.any { it.gimmick == picked } }))
+        onPick(SlotChoice.Move(move.slot, target, gimmick = usedGimmick))
     }
 
-    val aimed = slot?.moves?.firstOrNull { it.slot == aimingSlot }
+    val aimed = moves.firstOrNull { it.slot == aimingSlot }
     if (state.phase == BattlePhase.Waiting) WaitingStatus(state, onAction)
     if (choosing && state.slots.size > 1) {
         // While aiming, the picker's own Back is the way out, so the slot's Back isn't offered too.
@@ -230,10 +232,11 @@ private fun ColumnScope.ChooseOrWait(
     }
     GimmickChips(gimmicks, picked = gimmick, onPick = { gimmick = it })
     MoveGrid(
-        moves = slot?.moves.orEmpty(),
+        moves = moves,
+        doubles = state.slots.size > 1,
         modifier = Modifier.weight(1f),
         onChoose = { moveSlot ->
-            val move = slot?.moves?.firstOrNull { it.slot == moveSlot }
+            val move = moves.firstOrNull { it.slot == moveSlot }
             when {
                 move == null -> Unit
                 move.targets.isEmpty() -> useMove(move, null)
@@ -306,6 +309,7 @@ internal fun WaitingStatus(
 @Composable
 private fun MoveGrid(
     moves: List<MoveButton>,
+    doubles: Boolean,
     modifier: Modifier,
     onChoose: (slot: Int) -> Unit,
     onDescribe: (slot: Int) -> Unit,
@@ -316,6 +320,7 @@ private fun MoveGrid(
                 row.forEach { move ->
                     MoveTile(
                         move = move,
+                        doubles = doubles,
                         modifier = Modifier.weight(1f).fillMaxSize(),
                         onChoose = { onChoose(move.slot) },
                         onDescribe = { onDescribe(move.slot) },
@@ -330,6 +335,7 @@ private fun MoveGrid(
 @Composable
 private fun MoveTile(
     move: MoveButton,
+    doubles: Boolean,
     modifier: Modifier,
     onChoose: () -> Unit,
     onDescribe: () -> Unit,
@@ -351,6 +357,7 @@ private fun MoveTile(
                 val power = info.basePower.takeIf { it > 0 }?.toString() ?: stringResource(R.string.move_no_value)
                 Text(stringResource(R.string.move_tile_type_power, info.type, power), style = MaterialTheme.typography.bodySmall)
             }
+            FoesEffectivenessText(move.foes, doubles)
             Text(stringResource(R.string.battle_move_pp, move.pp, move.maxPp), style = MaterialTheme.typography.bodySmall)
         }
     }
@@ -371,6 +378,9 @@ private fun BoxScope.MoveInfoDialog(
                     if (info.priority != 0) Text(stringResource(R.string.move_priority, info.priority))
                 }
                 Text(move.info?.description?.takeIf { it.isNotEmpty() } ?: stringResource(R.string.move_no_description))
+                if (move.info?.isStatus == false) {
+                    Text(stringResource(R.string.move_effectiveness_note), style = MaterialTheme.typography.bodySmall)
+                }
                 move.disabledReason?.let { Text(stringResource(R.string.move_disabled, it), color = MaterialTheme.colorScheme.error) }
             }
         },
@@ -470,7 +480,12 @@ private fun ColumnScope.TargetPicker(
                                     .fillMaxSize()
                                     .testTag(TestTags.target(option.target))
                                     .focusRing(),
-                        ) { Text(targetLabel(option)) }
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(targetLabel(option))
+                                EffectivenessText(option.effectiveness)
+                            }
+                        }
                     }
                 }
             }

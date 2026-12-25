@@ -30,7 +30,10 @@ import com.example.thorshowdown.data.SearchState
 private val SCREEN_PADDING = 24.dp
 private val ITEM_SPACING = 12.dp
 
-/** The main menu (#8): start a battle (with a team, #17), see active rooms, manage teams, log out; the rest is not built yet. */
+/**
+ * The main menu (#8): start a battle (with a team, #17), see active rooms, manage teams, share the log
+ * (#11), log out; the rest is not built yet.
+ */
 @Composable
 fun MenuScreen(
     username: String,
@@ -40,13 +43,15 @@ fun MenuScreen(
     var confirmingLogout by rememberSaveable { mutableStateOf(false) }
     var pickingFormat by rememberSaveable { mutableStateOf(false) }
     var pickingTeam by rememberSaveable { mutableStateOf(false) }
+    var sharingLog by rememberSaveable { mutableStateOf(false) }
     DialogHost {
         Column(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .behindDialogs()
                     .verticalScroll(rememberScrollState())
+                    // Inside the scroll: around it, a closed dialog hands focus to the first control, not its opener.
+                    .behindDialogs()
                     .padding(SCREEN_PADDING),
             verticalArrangement = Arrangement.spacedBy(ITEM_SPACING, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -71,6 +76,7 @@ fun MenuScreen(
             }
             ComingSoon(R.string.menu_ladder)
             ComingSoon(R.string.menu_settings)
+            ShareLogButton(onClick = { sharingLog = true })
             TextButton(
                 onClick = { if (state.hasUnfinishedBattle) confirmingLogout = true else onAction(UserAction.LogOut) },
                 modifier = Modifier.testTag(TestTags.MENU_LOGOUT).focusRing(),
@@ -101,6 +107,15 @@ fun MenuScreen(
                     onAction(UserAction.OpenTeams)
                 },
                 onDismiss = { pickingTeam = false },
+            )
+        }
+        if (sharingLog) {
+            ShareLogDialog(
+                onShare = {
+                    sharingLog = false
+                    onAction(UserAction.ShareLog)
+                },
+                onDismiss = { sharingLog = false },
             )
         }
         if (confirmingLogout) {

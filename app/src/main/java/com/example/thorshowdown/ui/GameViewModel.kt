@@ -21,13 +21,17 @@ import com.example.thorshowdown.data.moves.MoveInfo
 import com.example.thorshowdown.data.names.AbilityDex
 import com.example.thorshowdown.data.names.ItemDex
 import com.example.thorshowdown.showdown.SlotChoice
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.io.File
 import java.util.logging.Logger
 
 /**
@@ -150,6 +154,9 @@ sealed interface UserAction {
 
     data object LogOut : UserAction
 
+    /** Prepare the diagnostic log and offer it to other apps. */
+    data object ShareLog : UserAction
+
     /** Close the notice with [id]. */
     data class DismissNotice(
         val id: Long,
@@ -209,6 +216,12 @@ class GameViewModel(
 
     /** The team import dialog, while it's open. */
     private val teamImport = MutableStateFlow<TeamImportDraft?>(null)
+
+    /** Conflated: only the newest copy exists, so an older one that wasn't shared yet is no use. */
+    private val exportedLogs = Channel<File>(Channel.CONFLATED)
+
+    /** Log files the player asked to share, each delivered once; the activity opens the share sheet for them. */
+    val logsToShare: Flow<File> = exportedLogs.receiveAsFlow()
 
     val topState: StateFlow<TopUiState> =
         combine(account(repository), repository.sessions) { account, sessions ->
@@ -324,6 +337,7 @@ class GameViewModel(
                 useDifferentAccount.value = false
                 viewModelScope.launch { repository.logout() }
             }
+            UserAction.ShareLog -> viewModelScope.launch { repository.exportLog()?.let(exportedLogs::trySend) }
             is UserAction.DismissNotice -> repository.dismissNotice(action.id)
         }
     }

@@ -24,6 +24,14 @@
     <string name="notice_teams_save">Your team changes couldn\'t be saved. They\'re kept until you close the app.</string>
     <string name="notice_teams_read">Your saved teams couldn\'t be read. Restart the app to try again; team changes won\'t be saved until then.</string>
 
+    <!-- Sharing the diagnostic log (bottom screen; the sheet opens on the top one) -->
+    <string name="share_log">Share log</string>
+    <string name="share_log_title">Share log?</string>
+    <string name="share_log_text">The log lists technical events: times, app and device versions, connection, login, search and battle steps, and crashes. It doesn\'t include your username, password, teams, moves or messages. You choose where it\'s sent.</string>
+    <string name="share_log_confirm">Share</string>
+    <string name="share_log_dismiss">Cancel</string>
+    <string name="share_log_sheet_title">Thor Showdown log</string>
+
     <!-- Login (bottom screen) -->
     <string name="login_title">Log in to Pokémon Showdown</string>
     <string name="login_loading">Loading…</string>

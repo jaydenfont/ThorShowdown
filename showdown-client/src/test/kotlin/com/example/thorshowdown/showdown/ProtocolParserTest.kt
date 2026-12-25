@@ -314,6 +314,37 @@ class ProtocolParserTest {
         assertEquals(listOf(ShowdownEvent.TeamPreview(BATTLE_ROOM, null)), events)
     }
 
+    @Test
+    fun ProtocolParser_GenLine_ReturnsGeneration() {
+        val events = ProtocolParser.parse(">$BATTLE_ROOM\n|gen|9")
+
+        assertEquals(listOf(ShowdownEvent.Generation(BATTLE_ROOM, 9)), events)
+    }
+
+    @Test
+    fun ProtocolParser_GenLineWithoutANumber_StaysUnparsed() {
+        val events = ProtocolParser.parse(">$BATTLE_ROOM\n|gen|nine")
+
+        assertEquals(listOf(ShowdownEvent.Unparsed(BATTLE_ROOM, "gen", listOf("nine"), emptyMap())), events)
+    }
+
+    @Test
+    fun ProtocolParser_RuleContainingTheSeparator_KeepsTheWholeRule() {
+        val events = ProtocolParser.parse(">$BATTLE_ROOM\n|rule|Inverse Mod: Weaknesses become resistances|and back")
+
+        assertEquals(
+            listOf(ShowdownEvent.RuleAnnounced(BATTLE_ROOM, "Inverse Mod: Weaknesses become resistances|and back")),
+            events,
+        )
+    }
+
+    @Test
+    fun ProtocolParser_BlankRule_StaysUnparsed() {
+        val events = ProtocolParser.parse(">$BATTLE_ROOM\n|rule|")
+
+        assertEquals(listOf(ShowdownEvent.Unparsed(BATTLE_ROOM, "rule", listOf(""), emptyMap())), events)
+    }
+
     private companion object {
         const val BATTLE_ROOM = "battle-gen9randombattle-123"
         const val FEATURED = "Featured Tiers"

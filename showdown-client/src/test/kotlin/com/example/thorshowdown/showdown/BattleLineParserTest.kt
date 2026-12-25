@@ -1,6 +1,8 @@
 package com.example.thorshowdown.showdown
 
+import com.example.thorshowdown.showdown.fakes.LogCapture
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class BattleLineParserTest {
@@ -299,6 +301,104 @@ class BattleLineParserTest {
         val events = parse("|-mega|p1a: Charizard|Charizard")
 
         assertEquals(listOf(ShowdownEvent.Unparsed(ROOM, "-mega", listOf("p1a: Charizard", "Charizard"), emptyMap())), events)
+    }
+
+    @Test
+    fun ProtocolParser_SwitchOfATerastallizedPokemon_KeepsItsTeraType() {
+        val switched = parse("|switch|p2a: Garchomp|Garchomp, L80, M, tera:Steel|100/100").single() as ShowdownEvent.Switched
+
+        assertEquals("Steel", switched.teraType)
+        assertEquals(PokemonDetails("Garchomp", 80, Gender.Male), switched.details)
+    }
+
+    @Test
+    fun ProtocolParser_SwitchWithoutTera_HasNoTeraType() {
+        val switched = parse("|switch|p2a: Garchomp|Garchomp, L80, M, shiny|100/100").single() as ShowdownEvent.Switched
+
+        assertNull(switched.teraType)
+    }
+
+    @Test
+    fun ProtocolParser_TypeChangeLine_BecomesEffectStartedWithTheTypes() {
+        val events = parse("|-start|p2a: Greninja|typechange|Water/Dark|[from] ability: Protean")
+
+        assertEquals(
+            listOf(ShowdownEvent.EffectStarted(ROOM, PokemonRef("p2", "a", "Greninja"), "typechange", "Water/Dark", of = null)),
+            events,
+        )
+    }
+
+    @Test
+    fun ProtocolParser_ReflectTypeLine_HasNoDetailButNamesTheOtherPokemon() {
+        val events = parse("|-start|p2a: Starmie|typechange|[from] move: Reflect Type|[of] p1a: Gengar")
+
+        assertEquals(
+            listOf(
+                ShowdownEvent.EffectStarted(
+                    ROOM,
+                    PokemonRef("p2", "a", "Starmie"),
+                    "typechange",
+                    detail = null,
+                    of = PokemonRef("p1", "a", "Gengar"),
+                ),
+            ),
+            events,
+        )
+    }
+
+    @Test
+    fun ProtocolParser_StartLineWithBlankDetail_HasNoDetail() {
+        val started = parse("|-start|p2a: Starmie|typechange|").single() as ShowdownEvent.EffectStarted
+
+        assertNull(started.detail)
+    }
+
+    @Test
+    fun ProtocolParser_UnrelatedStartLine_IsTypedWithoutAWarning() {
+        val log = LogCapture(ProtocolParser::class.java.name)
+
+        val events = log.use { parse("|-start|p2a: Gengar|Substitute") }
+
+        assertEquals(
+            listOf(ShowdownEvent.EffectStarted(ROOM, PokemonRef("p2", "a", "Gengar"), "Substitute", detail = null, of = null)),
+            events,
+        )
+        assertEquals(emptyList<String>(), log.messages)
+    }
+
+    @Test
+    fun ProtocolParser_StartLineWithoutAnEffect_StaysUnparsed() {
+        assertEquals(
+            listOf(ShowdownEvent.Unparsed(ROOM, "-start", listOf("p2a: Gengar"), emptyMap())),
+            parse("|-start|p2a: Gengar"),
+        )
+    }
+
+    @Test
+    fun ProtocolParser_EndLine_BecomesEffectEnded() {
+        val events = parse("|-end|p2a: Stunfisk|typechange|[silent]")
+
+        assertEquals(listOf(ShowdownEvent.EffectEnded(ROOM, PokemonRef("p2", "a", "Stunfisk"), "typechange")), events)
+    }
+
+    @Test
+    fun ProtocolParser_EndLineWithoutAnEffect_StaysUnparsed() {
+        assertEquals(ShowdownEvent.Unparsed::class, parse("|-end|p2a: Stunfisk").single()::class)
+    }
+
+    @Test
+    fun ProtocolParser_TransformLine_BecomesTransformed() {
+        val events = parse("|-transform|p2a: Ditto|p1a: Gengar|[from] ability: Imposter")
+
+        assertEquals(
+            listOf(ShowdownEvent.Transformed(ROOM, PokemonRef("p2", "a", "Ditto"), into = PokemonRef("p1", "a", "Gengar"))),
+            events,
+        )
+    }
+
+    @Test
+    fun ProtocolParser_TransformLineWithoutTarget_StaysUnparsed() {
+        assertEquals(ShowdownEvent.Unparsed::class, parse("|-transform|p2a: Ditto").single()::class)
     }
 
     private fun parse(line: String): List<ShowdownEvent> = ProtocolParser.parse(">$ROOM\n$line")

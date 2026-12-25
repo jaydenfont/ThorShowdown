@@ -193,13 +193,14 @@ public sealed interface ShowdownEvent {
         val number: Int,
     ) : ShowdownEvent
 
-    /** A Pokémon entered the field; [dragged] when the opponent's move forced it (`|drag|`). */
+    /** A Pokémon entered the field; [dragged] when the opponent's move forced it (`|drag|`); [teraType] if it had Terastallized. */
     public data class Switched(
         override val roomId: String,
         val pokemon: PokemonRef,
         val details: PokemonDetails,
         val condition: PokemonCondition,
         val dragged: Boolean,
+        val teraType: String? = null,
     ) : ShowdownEvent
 
     /** [pokemon] used [move]; [target] is null for moves without one. */
@@ -333,5 +334,43 @@ public sealed interface ShowdownEvent {
         val pokemon: PokemonRef,
         val effect: String,
         val of: PokemonRef?,
+    ) : ShowdownEvent
+
+    /** The battle in [roomId] uses the rules of generation [number]. */
+    public data class Generation(
+        override val roomId: String,
+        val number: Int,
+    ) : ShowdownEvent
+
+    /** The battle in [roomId] uses [rule], e.g. `Species Clause: Limit one of each Pokémon`. */
+    public data class RuleAnnounced(
+        override val roomId: String,
+        val rule: String,
+    ) : ShowdownEvent
+
+    /**
+     * A lasting [effect] (e.g. `Substitute`, `typechange`) started on [pokemon] (`|-start|`). [detail] is its
+     * third field, e.g. the new types `Water/Dark`, if any; [of] is the other Pokémon involved, if any.
+     */
+    public data class EffectStarted(
+        override val roomId: String,
+        val pokemon: PokemonRef,
+        val effect: String,
+        val detail: String?,
+        val of: PokemonRef?,
+    ) : ShowdownEvent
+
+    /** [effect] ended on [pokemon] (`|-end|`). */
+    public data class EffectEnded(
+        override val roomId: String,
+        val pokemon: PokemonRef,
+        val effect: String,
+    ) : ShowdownEvent
+
+    /** [pokemon] transformed into the active Pokémon [into] (`|-transform|`). */
+    public data class Transformed(
+        override val roomId: String,
+        val pokemon: PokemonRef,
+        val into: PokemonRef,
     ) : ShowdownEvent
 }

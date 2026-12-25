@@ -24,6 +24,7 @@ public object ProtocolParser {
             Protocol.MessageType.REQUEST to 1,
             Protocol.MessageType.SENT_CHOICE to 1,
             Protocol.MessageType.NO_INIT to 2,
+            Protocol.MessageType.RULE to 1,
         )
 
     /** `|noinit|` reasons that mean this connection isn't in the room; `rename` isn't one of them. */
@@ -85,6 +86,9 @@ public object ProtocolParser {
                 Protocol.MessageType.CLEAR_POKE -> ShowdownEvent.ClearPoke(roomId)
                 Protocol.MessageType.POKE -> previewPokemon(roomId, fields)
                 Protocol.MessageType.TEAM_PREVIEW -> teamPreview(roomId, fields)
+                Protocol.MessageType.GENERATION -> fields.first().toIntOrNull()?.let { ShowdownEvent.Generation(roomId, it) }
+                Protocol.MessageType.RULE ->
+                    fields.first().takeIf { it.isNotBlank() }?.let { ShowdownEvent.RuleAnnounced(roomId, it) }
                 else -> return if (BattleLineParser.handles(type)) battleLine(roomId, type, fields) else null
             }
         if (event == null) logger.warning("Malformed |$type| line in room '$roomId'; keeping it as Unparsed")

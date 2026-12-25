@@ -17,6 +17,7 @@ Status: high-level design plus stub scaffolding in `app/`. Component designs:
 - [gimmicks.md](gimmicks.md): battle gimmicks (Mega Evolution, Ultra Burst, Terastallization) on one model (#29).
 - [reconnect.md](reconnect.md): getting a dropped connection back and rejoining battles (#12, #21).
 - [release.md](release.md): versions, the signing key and the release workflow; the app id is `io.github.jaydenfont.thorshowdown` (#38).
+- [dual_screen.md](dual_screen.md): both screens going to the background and coming back together (Home, Back, recents) (#14).
 
 ## Key decision: native client + view-only WebView (option A1)
 
@@ -175,6 +176,11 @@ sequenceDiagram
   shows it as a `Presentation` running `BottomScreen(...)`. The bottom screen never opens dialog
   windows (they would land on the top display, and a presentation's context refuses them); its dialogs
   (forfeit, move details) are `InlineDialog`s drawn inside its own layout.
+- Both screens are one app (#14): `BottomScreenLifecycle` observes the activity's lifecycle and shows the
+  bottom screen on `onStart`, hides it on `onStop` (Home, Back, recents) and dismisses it on `onDestroy`.
+  Hiding keeps the window, so the bottom screen comes back as it was. Back on the bottom screen goes to the
+  activity's `onBackPressedDispatcher`, so it does what Back on the top screen does. Home while the bottom
+  screen has focus goes to the bottom display's own home, which the app can't see. Details: [dual_screen.md](dual_screen.md).
 - Creates the single `GameViewModel` shared by both screens.
 - Receives gamepad input (focused window) and forwards it to the ViewModel.
 - Keeps no game logic of its own.

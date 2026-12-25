@@ -1,5 +1,6 @@
 package com.example.thorshowdown.qa.robots
 
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
@@ -20,6 +21,11 @@ class MenuRobot(
     fun assertShownFor(username: String) {
         compose.awaitTag(TestTags.MENU_FIND_BATTLE)
         compose.onNodeWithTag(TestTags.MENU_USERNAME).assertTextContains(username, substring = true)
+    }
+
+    /** Checks the menu is on screen (not just in a hidden window). */
+    fun assertDisplayed() {
+        compose.onNodeWithTag(TestTags.MENU_FIND_BATTLE).assertIsDisplayed()
     }
 
     /** Checks the format button names [formatName]. */

@@ -73,6 +73,20 @@ Server-->ShowdownClient: turn events (|move|, |-damage|, |turn|)
 ShowdownClient-->Repository: typed events (MoveUsed, Damaged, Turn)
 Repository->SessionManager: handle(events): appended to the session's BattleLog; switch / faint / swap / form change / Commander update its BattleField
 Server-->WebView: same turn events (animates)
+opt the server refuses the choice (#11)
+Server-->ShowdownClient: |error|[Unavailable choice] ...
+ShowdownClient-->Repository: BattleError(roomId, message)
+Repository->SessionManager: handle(BattleError): reason kept, choosing reopened (a refused undo: waiting again)
+Server-->ShowdownClient: |request| {..., update: true}
+Repository->SessionManager: handle(Request): corrected moves, reason kept
+SessionManager-->BottomScreen: reason under the header (via GameViewModel)
+end
+opt the server sends a message (#11; see error_handling.md)
+Server-->ShowdownClient: |popup| or |pm| from or to ~
+Repository->Matchmaker: handle(event): false, no search ended
+note over Repository: ServerMessages: readable text to the NoticeBoard
+Repository-->BottomScreen: banner until dismissed (via GameViewModel)
+end
 end
 
 Server-->ShowdownClient: |win| username

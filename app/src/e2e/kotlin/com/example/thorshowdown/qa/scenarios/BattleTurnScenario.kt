@@ -4,6 +4,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.thorshowdown.qa.Canaries
 import com.example.thorshowdown.qa.Fixture
 import com.example.thorshowdown.qa.QaRule
+import com.example.thorshowdown.qa.robots.PadKey
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -14,7 +15,7 @@ import kotlin.time.Duration.Companion.seconds
 /**
  * Team preview, then one turn of a battle: pick Gengar to lead, confirm, undo and confirm again;
  * then choose a move and undo it, switch to Lucario, which faints, then the
- * forced switch to Landorus-Therian, then opens the battle log. On turn 2 a move is chosen and the
+ * forced switch to Landorus-Therian, then opens the battle log and closes it with B (#9). On turn 2 a move is chosen and the
  * connection drops: the app reconnects, rejoins the room and shows the turn as already chosen (#12).
  * Then it drops again and the room is gone: the battle shows as timed out, and Leave returns to the menu.
  * Spec: e2e/qa/scenarios/BattleTurn.md.
@@ -24,8 +25,10 @@ class BattleTurnScenario {
     @get:Rule val qa = QaRule()
 
     @Test
-    fun BattleTurn_PickLeadThenChooseUndoSwitchForcedSwitchAndReconnect_SendsEachChoiceAndRejoinsOrExpires() =
+    fun BattleTurn_PickLeadThenChooseUndoSwitchForcedSwitchLogAndReconnect_SendsEachChoiceAndRejoinsOrExpires() =
         runBlocking {
+            // Before login, as in ForfeitAndLeave: B later needs the bottom window to have input focus.
+            qa.gamepad.focusBottomScreen()
             qa.logInToMenu()
             Fixture.TeamPreview.pushTo(qa.server)
             qa.battle.assertTeamPreview(teamSize = TEAM_SIZE)
@@ -75,7 +78,7 @@ class BattleTurnScenario {
 
             qa.battle.openLog()
             qa.checkpoint(BattleTurnCheckpoint.LogOpen)
-            qa.battle.back()
+            qa.gamepad.press(PadKey.B)
             qa.battle.assertMovesShown(count = MOVE_COUNT)
 
             qa.battle.chooseMove(1)

@@ -1,6 +1,5 @@
 package com.example.thorshowdown.ui
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,7 +9,8 @@ import androidx.compose.ui.Modifier
 
 /**
  * Display 1 (touch): login, then the main menu, the active rooms, the teams or the battle menu.
- * While the connection is being got back, a banner sits on top and the screen below takes no input.
+ * While the connection is being got back, a banner sits on top and the screen below takes no input:
+ * no touch (the scrim) and no buttons ([BlocksInput]), so only the banner's Log out can be reached (#9).
  */
 @Composable
 fun BottomScreen(
@@ -21,7 +21,7 @@ fun BottomScreen(
         val reconnecting = state.reconnecting
         Column(modifier = Modifier.fillMaxSize()) {
             if (reconnecting != null) ReconnectBanner(reconnecting, onAction)
-            Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
+            BlocksInput(blocked = reconnecting != null, modifier = Modifier.fillMaxWidth().weight(1f)) {
                 Content(state, onAction)
                 if (reconnecting != null) DisconnectedScrim()
             }

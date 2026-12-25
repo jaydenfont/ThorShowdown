@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -44,7 +43,12 @@ fun ColumnScope.LogPanel(
     }
     LazyColumn(
         state = listState,
-        modifier = Modifier.weight(1f).fillMaxWidth().testTag(TestTags.BATTLE_LOG_PANEL),
+        modifier =
+            Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .testTag(TestTags.BATTLE_LOG_PANEL)
+                .keyScrollable(listState),
         verticalArrangement = Arrangement.spacedBy(ITEM_SPACING),
     ) {
         log.forEach { turn ->
@@ -61,9 +65,7 @@ fun ColumnScope.LogPanel(
             }
         }
     }
-    OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth().testTag(TestTags.BATTLE_BACK)) {
-        Text(stringResource(R.string.battle_back))
-    }
+    BackButton(onBack = onBack, testTag = TestTags.BATTLE_BACK)
 }
 
 /** Turn 0 is the opening, before the first turn: the lead Pokémon switching in. */

@@ -86,7 +86,7 @@ fun ColumnScope.TeamPreviewPanel(
         Button(
             onClick = { onAction(UserAction.ChooseTeamOrder(picks)) },
             enabled = picks.size == preview.pickCount,
-            modifier = Modifier.fillMaxWidth().testTag(TestTags.PREVIEW_CONFIRM),
+            modifier = Modifier.fillMaxWidth().testTag(TestTags.PREVIEW_CONFIRM).focusRing(),
         ) {
             Text(stringResource(R.string.preview_confirm))
         }
@@ -113,6 +113,7 @@ private fun PreviewCard(
             Modifier
                 .fillMaxWidth()
                 .testTag(TestTags.previewMember(member.slot))
+                .focusRing(CardDefaults.shape)
                 .selectable(selected = pickNumber != null, enabled = enabled, onClick = onToggle),
     ) {
         Column(modifier = Modifier.padding(PREVIEW_CARD_PADDING), verticalArrangement = Arrangement.spacedBy(PREVIEW_SPACING / 2)) {

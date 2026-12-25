@@ -190,14 +190,9 @@ class BattleRobot(
         compose.onNodeWithTag(TestTags.switchIn(slot)).assertDoesNotExist()
     }
 
-    /** Opens the forfeit confirmation and confirms it. */
-    fun forfeit() {
-        compose.onNodeWithTag(TestTags.BATTLE_FORFEIT).performClick()
-        compose.awaitTag(TestTags.BATTLE_FORFEIT_CONFIRM)
-    }
-
-    fun confirmForfeit() {
-        compose.onNodeWithTag(TestTags.BATTLE_FORFEIT_CONFIRM).performClick()
+    /** Waits until the forfeit confirmation is gone. */
+    fun assertNoForfeitDialog() {
+        compose.awaitGone(TestTags.BATTLE_FORFEIT_CONFIRM)
     }
 
     /** Waits for the finished state: the result and Leave battle. */

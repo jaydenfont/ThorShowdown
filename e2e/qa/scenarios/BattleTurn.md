@@ -2,7 +2,8 @@
 
 Lead-only team preview, then one turn of a Gen 9 Random Battle against qa-opponent: pick Gengar to lead, confirm,
 undo and confirm again (`/choose team 1`); then choose Shadow Ball and undo it, switch to Lucario,
-which faints, then the forced switch to Landorus-Therian and the start of turn 2. On turn 2, Earthquake is
+which faints, then the forced switch to Landorus-Therian and the start of turn 2, where the battle log is opened and closed with B
+(the gamepad's Back, injected into the bottom display, #9). On turn 2, Earthquake is
 chosen and the connection drops; the app reconnects, rejoins the room (`/join`) and gets the replay, the turn-2
 request and `|sentchoice|move 1` (#12). Then the connection drops again and the server answers the `/join` with
 `|noinit|nonexistent|`: the battle shows as timed out, and Leave goes back to the menu without sending `/leave`.
@@ -41,7 +42,7 @@ Test: `app/src/e2e/kotlin/.../qa/scenarios/BattleTurnScenario.kt`.
 - Top: as in MovesShown.
 
 ## LogOpen
-- Bottom: the battle log under the header (which keeps the Log and Timer buttons), newest at the bottom and scrolled to the end. It starts with a "Start of battle" heading (the lead Pokémon switching in), then a "Turn 1" heading; a turn with no lines has no heading. Lines are readable sentences, such as "The opposing Dragapult used Draco Meteor." and "Lucario fainted!". Opposing Pokémon carry "The opposing" and ours don't. A Back button at the bottom; no move tiles. Every line type reads as a full sentence with no raw `%` placeholders or protocol IDs: Terastallize ("The opposing Dragapult Terastallized into the Ghost type!"), weather ("The weather is now rain."), a stat boost ("Lucario's Attack rose by 2."), a status ("The opposing Dragapult is afflicted by burn."), damage and heal with sources by name ("hurt by burn", "recovered HP from Leftovers"), a cure ("cured of burn"), and "couldn't move (paralysis)". HP: ours is exact ("100/252 HP"), the opponent's is a percent ("60%"). The panel may need scrolling to see the earliest lines; the end is visible. Pressing Back returns to the move tiles.
+- Bottom: the battle log under the header (which keeps the Log and Timer buttons), newest at the bottom and scrolled to the end. It starts with a "Start of battle" heading (the lead Pokémon switching in), then a "Turn 1" heading; a turn with no lines has no heading. Lines are readable sentences, such as "The opposing Dragapult used Draco Meteor." and "Lucario fainted!". Opposing Pokémon carry "The opposing" and ours don't. A Back button at the bottom; no move tiles. Every line type reads as a full sentence with no raw `%` placeholders or protocol IDs: Terastallize ("The opposing Dragapult Terastallized into the Ghost type!"), weather ("The weather is now rain."), a stat boost ("Lucario's Attack rose by 2."), a status ("The opposing Dragapult is afflicted by burn."), damage and heal with sources by name ("hurt by burn", "recovered HP from Leftovers"), a cure ("cured of burn"), and "couldn't move (paralysis)". HP: ours is exact ("100/252 HP"), the opponent's is a percent ("60%"). The panel may need scrolling to see the earliest lines; the end is visible. B (the gamepad's Back) closes it and returns to the move tiles, without leaving the battle.
 - Top: as in MovesShown.
 
 ## Reconnecting

@@ -15,8 +15,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -98,7 +100,7 @@ fun BattleScreen(
 
     DialogHost {
         Column(
-            modifier = Modifier.fillMaxSize().padding(SCREEN_PADDING),
+            modifier = Modifier.fillMaxSize().behindDialogs().padding(SCREEN_PADDING),
             verticalArrangement = Arrangement.spacedBy(ITEM_SPACING),
         ) {
             Header(
@@ -166,10 +168,15 @@ private fun Header(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        TextButton(onClick = onShowMenu, modifier = Modifier.testTag(TestTags.BATTLE_MENU)) { Text(stringResource(R.string.battle_menu)) }
-        TextButton(onClick = onShowLog, modifier = Modifier.testTag(TestTags.BATTLE_LOG)) { Text(stringResource(R.string.battle_log)) }
+        TextButton(onClick = onShowMenu, modifier = Modifier.testTag(TestTags.BATTLE_MENU).focusRing()) {
+            Text(stringResource(R.string.battle_menu))
+        }
+        TextButton(
+            onClick = onShowLog,
+            modifier = Modifier.testTag(TestTags.BATTLE_LOG).focusRing(),
+        ) { Text(stringResource(R.string.battle_log)) }
         if (state.canStartTimer) {
-            TextButton(onClick = onStartTimer) { Text(stringResource(R.string.battle_start_timer)) }
+            TextButton(onClick = onStartTimer, modifier = Modifier.focusRing()) { Text(stringResource(R.string.battle_start_timer)) }
         }
         if (state.turn > 0) Text(stringResource(R.string.battle_turn, state.turn), style = MaterialTheme.typography.titleSmall)
     }
@@ -236,10 +243,10 @@ private fun ColumnScope.ChooseOrWait(
         onDescribe = onDescribe,
     )
     Row(horizontalArrangement = Arrangement.spacedBy(ITEM_SPACING)) {
-        OutlinedButton(onClick = onShowParty, modifier = Modifier.weight(1f).testTag(TestTags.BATTLE_PARTY)) {
+        OutlinedButton(onClick = onShowParty, modifier = Modifier.weight(1f).testTag(TestTags.BATTLE_PARTY).focusRing()) {
             Text(stringResource(R.string.battle_party))
         }
-        OutlinedButton(onClick = onForfeit, modifier = Modifier.weight(1f).testTag(TestTags.BATTLE_FORFEIT)) {
+        OutlinedButton(onClick = onForfeit, modifier = Modifier.weight(1f).testTag(TestTags.BATTLE_FORFEIT).focusRing()) {
             Text(stringResource(R.string.battle_forfeit))
         }
     }
@@ -260,7 +267,7 @@ private fun GimmickChips(
                 selected = selected,
                 onClick = { onPick(if (selected) null else option.gimmick) },
                 label = { Text(gimmickLabel(option)) },
-                modifier = Modifier.testTag(TestTags.gimmick(option.gimmick)),
+                modifier = Modifier.testTag(TestTags.gimmick(option.gimmick)).focusRing(FilterChipDefaults.shape),
             )
         }
     }
@@ -289,7 +296,7 @@ internal fun WaitingStatus(
         val waitingFor = if (noMoves && state.teamPreview == null) R.string.battle_starting else R.string.battle_waiting
         Text(stringResource(waitingFor), modifier = Modifier.weight(1f))
         if (state.canUndo) {
-            TextButton(onClick = { onAction(UserAction.UndoChoice) }, modifier = Modifier.testTag(TestTags.BATTLE_UNDO)) {
+            TextButton(onClick = { onAction(UserAction.UndoChoice) }, modifier = Modifier.testTag(TestTags.BATTLE_UNDO).focusRing()) {
                 Text(stringResource(R.string.battle_undo))
             }
         }
@@ -335,6 +342,7 @@ private fun MoveTile(
         modifier =
             modifier
                 .testTag(TestTags.move(move.slot))
+                .focusRing(MaterialTheme.shapes.extraLarge)
                 .combinedClickable(onClick = { if (move.enabled) onChoose() }, onLongClick = onDescribe),
     ) {
         Column(verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -366,7 +374,7 @@ private fun BoxScope.MoveInfoDialog(
                 move.disabledReason?.let { Text(stringResource(R.string.move_disabled, it), color = MaterialTheme.colorScheme.error) }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.move_close)) } },
+        confirmButton = { TextButton(onClick = onDismiss, modifier = Modifier.focusRing()) { Text(stringResource(R.string.move_close)) } },
     )
 }
 
@@ -399,7 +407,10 @@ private fun ColumnScope.MustSwitch(
         PartyList(state.party, canSwitchIn = draft::canSwitchIn, onSwitchIn = { partySlot -> onPick(SlotChoice.Switch(partySlot)) })
     }
     if (draft.canPass) {
-        OutlinedButton(onClick = { onPick(SlotChoice.Pass) }, modifier = Modifier.fillMaxWidth().testTag(TestTags.BATTLE_PASS)) {
+        OutlinedButton(
+            onClick = { onPick(SlotChoice.Pass) },
+            modifier = Modifier.fillMaxWidth().testTag(TestTags.BATTLE_PASS).focusRing(),
+        ) {
             Text(stringResource(R.string.battle_pass))
         }
     }
@@ -416,9 +427,10 @@ private fun SlotHeader(
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(text, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f).testTag(testTag))
         if (canGoBack) {
+            ScreenBackHandler(onBack = onBack)
             TextButton(
                 onClick = onBack,
-                modifier = Modifier.testTag(TestTags.BATTLE_SLOT_BACK),
+                modifier = Modifier.testTag(TestTags.BATTLE_SLOT_BACK).focusRing(),
             ) { Text(stringResource(R.string.battle_back)) }
         }
     }
@@ -452,16 +464,19 @@ private fun ColumnScope.TargetPicker(
                         Button(
                             onClick = { onTarget(option.target) },
                             enabled = option.enabled,
-                            modifier = Modifier.weight(1f).fillMaxSize().testTag(TestTags.target(option.target)),
+                            modifier =
+                                Modifier
+                                    .weight(1f)
+                                    .fillMaxSize()
+                                    .testTag(TestTags.target(option.target))
+                                    .focusRing(),
                         ) { Text(targetLabel(option)) }
                     }
                 }
             }
         }
     }
-    OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth().testTag(TestTags.BATTLE_TARGET_CANCEL)) {
-        Text(stringResource(R.string.battle_back))
-    }
+    BackButton(onBack = onCancel, testTag = TestTags.BATTLE_TARGET_CANCEL)
 }
 
 /** e.g. "Garchomp (foe, right)"; "Empty" names a position nobody has entered. */
@@ -497,9 +512,7 @@ private fun ColumnScope.PartyPanel(
         )
     }
     Column(modifier = Modifier.weight(1f)) { PartyList(party, canSwitchIn, onSwitchIn) }
-    OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth().testTag(TestTags.BATTLE_BACK)) {
-        Text(stringResource(R.string.battle_back))
-    }
+    BackButton(onBack = onBack, testTag = TestTags.BATTLE_BACK)
 }
 
 /** All six Pokémon; tapping one shows its details and, when [canSwitchIn] allows, Switch in. */
@@ -531,7 +544,15 @@ private fun PartyMemberCard(
     onToggle: () -> Unit,
     onSwitchIn: () -> Unit,
 ) {
-    Card(modifier = Modifier.fillMaxWidth().testTag(TestTags.partyMember(member.slot)).clickable(onClick = onToggle)) {
+    Card(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .testTag(
+                    TestTags.partyMember(member.slot),
+                ).focusRing(CardDefaults.shape)
+                .clickable(onClick = onToggle),
+    ) {
         Column(modifier = Modifier.padding(CARD_PADDING), verticalArrangement = Arrangement.spacedBy(ITEM_SPACING / 2)) {
             Row(horizontalArrangement = Arrangement.spacedBy(ITEM_SPACING), verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -565,7 +586,10 @@ private fun MemberDetails(
     member.stats?.let { Text(stringResource(R.string.party_stats, it.atk, it.def, it.spa, it.spd, it.spe), style = small) }
     if (member.moves.isNotEmpty()) Text(stringResource(R.string.party_moves, member.moves.joinToString(MOVE_LIST_SEPARATOR)), style = small)
     if (canSwitchIn) {
-        Button(onClick = onSwitchIn, modifier = switchInModifier.fillMaxWidth()) { Text(stringResource(R.string.battle_switch_in)) }
+        Button(
+            onClick = onSwitchIn,
+            modifier = switchInModifier.fillMaxWidth().focusRing(),
+        ) { Text(stringResource(R.string.battle_switch_in)) }
     }
 }
 
@@ -579,7 +603,7 @@ private fun Finished(
     }
     Button(
         onClick = { onAction(UserAction.LeaveBattle(state.roomId)) },
-        modifier = Modifier.fillMaxWidth().testTag(TestTags.BATTLE_LEAVE),
+        modifier = Modifier.fillMaxWidth().testTag(TestTags.BATTLE_LEAVE).focusRing(),
     ) {
         Text(stringResource(R.string.battle_leave))
     }
@@ -595,11 +619,15 @@ private fun BoxScope.ForfeitDialog(
         title = { Text(stringResource(R.string.battle_forfeit_title)) },
         text = { Text(stringResource(R.string.battle_forfeit_text)) },
         confirmButton = {
-            TextButton(onClick = onConfirm, modifier = Modifier.testTag(TestTags.BATTLE_FORFEIT_CONFIRM)) {
+            TextButton(onClick = onConfirm, modifier = Modifier.testTag(TestTags.BATTLE_FORFEIT_CONFIRM).focusRing()) {
                 Text(stringResource(R.string.battle_forfeit_confirm))
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.battle_forfeit_dismiss)) } },
+        dismissButton = {
+            TextButton(onClick = onDismiss, modifier = Modifier.testTag(TestTags.BATTLE_FORFEIT_DISMISS).focusRing()) {
+                Text(stringResource(R.string.battle_forfeit_dismiss))
+            }
+        },
     )
 }
 

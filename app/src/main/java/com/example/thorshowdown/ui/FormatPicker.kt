@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -34,7 +35,7 @@ fun FormatRow(
     OutlinedButton(
         onClick = onOpenPicker,
         enabled = selected != null,
-        modifier = modifier.testTag(TestTags.MENU_FORMAT),
+        modifier = modifier.testTag(TestTags.MENU_FORMAT).focusRing(),
     ) {
         Text(selected?.let { stringResource(R.string.menu_format, it.name) } ?: stringResource(R.string.menu_formats_loading))
     }
@@ -59,7 +60,12 @@ fun BoxScope.FormatPickerDialog(
                 picker.sections.forEach { formatSection(it.name, it.formats, picker.selected, onPick, tagSuffix = "") }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.format_picker_close)) } },
+        confirmButton = {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.focusRing(),
+            ) { Text(stringResource(R.string.format_picker_close)) }
+        },
     )
 }
 
@@ -90,6 +96,7 @@ private fun FormatOptionRow(
         modifier =
             Modifier
                 .fillMaxWidth()
+                .focusRing(RectangleShape)
                 .clickable(enabled = playable) { onPick(format.id) }
                 .padding(vertical = OPTION_PADDING)
                 .testTag(tag),

@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -38,7 +37,10 @@ fun ActiveRoomsScreen(
 ) {
     var leaving by rememberSaveable { mutableStateOf<String?>(null) }
     DialogHost {
-        Column(modifier = Modifier.fillMaxSize().padding(SCREEN_PADDING), verticalArrangement = Arrangement.spacedBy(ITEM_SPACING)) {
+        Column(
+            modifier = Modifier.fillMaxSize().behindDialogs().padding(SCREEN_PADDING),
+            verticalArrangement = Arrangement.spacedBy(ITEM_SPACING),
+        ) {
             Text(stringResource(R.string.menu_active_rooms), style = MaterialTheme.typography.titleMedium)
             if (state.rooms.isEmpty()) {
                 Text(stringResource(R.string.active_rooms_empty), modifier = Modifier.weight(1f).testTag(TestTags.ACTIVE_ROOMS_EMPTY))
@@ -53,9 +55,7 @@ fun ActiveRoomsScreen(
                     }
                 }
             }
-            OutlinedButton(onClick = { onAction(UserAction.Back) }, modifier = Modifier.fillMaxWidth().testTag(TestTags.BATTLE_BACK)) {
-                Text(stringResource(R.string.battle_back))
-            }
+            BackButton(onBack = { onAction(UserAction.Back) }, testTag = TestTags.BATTLE_BACK)
         }
         leaving?.let { roomId ->
             InlineDialog(
@@ -68,12 +68,17 @@ fun ActiveRoomsScreen(
                             leaving = null
                             onAction(UserAction.LeaveBattle(roomId))
                         },
-                        modifier = Modifier.testTag(TestTags.ACTIVE_ROOMS_LEAVE_CONFIRM),
+                        modifier = Modifier.testTag(TestTags.ACTIVE_ROOMS_LEAVE_CONFIRM).focusRing(),
                     ) {
                         Text(stringResource(R.string.active_rooms_leave_confirm))
                     }
                 },
-                dismissButton = { TextButton(onClick = { leaving = null }) { Text(stringResource(R.string.battle_forfeit_dismiss)) } },
+                dismissButton = {
+                    TextButton(
+                        onClick = { leaving = null },
+                        modifier = Modifier.focusRing(),
+                    ) { Text(stringResource(R.string.battle_forfeit_dismiss)) }
+                },
             )
         }
     }
@@ -85,9 +90,15 @@ private fun RoomRow(
     onShow: () -> Unit,
     onLeave: () -> Unit,
 ) {
+    val shape = MaterialTheme.shapes.medium
     Surface(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onShow).testTag(TestTags.ACTIVE_ROOMS_ROW),
-        shape = MaterialTheme.shapes.medium,
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .focusRing(shape)
+                .clickable(onClick = onShow)
+                .testTag(TestTags.ACTIVE_ROOMS_ROW),
+        shape = shape,
         tonalElevation = 2.dp,
     ) {
         Row(modifier = Modifier.padding(ROW_PADDING), verticalAlignment = Alignment.CenterVertically) {
@@ -95,7 +106,7 @@ private fun RoomRow(
                 Text(room.title ?: stringResource(R.string.battle_untitled), style = MaterialTheme.typography.titleSmall)
                 Text(roomStatus(room), style = MaterialTheme.typography.bodySmall)
             }
-            TextButton(onClick = onLeave, modifier = Modifier.testTag(TestTags.ACTIVE_ROOMS_LEAVE)) {
+            TextButton(onClick = onLeave, modifier = Modifier.testTag(TestTags.ACTIVE_ROOMS_LEAVE).focusRing()) {
                 Text(stringResource(R.string.battle_leave))
             }
         }

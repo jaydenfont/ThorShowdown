@@ -1,7 +1,6 @@
 package com.example.thorshowdown.qa
 
 import android.content.Intent
-import android.os.ParcelFileDescriptor
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.lifecycle.Lifecycle
@@ -11,6 +10,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.example.thorshowdown.MainActivity
 import com.example.thorshowdown.ThorShowdownApp
 import com.example.thorshowdown.qa.robots.BattleRobot
+import com.example.thorshowdown.qa.robots.GamepadRobot
 import com.example.thorshowdown.qa.robots.LoginRobot
 import com.example.thorshowdown.qa.robots.MenuRobot
 import com.example.thorshowdown.qa.robots.TeamsRobot
@@ -39,6 +39,7 @@ class QaRule(
     val menu = MenuRobot(compose)
     val battle = BattleRobot(compose)
     val teams = TeamsRobot(compose)
+    val gamepad = GamepadRobot(compose)
 
     /** Logs in as the canary player through the form and waits for the menu. */
     fun logInToMenu() {
@@ -75,11 +76,6 @@ class QaRule(
             Thread.sleep(STATE_POLL_MILLIS)
         }
         compose.waitForIdle()
-    }
-
-    private fun shell(command: String) {
-        val output = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
-        ParcelFileDescriptor.AutoCloseInputStream(output).use { it.readBytes() }
     }
 
     /** Moments the QA runner screenshots; see [QaCheckpoints]. */

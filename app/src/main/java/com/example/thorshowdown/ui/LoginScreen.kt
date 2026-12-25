@@ -60,10 +60,10 @@ private fun SavedLoginChoice(
     onAction: (UserAction) -> Unit,
 ) {
     state.error?.let { LoginErrorText(it) }
-    Button(onClick = { onAction(UserAction.ContinueAsSaved) }) {
+    Button(onClick = { onAction(UserAction.ContinueAsSaved) }, modifier = Modifier.focusRing()) {
         Text(stringResource(R.string.login_continue_as, state.username))
     }
-    TextButton(onClick = { onAction(UserAction.UseDifferentAccount) }) {
+    TextButton(onClick = { onAction(UserAction.UseDifferentAccount) }, modifier = Modifier.focusRing()) {
         Text(stringResource(R.string.login_use_different_account))
     }
 }
@@ -99,7 +99,7 @@ private fun LoginForm(
     Button(
         onClick = { onAction(UserAction.LogIn(username.trim(), password)) },
         enabled = canSubmit,
-        modifier = Modifier.testTag(TestTags.LOGIN_SUBMIT),
+        modifier = Modifier.testTag(TestTags.LOGIN_SUBMIT).focusRing(),
     ) {
         Text(stringResource(R.string.login_button))
     }

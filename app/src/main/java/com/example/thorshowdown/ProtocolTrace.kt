@@ -23,24 +23,26 @@ object ProtocolTrace {
     /** Starts tracing; call it once. */
     fun install() {
         logger.level = Level.FINE
-        logger.addHandler(LogcatHandler())
+        logger.addHandler(TraceHandler { Log.d(TAG, it) })
+    }
+}
+
+/** Gives [write] the `FINE` records, in pieces, and no others: Android's own handler already prints the levels above it. */
+internal class TraceHandler(
+    private val write: (String) -> Unit,
+) : Handler() {
+    init {
+        level = Level.FINE
     }
 
-    /** Handles `FINE` only: Android's own handler already prints the levels above it. */
-    private class LogcatHandler : Handler() {
-        init {
-            level = Level.FINE
-        }
-
-        override fun publish(record: LogRecord) {
-            if (record.level != Level.FINE) return
-            logcatPieces(record.message.orEmpty()).forEach { Log.d(TAG, it) }
-        }
-
-        override fun flush() = Unit
-
-        override fun close() = Unit
+    override fun publish(record: LogRecord) {
+        if (record.level != Level.FINE) return
+        logcatPieces(record.message.orEmpty()).forEach(write)
     }
+
+    override fun flush() = Unit
+
+    override fun close() = Unit
 }
 
 /** [text] split at its line breaks, and longer lines into pieces logcat won't cut, none ending halfway through a character. */

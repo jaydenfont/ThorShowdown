@@ -2,6 +2,7 @@ package com.example.thorshowdown.ui
 
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
+import androidx.activity.addCallback
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
@@ -30,6 +31,7 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.example.thorshowdown.data.BattleSession
 import com.example.thorshowdown.data.NoticeContent
 import com.example.thorshowdown.data.SearchState
 import org.junit.Assert.assertEquals
@@ -215,7 +217,7 @@ class GamepadFocusTest {
         pressOnFocused(Key.DirectionDown)
 
         compose.onNodeWithTag(TestTags.NOTICE_TEXT).assertIsFocused()
-        assertTrue(noticeScroll() > 0f)
+        assertTrue(scrollOf(TestTags.NOTICE_TEXT) > 0f)
 
         repeat(LONG_TEXT_PRESSES) { pressOnFocused(Key.DirectionDown) }
         compose.onNodeWithTag(TestTags.NOTICE_TEXT).assertIsNotFocused()
@@ -234,6 +236,20 @@ class GamepadFocusTest {
     }
 
     @Test
+    fun NoticeBanner_BackWithNothingOpen_KeepsTheBanner() {
+        var activityBacks = 0
+        // As in MainActivity, where the last callback swallows Back.
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.addCallback(compose.activity) { activityBacks++ } }
+        showBottomScreen(notice(SHORT_TEXT))
+
+        pressBackOnDevice()
+
+        assertEquals(1, activityBacks)
+        assertEquals(emptyList<UserAction>(), actions)
+        compose.onNodeWithTag(TestTags.NOTICE_BANNER).assertExists()
+    }
+
+    @Test
     fun NoticeBanner_AppearsWithDialogOpen_DialogKeepsFocus() {
         showBottomScreen(notice = null)
         pressOn(TestTags.SHARE_LOG, Key.Enter)
@@ -245,6 +261,18 @@ class GamepadFocusTest {
         assertFocusOnOneOf(TestTags.SHARE_LOG_DISMISS, TestTags.SHARE_LOG_CONFIRM)
         DIRECTIONS.forEach { key -> pressOnFocused(key) }
         assertFocusOnOneOf(TestTags.SHARE_LOG_DISMISS, TestTags.SHARE_LOG_CONFIRM)
+    }
+
+    @Test
+    fun BattleScreen_DPadDownOnLongError_ScrollsIt() {
+        val battle = BattleUiState.from(BattleSession(ROOM, serverWarning = LONG_TEXT))
+        showBottomScreen(notice = null, BottomUiState(battle = battle))
+        compose.onNodeWithTag(TestTags.BATTLE_ERROR).requestFocus()
+
+        pressOnFocused(Key.DirectionDown)
+
+        compose.onNodeWithTag(TestTags.BATTLE_ERROR).assertIsFocused()
+        assertTrue(scrollOf(TestTags.BATTLE_ERROR) > 0f)
     }
 
     @Test
@@ -312,9 +340,9 @@ class GamepadFocusTest {
 
     private fun notice(text: String) = NoticeUi(NOTICE_ID, NoticeContent.FromServer(text), more = 0)
 
-    private fun noticeScroll(): Float =
+    private fun scrollOf(tag: String): Float =
         compose
-            .onNodeWithTag(TestTags.NOTICE_TEXT)
+            .onNodeWithTag(tag)
             .fetchSemanticsNode()
             .config[SemanticsProperties.VerticalScrollAxisRange]
             .value()
@@ -401,6 +429,7 @@ class GamepadFocusTest {
     }
 
     private companion object {
+        const val ROOM = "battle-1"
         const val OPENER = "opener"
         const val OTHER = "other"
         const val DIALOG_FIRST = "dialogFirst"

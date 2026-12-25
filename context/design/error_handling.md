@@ -93,6 +93,8 @@ public object ServerText {
     public fun fromPopup(message: String): String?
     /** The text of a private message from the server. */
     public fun fromSystemMessage(message: String): String?
+    /** [text] as the server sent it, only cut to the same limit. For battle errors. */
+    public fun limited(text: String): String
 }
 ```
 
@@ -174,7 +176,9 @@ If they pick a new move before the refusal arrives, `undo` is still `Sent`, so t
 waiting. Every battle error is logged at `WARNING` with its text.
 
 `BattleUiState.error` is `serverWarning` and `lastError`, joined by a line break when both are set, in red
-under the battle header. The server's text is shown as sent, with its `[Unavailable choice]` prefix.
+under the battle header. The server's text is shown as sent, with its `[Unavailable choice]` prefix, except that
+`SessionManager` cuts each to the 2,000 characters `ServerText` allows (`ServerText.limited`). Beyond 96 dp the text
+scrolls by touch and with the D-pad, so it can't push the moves and buttons off the screen.
 
 ## The banner (`app/ui`)
 
@@ -298,7 +302,7 @@ object NoDiagnosticLog : DiagnosticLog   // records nothing; the Repository's de
 | `Crashed` | exception class names (up to 5 causes) and up to 30 stack frames each. **No exception messages** |
 
 - **Rule for this type:** fields may only be enums, numbers, booleans, or class names and stack frames built from a `Throwable` inside the package. The battle number counts battles from 1 since the app started; it isn't taken from the room ID.
-- `DiagnosticsTracker` produces most of them. `handle(event)` runs **before** the Matchmaker, so "searching" is still true when a popup ends the search. It follows `loginState`, `searchState` and `reconnect` for the rest; a state that lasts only an instant may be missed.
+- `DiagnosticsTracker` produces most of them. `handle(event)` runs **before** the Matchmaker, so "searching" is still true when a popup ends the search. It follows `loginState`, `searchState` and `reconnect` for the rest; a state that lasts only an instant may be missed. Events and states are followed by separate coroutines, so two lines a few milliseconds apart can be in the wrong order (`LoginSucceeded` before `Connected`).
 - `FileDiagnosticLog(directory, shareDirectory, header, clock)` appends one UTF-8 line per event: a UTC time with milliseconds, the event name, then `key=value` fields. Writes are synchronous and synchronized, so order is kept and lines survive a crash.
 - **Size:** `diagnostics/current.log` and `diagnostics/previous.log`, up to 512 KiB each. When a line won't fit, `current` replaces `previous`.
 - **Export:** `cacheDir/shared-log/thorshowdown-log.txt`, replaced each time: a header (app version, debug or release, device manufacturer and model, Android version, export time), then `previous`, then `current`.
@@ -313,9 +317,9 @@ on failure.
 
 ## Sharing the log
 
-- A "Share log" text button: in the main menu directly above Log out, and below the other controls on every login screen state.
+- A "Share log" text button: in the main menu side by side with Log out, so the menu fits without scrolling, and below the other controls on every login screen state.
 - It opens an `InlineDialog` titled "Share log?" with Cancel and Share: "The log lists technical events: times, app and device versions, connection, login, search and battle steps, and crashes. It doesn't include your username, password, teams, moves or messages. You choose where it's sent."
-- `LoginScreen` scrolls and hosts dialogs like `MenuScreen`. On both, `behindDialogs()` goes **inside** `verticalScroll`: around it, focus went to the first control instead of back to the opener when a dialog closed.
+- `LoginScreen` scrolls and hosts dialogs like `MenuScreen`. The bottom window shrinks while the keyboard is open, so Log in and Share log can be scrolled above it; dialogs with too little room scroll as a whole, which the team import dialog needs ([dual_screen.md](dual_screen.md)). On both, `behindDialogs()` goes **inside** `verticalScroll`: around it, focus went to the first control instead of back to the opener when a dialog closed.
 - Share sends `UserAction.ShareLog`. `GameViewModel` calls `repository.exportLog()` and offers the file on `logsToShare: Flow<File>` (a conflated channel). `MainActivity` collects it while started and opens Android's share sheet (`ACTION_SEND`, `text/plain`). On the emulator it opens on the top screen; the Thor hasn't been checked.
 - The file is shared through AndroidX `FileProvider`, authority `${applicationId}.logs`, `exported="false"`, `grantUriPermissions="true"`. Its paths file lists only `shared-log/` in the cache. The intent carries the URI as `EXTRA_STREAM` and `ClipData` with read permission only.
 
@@ -360,7 +364,7 @@ Exported: 2026-12-25T19:32:05.754Z
 |---|---|
 | Server text | 2,000 characters |
 | Notices waiting | 10, the same content only once |
-| Banner text | 96 dp high, then it scrolls |
+| Banner text, battle error | 96 dp high, then it scrolls |
 | Diagnostic log | 2 files of 512 KiB |
 | Crash entry | 5 causes, 30 stack frames each |
 | Logcat piece | 1,000 characters |
@@ -372,8 +376,9 @@ Exported: 2026-12-25T19:32:05.754Z
 | Protocol library | `ServerTextTest`, `CommandsRedactionTest`, `ProtocolParserTest`, `ShowdownClientTest` |
 | Messages | `NoticeBoardTest`, `ShowdownRepositoryNoticesTest`, `ShowdownRepositorySearchTest`, `GameViewModelNoticeTest` |
 | Refused choices | `SessionManagerTest`, `BattleUiStateTest` |
-| Storage | `ResettingDataStoreTest`, `LocalDataSourceTest`, `ShowdownRepositoryStorageTest` (real DataStores on damaged files), `KeystoreCredentialStoreTest` (instrumented) |
+| Storage | `ResettingDataStoreTest`, `LocalDataSourceTest`, `ShowdownRepositoryStorageTest` (real DataStores on damaged files), `StorageNoticeTextTest` (the text of each case), `KeystoreCredentialStoreTest` (instrumented) |
 | Logging | `DiagnosticsPrivacyTest` (a whole session, then a search of the file for every private value), `DiagnosticsTrackerTest`, `FileDiagnosticLogTest`, `CrashRecorderTest`, `ProtocolTraceTest`, `DataStoreTeamStoreTest` |
 | Sharing | `GameViewModelShareLogTest`; the sheet by hand |
 | Buttons | `GamepadFocusTest` (instrumented): the banner, its scrolling, the Share log dialog |
+| Layout | `PresentationBottomScreenTest` (instrumented, on the second display): the menu fits, a very long battle error leaves room for the controls, and the login form and import dialog work with the keyboard open |
 | Workflow | `SearchAndCancel` (`SearchRefused`, `NoticeShown`), `BattleTurn` (`MoveRefused`) |

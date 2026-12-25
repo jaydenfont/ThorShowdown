@@ -95,7 +95,7 @@ private fun textOf(content: NoticeContent): String =
 
 /** Formats and teams are only read, saved or reset (removing one is a save), and unread formats aren't a notice. */
 @StringRes
-private fun storageTextOf(
+internal fun storageTextOf(
     store: StoreKind,
     operation: StorageOperation,
 ): Int =

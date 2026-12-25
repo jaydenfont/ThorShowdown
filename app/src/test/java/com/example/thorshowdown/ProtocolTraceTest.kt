@@ -3,8 +3,20 @@ package com.example.thorshowdown
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.logging.Level
+import java.util.logging.LogRecord
 
 class ProtocolTraceTest {
+    @Test
+    fun ProtocolTrace_LevelsAboveFine_AreLeftToAndroidsOwnHandler() {
+        val written = mutableListOf<String>()
+        val handler = TraceHandler(written::add)
+
+        listOf(Level.FINE, Level.INFO, Level.WARNING).forEach { handler.publish(LogRecord(it, it.name)) }
+
+        assertEquals(listOf(Level.FINE.name), written)
+    }
+
     @Test
     fun ProtocolTrace_SeveralLines_AreSplitAtTheLineBreaks() {
         assertEquals(listOf("Received >battle-1", "|turn|1", "", "|upkeep"), logcatPieces("Received >battle-1\n|turn|1\n\n|upkeep"))

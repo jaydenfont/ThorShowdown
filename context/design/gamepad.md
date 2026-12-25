@@ -28,7 +28,7 @@ already do most of the work; the app only fills the gaps that show up without to
 | The reconnect overlay blocked touch only | While reconnecting, `BlocksInput` drops focus (forced, past the dialog's own guard), stops it entering the screen under the banner (`onEnter` cancels), and turns off every `ScreenBackHandler` below it (`LocalInputBlocked`), so only the banner's Log out can be reached and B does nothing. When it lifts, a dialog that was open takes focus back (the block is one of `holdsFocusWhen`'s keys), since the screen behind it can't. |
 | The notice banner (#11) | It never takes focus by itself, and an open dialog keeps focus when it appears. The D-pad reaches it from the screen below when no dialog is open, scrolls its text (`keyScrollable`), and A presses Dismiss, also while reconnecting. B doesn't dismiss it. |
 | Focus was hard to see | `Modifier.focusRing(shape)`: a 3 dp ring in the theme's primary color while the control has focus, on every button, chip, card and list row. A modifier node draws it, so a focus change redraws without recomposing. |
-| Long text couldn't be scrolled | `Modifier.keyScrollable(state)` on the battle log and a team's text: the content takes focus and Up / Down scroll it a step (a held key jumps instead of queueing animations); at either end focus moves on. |
+| Long text couldn't be scrolled | `Modifier.keyScrollable(state)` on the battle log, a team's text and a long battle error: the content takes focus and Up / Down scroll it a step (a held key jumps instead of queueing animations); at either end focus moves on. |
 
 Out of scope: shortcut buttons (L/R, Select), a custom mapping, and a theme-wide focus indication in
 place of `focusRing` on each control (follow-up). When a panel (not a dialog) closes, focus goes to the
@@ -134,6 +134,6 @@ BlocksInput(blocked = reconnecting != null) { Content(state, onAction) }
   - Back closes only the dialog on top (also over another dialog), runs the screen's Back with nothing
     open, and does nothing while blocked.
   - on the real bottom screen (#11): the notice banner is reached, scrolled and dismissed, and doesn't take focus
-    from an open dialog; the Share log dialog shares, cancels, closes with Back and hands focus back.
+    from an open dialog or close with Back; a long battle error scrolls; the Share log dialog shares, cancels, closes with Back and hands focus back.
 - `ForfeitAndLeave` (workflow test): the same on the real app, with key events injected into the bottom
   display (see [workflow_tests.md](workflow_tests.md)); also by hand on the Thor.

@@ -25,7 +25,7 @@ saved on disk with the password encrypted, so the next launch is one tap.
 | When saved | Every successful login overwrites the saved login. No "remember me" (YAGNI); logout arrives with #8. |
 | Failures | `WrongPassword` clears the saved login if it was for that name, then shows the form with the name prefilled. `NameTaken`, `Network`, `Timeout` keep the saved login so the user can retry. All shown inline. |
 | Connecting | The Repository calls `client.connect()` (idempotent) at the start of each login attempt. Connecting at app start and reconnecting are #12. |
-| UI | Bottom screen: saved-login choice, form, or "Logging in as NAME…". Top screen: "Log in on the bottom screen" until logged in. A "Share log" button sits below the controls in every state (#11), and the screen scrolls. Failure text comes from string resources keyed by `LoginFailure`. |
+| UI | Bottom screen: saved-login choice, form, or "Logging in as NAME…". Top screen: "Log in on the bottom screen" until logged in. A "Share log" button sits below the controls in every state (#11), and the screen scrolls. With the keyboard open the window pans instead of shrinking, so Log in and Share log are behind it until it's closed. Failure text comes from string resources keyed by `LoginFailure`. |
 
 ## Architecture
 

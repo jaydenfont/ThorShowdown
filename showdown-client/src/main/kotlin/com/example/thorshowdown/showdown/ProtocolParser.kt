@@ -18,6 +18,7 @@ public object ProtocolParser {
             Protocol.MessageType.TITLE to 1,
             Protocol.MessageType.WIN to 1,
             Protocol.MessageType.ERROR to 1,
+            Protocol.MessageType.BIG_ERROR to 1,
             Protocol.MessageType.INACTIVE to 1,
             Protocol.MessageType.INACTIVE_OFF to 1,
             Protocol.MessageType.UPDATE_SEARCH to 1,
@@ -77,6 +78,7 @@ public object ProtocolParser {
                 Protocol.MessageType.WIN -> ShowdownEvent.Win(roomId, fields.first())
                 Protocol.MessageType.TIE -> ShowdownEvent.Tie(roomId)
                 Protocol.MessageType.ERROR -> ShowdownEvent.BattleError(roomId, fields.first())
+                Protocol.MessageType.BIG_ERROR -> ShowdownEvent.BigError(roomId, fields.first())
                 Protocol.MessageType.INACTIVE -> ShowdownEvent.Inactive(roomId, fields.first())
                 Protocol.MessageType.INACTIVE_OFF -> ShowdownEvent.InactiveOff(roomId, fields.first())
                 Protocol.MessageType.UPDATE_SEARCH -> updateSearch(fields.first())

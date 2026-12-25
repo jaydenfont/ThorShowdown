@@ -314,6 +314,53 @@ class ProtocolParserTest {
         assertEquals(listOf(ShowdownEvent.TeamPreview(BATTLE_ROOM, null)), events)
     }
 
+    @Test
+    fun ProtocolParser_MessageNamingTheServerOnEitherSide_IsFromTheServer() {
+        val raw = "|pm|~| Alice|/error A\n|pm| Alice|~|/error B\n|pm| Bob| Alice|/error C"
+
+        val events = ProtocolParser.parse(raw)
+
+        assertEquals(listOf(true, true, false), events.map { (it as ShowdownEvent.PrivateMessage).fromServer })
+    }
+
+    @Test
+    fun ProtocolParser_BattleErrors_HaveTheirKind() {
+        val kinds =
+            mapOf(
+                "[Invalid choice] Can't undo: A trapping/disabling effect would cause undo to leak information" to
+                    BattleErrorKind.UndoRefused,
+                "[Invalid choice] Sorry, too late to cancel; the next turn has already started" to BattleErrorKind.UndoRefused,
+                "[Invalid choice] Sorry, too late to make a different move; the next turn has already started" to
+                    BattleErrorKind.InvalidChoice,
+                "[Invalid choice] Can't move: Gengar's Shadow Ball is disabled" to BattleErrorKind.InvalidChoice,
+                "[Unavailable choice] Can't switch: The active Pokémon is trapped" to BattleErrorKind.UnavailableChoice,
+                "You can't chat here [Invalid choice]" to BattleErrorKind.Other,
+                "" to BattleErrorKind.Other,
+            )
+
+        val events = ProtocolParser.parse(">$BATTLE_ROOM\n" + kinds.keys.joinToString("\n") { "|error|$it" })
+
+        assertEquals(kinds.values.toList(), events.map { (it as ShowdownEvent.BattleError).kind })
+    }
+
+    @Test
+    fun ProtocolParser_BigErrorWithPipes_KeepsTheWholeMessage() {
+        val raw = ">$BATTLE_ROOM\n|bigerror|You will auto-tie|if you don't end the game in 10 turns."
+
+        val events = ProtocolParser.parse(raw)
+
+        assertEquals(listOf(ShowdownEvent.BigError(BATTLE_ROOM, "You will auto-tie|if you don't end the game in 10 turns.")), events)
+    }
+
+    @Test
+    fun ProtocolParser_Request_KnowsWhetherItCorrectsTheCurrentOne() {
+        val raw = ">$BATTLE_ROOM\n|request|{\"rqid\":3,\"update\":true}\n|request|{\"rqid\":5}"
+
+        val events = ProtocolParser.parse(raw)
+
+        assertEquals(listOf(true, false), events.map { (it as ShowdownEvent.Request).request.update })
+    }
+
     private companion object {
         const val BATTLE_ROOM = "battle-gen9randombattle-123"
         const val FEATURED = "Featured Tiers"

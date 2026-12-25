@@ -334,6 +334,26 @@ class ShowdownClientTest {
     }
 
     @Test
+    fun ShowdownClient_LoginWithALineBreakInTheAssertion_LogsNoSecretAtAnyLevel() {
+        val logs = LogCapture(LIBRARY_LOGGER)
+
+        logs.use {
+            runTest(UnconfinedTestDispatcher()) {
+                val client = newClient(FakeLoginApi(assertion = "$ASSERTION_START\n$ASSERTION_END"))
+                client.connect()
+                server.push("|challstr|$CHALLSTR")
+                server.replyTo = { message -> UPDATE_USER_NAMED.takeIf { message.startsWith(TRN_PREFIX) } }
+
+                client.login(USERNAME, PASSWORD)
+            }
+        }
+
+        assertTrue(logs.messages.any { "Received |challstr|<redacted>" in it })
+        val secrets = listOf(PASSWORD, ASSERTION_START, ASSERTION_END, FakeLoginApi.VALID_SID, CHALLSTR)
+        assertEquals(emptyList<String>(), logs.messages.filter { message -> secrets.any { it in message } })
+    }
+
+    @Test
     fun ShowdownClient_LoginServerSetsNoSid_ReturnsSuccessWithNullSid() =
         runTest(UnconfinedTestDispatcher()) {
             val client = newClient(FakeLoginApi(sid = null))
@@ -419,6 +439,8 @@ class ShowdownClientTest {
         const val CHALLSTR = "4|abc|def"
         const val USERNAME = "Alice"
         const val PASSWORD = "hunter2"
+        const val ASSERTION_START = "assert-start"
+        const val ASSERTION_END = "assert-end"
         const val TRN_PREFIX = "|/trn "
         const val UPDATE_USER_NAMED = "|updateuser| Alice|1|170|{}"
         const val LIBRARY_LOGGER = "com.example.thorshowdown.showdown"

@@ -149,7 +149,7 @@ public class DefaultShowdownClient(
     private suspend fun handleUntilClosed(event: TransportEvent): Boolean =
         when (event) {
             is TransportEvent.Message -> {
-                logger.fine { "Received ${event.text}" }
+                logger.fine { "Received ${Commands.redactedInboundForLog(event.text)}" }
                 ProtocolParser.parse(event.text).forEach { publish(it) }
                 false
             }

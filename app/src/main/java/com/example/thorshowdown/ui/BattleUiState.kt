@@ -61,11 +61,15 @@ data class BattleUiState(
                             phase != BattlePhase.Finished
                     },
                 result = session.result,
-                error = session.lastError,
+                error = errorOf(session),
                 log = BattleLogUi.from(session),
                 teamPreview = teamPreviewOf(session),
             )
         }
+
+        /** The server's warning and why the last choice failed, each on its own line; null when there's neither. */
+        private fun errorOf(session: BattleSession): String? =
+            listOfNotNull(session.serverWarning, session.lastError).joinToString(LINE_BREAK).ifEmpty { null }
 
         /**
          * The pick count is the request's `maxChosenTeamSize`, else the `|teampreview|N` count, else the
@@ -161,6 +165,8 @@ private fun displayName(
     }
 
 private val logger: Logger = Logger.getLogger("BattleUiState")
+
+private const val LINE_BREAK = "\n"
 
 /**
  * The running battle timer. [timeLeft] is the server's latest reading (null until one arrives);

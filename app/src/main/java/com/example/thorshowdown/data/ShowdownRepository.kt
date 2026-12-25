@@ -63,11 +63,26 @@ class ShowdownRepository(
 
     private val roomRejoiner = RoomRejoiner(client) { sessions.value.sessions.keys }
 
+    private val noticeBoard = NoticeBoard()
+
+    /** What the player should read, oldest first; each stays until dismissed. */
+    val notices: StateFlow<List<Notice>> = noticeBoard.notices
+
+    private val serverMessages = ServerMessages(noticeBoard)
+
+    private val _loginState = MutableStateFlow<LoginState>(LoginState.Loading)
+    val loginState: StateFlow<LoginState> = _loginState.asStateFlow()
+
+    /** Held while a login runs, so overlapping attempts can't race each other. */
+    private val loginInProgress = Mutex()
+
+    // Stays below every property: the event collector runs at once, so what it uses must exist by now.
     init {
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             client.events.collect { event ->
                 formatCatalog.handle(event)
-                matchmaker.handle(event)
+                val shownBySearch = matchmaker.handle(event)
+                serverMessages.handle(event, shownBySearch)
                 sessionManager.handle(event)
                 roomRejoiner.handle(event)
                 if (event is ShowdownEvent.Disconnected && !event.closedByClient) onConnectionDropped()
@@ -77,16 +92,10 @@ class ShowdownRepository(
         scope.launch { teamLibrary.load() }
     }
 
-    private val _loginState = MutableStateFlow<LoginState>(LoginState.Loading)
-    val loginState: StateFlow<LoginState> = _loginState.asStateFlow()
-
     /** Reads the saved login so it can be offered; doesn't log in. */
     suspend fun loadSavedLogin() {
         _loginState.value = LoginState.LoggedOut(local.savedLogin()?.username)
     }
-
-    /** Held while a login runs, so overlapping attempts can't race each other. */
-    private val loginInProgress = Mutex()
 
     /**
      * Logs in as [username], connecting first if needed. Saves the login when it succeeds.
@@ -189,6 +198,7 @@ class ShowdownRepository(
 
     /** Ends up logged out, like a failed login, with no battles or search left over from the lost connection. */
     private suspend fun giveUpReconnecting(error: LoginError?): ReconnectOutcome {
+        noticeBoard.clear()
         matchmaker.reset()
         sessionManager.clear()
         if (error != null) onLoginFailed(error) else _loginState.value = LoginState.LoggedOut(null)
@@ -200,6 +210,7 @@ class ShowdownRepository(
      * and search. Battles left unfinished are not forfeited; the server ends them on its own timeout.
      */
     suspend fun logout() {
+        noticeBoard.clear()
         reconnector.stop()
         matchmaker.reset()
         sessionManager.clear()
@@ -208,6 +219,9 @@ class ShowdownRepository(
         webSession.signOut()
         _loginState.value = LoginState.LoggedOut(null)
     }
+
+    /** Removes the notice with [id]; ignored if it's gone. */
+    fun dismissNotice(id: Long) = noticeBoard.dismiss(id)
 
     /** Sends this turn's [actions] (one per active slot, left to right) in battle [roomId] if a choice is awaited. */
     suspend fun chooseTurn(

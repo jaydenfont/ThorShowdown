@@ -9,6 +9,7 @@ import com.example.thorshowdown.ThorShowdownApp
 import com.example.thorshowdown.data.BattleSession
 import com.example.thorshowdown.data.FormatsState
 import com.example.thorshowdown.data.LoginState
+import com.example.thorshowdown.data.Notice
 import com.example.thorshowdown.data.ReconnectState
 import com.example.thorshowdown.data.SearchState
 import com.example.thorshowdown.data.SessionsState
@@ -59,6 +60,8 @@ data class BottomUiState(
     val teams: TeamsUiState? = null,
     /** Shown over whatever is open while the connection is being got back; null when connected. */
     val reconnecting: ReconnectingUi? = null,
+    /** A message to read, on any screen including login; null when there is none. */
+    val notice: NoticeUi? = null,
 )
 
 /** Everything the user can do from either screen. */
@@ -146,6 +149,11 @@ sealed interface UserAction {
     data object Back : UserAction
 
     data object LogOut : UserAction
+
+    /** Close the notice with [id]. */
+    data class DismissNotice(
+        val id: Long,
+    ) : UserAction
 }
 
 /** The bundled lookup tables, as of their latest loads. */
@@ -168,13 +176,14 @@ private fun dexNames(
     abilityDex: AbilityDex,
 ) = combine(moveDex.moves, itemDex.names, abilityDex.names, ::DexNames)
 
-/** The login and whether its connection is being got back. */
+/** What shows over or instead of the screens: the login, whether its connection is being got back, and the notices. */
 private data class Account(
     val login: LoginState,
     val reconnect: ReconnectState,
+    val notices: List<Notice>,
 )
 
-private fun account(repository: ShowdownRepository) = combine(repository.loginState, repository.reconnect, ::Account)
+private fun account(repository: ShowdownRepository) = combine(repository.loginState, repository.reconnect, repository.notices, ::Account)
 
 /** The repository state the menu and the Teams screen are built from. */
 private data class MenuInputs(
@@ -223,8 +232,9 @@ class GameViewModel(
         ) { account, declined, menuInputs, sessions, look ->
             val state = account.login
             val login = LoginUiState.from(state, declined)
-            if (state !is LoginState.LoggedIn) return@combine BottomUiState(login = login)
-            screenFor(login, menuInputs, sessions, look).copy(reconnecting = account.reconnect.toUi())
+            val notice = NoticeUi.from(account.notices)
+            if (state !is LoginState.LoggedIn) return@combine BottomUiState(login = login, notice = notice)
+            screenFor(login, menuInputs, sessions, look).copy(reconnecting = account.reconnect.toUi(), notice = notice)
         }.stateIn(viewModelScope, SharingStarted.Eagerly, BottomUiState())
 
     /** What a logged-in player sees: the place they opened, else the current battle, else the menu. */
@@ -314,6 +324,7 @@ class GameViewModel(
                 useDifferentAccount.value = false
                 viewModelScope.launch { repository.logout() }
             }
+            is UserAction.DismissNotice -> repository.dismissNotice(action.id)
         }
     }
 

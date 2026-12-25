@@ -14,7 +14,7 @@ data class BattleSession(
     val turn: Int = 0,
     /** True after we chose, or while the server says there's nothing for us to decide. */
     val waitingForOpponent: Boolean = false,
-    /** Why the last choice or command failed; cleared by the next request. */
+    /** Why the last choice or command failed; cleared by the next choice or request, but not by a corrected request. */
     val lastError: String? = null,
     /** Set once the battle has ended. The session stays until the player leaves. */
     val result: BattleResult? = null,
@@ -30,6 +30,10 @@ data class BattleSession(
     val preview: TeamPreview = TeamPreview(),
     /** How many times the room was rejoined (and rebuilt from the server's replay) after a reconnect. */
     val rejoins: Int = 0,
+    /** Where taking back the choice for the current request stands. */
+    val undo: UndoState = UndoState.None,
+    /** The server's latest `|bigerror|`, e.g. that the battle will soon tie; cleared by the next request. */
+    val serverWarning: String? = null,
 ) {
     /** Whether the player has a choice to make right now. */
     val awaitingChoice: Boolean
@@ -37,7 +41,19 @@ data class BattleSession(
 
     /** Whether a choice was sent for the current request and can still be taken back. */
     val canUndo: Boolean
-        get() = request != null && !request.wait && waitingForOpponent && result == null
+        get() = request != null && !request.wait && waitingForOpponent && result == null && undo != UndoState.Refused
+}
+
+/** Where taking back a choice stands, for the current request. */
+enum class UndoState {
+    /** Not asked for, or the request is newer. */
+    None,
+
+    /** Asked for; the server only answers if it refuses. */
+    Sent,
+
+    /** The server refused, so the choice stands and there's nothing to do until the next request. */
+    Refused,
 }
 
 /** How a battle ended, from this player's point of view. */

@@ -8,6 +8,11 @@
     <string name="reconnect_log_out">Log out</string>
     <string name="top_no_battle">Logged in as %1$s. No battle yet: find one on the bottom screen.</string>
 
+    <!-- Notices (bottom screen) -->
+    <string name="notice_from_server">Message from Showdown</string>
+    <string name="notice_more">%1$d more</string>
+    <string name="notice_dismiss">Dismiss</string>
+
     <!-- Login (bottom screen) -->
     <string name="login_title">Log in to Pokémon Showdown</string>
     <string name="login_loading">Loading…</string>

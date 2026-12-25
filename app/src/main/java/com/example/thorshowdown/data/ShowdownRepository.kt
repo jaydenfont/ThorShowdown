@@ -70,6 +70,8 @@ class ShowdownRepository(
 
     private val serverMessages = ServerMessages(noticeBoard)
 
+    private val storageNotices = StorageNotices(noticeBoard)
+
     private val _loginState = MutableStateFlow<LoginState>(LoginState.Loading)
     val loginState: StateFlow<LoginState> = _loginState.asStateFlow()
 
@@ -88,6 +90,7 @@ class ShowdownRepository(
                 if (event is ShowdownEvent.Disconnected && !event.closedByClient) onConnectionDropped()
             }
         }
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { local.failures.collect(storageNotices::handle) }
         scope.launch { formatCatalog.load() }
         scope.launch { teamLibrary.load() }
     }

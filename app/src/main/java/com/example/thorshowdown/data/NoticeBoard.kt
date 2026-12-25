@@ -1,5 +1,7 @@
 package com.example.thorshowdown.data
 
+import com.example.thorshowdown.data.local.StorageOperation
+import com.example.thorshowdown.data.local.StoreKind
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -17,6 +19,12 @@ sealed interface NoticeContent {
     /** A message from the Showdown server; [text] is plain text (see `ServerText`). */
     data class FromServer(
         val text: String,
+    ) : NoticeContent
+
+    /** An [operation] on [store] that failed, or a damaged [store] that was reset. */
+    data class Storage(
+        val store: StoreKind,
+        val operation: StorageOperation,
     ) : NoticeContent
 }
 

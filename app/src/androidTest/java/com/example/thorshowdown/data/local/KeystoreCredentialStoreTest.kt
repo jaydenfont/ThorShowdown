@@ -1,5 +1,7 @@
 package com.example.thorshowdown.data.local
 
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -12,11 +14,14 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.io.IOException
 import java.security.KeyStore
 import java.util.UUID
+import javax.crypto.KeyGenerator
 
 @RunWith(AndroidJUnit4::class)
 class KeystoreCredentialStoreTest {
@@ -98,6 +103,17 @@ class KeystoreCredentialStoreTest {
             assertNull(loaded)
             assertFalse(LOGIN.username in storeFile.readBytes().toString(Charsets.ISO_8859_1))
         }
+
+    /** A key of another kind under our alias can't be used for AES, like any Keystore that stops working. */
+    @Test
+    fun KeystoreCredentialStore_KeystoreRefusesTheKey_SaveThrowsIOException() {
+        KeyGenerator
+            .getInstance(KeyProperties.KEY_ALGORITHM_HMAC_SHA256, ANDROID_KEY_STORE)
+            .apply { init(KeyGenParameterSpec.Builder(keyAlias, KeyProperties.PURPOSE_SIGN).build()) }
+            .generateKey()
+
+        assertThrows(IOException::class.java) { runBlocking { store.save(LOGIN) } }
+    }
 
     private fun androidKeyStore(): KeyStore = KeyStore.getInstance(ANDROID_KEY_STORE).apply { load(null) }
 

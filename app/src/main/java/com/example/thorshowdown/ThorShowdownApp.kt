@@ -3,6 +3,7 @@ package com.example.thorshowdown
 import android.app.Application
 import com.example.thorshowdown.data.ShowdownRepository
 import com.example.thorshowdown.data.local.LocalDataSource
+import com.example.thorshowdown.data.local.StorageResets
 import com.example.thorshowdown.data.moves.AssetMoveDex
 import com.example.thorshowdown.data.names.AssetAbilityDex
 import com.example.thorshowdown.data.names.AssetItemDex
@@ -20,7 +21,10 @@ class ThorShowdownApp : Application() {
 
     private val config = ShowdownConfig()
 
-    private val graph = AppGraph { DefaultAppContainer(this, config) }
+    /** Damaged files, passed from the stores that replace them to the [LocalDataSource] that reports them. */
+    private val storageResets = StorageResets()
+
+    private val graph = AppGraph { DefaultAppContainer(this, config, storageResets) }
 
     /** Bundled move data, loaded in the background at first use. */
     val moveDex by lazy { AssetMoveDex(assets, applicationScope) }
@@ -34,7 +38,7 @@ class ThorShowdownApp : Application() {
         val client = DefaultShowdownClient(config, container.transport, container.loginApi, applicationScope)
         ShowdownRepository(
             client,
-            LocalDataSource(container.credentialStore, container.formatPreferences, container.teamStore),
+            LocalDataSource(container.credentialStore, container.formatPreferences, container.teamStore, storageResets),
             container.webSession,
             TeamImporter.create(container.pasteFetcher),
             applicationScope,

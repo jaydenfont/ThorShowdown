@@ -1,5 +1,6 @@
 package com.example.thorshowdown.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,6 +22,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.thorshowdown.R
 import com.example.thorshowdown.data.NoticeContent
+import com.example.thorshowdown.data.local.StorageOperation
+import com.example.thorshowdown.data.local.StoreKind
 
 private val BANNER_PADDING = 12.dp
 private val BANNER_SPACING = 12.dp
@@ -79,10 +82,39 @@ fun NoticeBanner(
 private fun headingOf(content: NoticeContent): String =
     when (content) {
         is NoticeContent.FromServer -> stringResource(R.string.notice_from_server)
+        is NoticeContent.Storage -> stringResource(R.string.notice_storage)
     }
 
 @Composable
 private fun textOf(content: NoticeContent): String =
     when (content) {
         is NoticeContent.FromServer -> content.text
+        is NoticeContent.Storage -> stringResource(storageTextOf(content.store, content.operation))
+    }
+
+/** Formats and teams are only read, saved or reset (removing one is a save), and unread formats aren't a notice. */
+@StringRes
+private fun storageTextOf(
+    store: StoreKind,
+    operation: StorageOperation,
+): Int =
+    when (store) {
+        StoreKind.Login ->
+            when (operation) {
+                StorageOperation.Read -> R.string.notice_login_read
+                StorageOperation.Save -> R.string.notice_login_save
+                StorageOperation.Delete -> R.string.notice_login_delete
+                StorageOperation.Reset -> R.string.notice_login_reset
+            }
+        StoreKind.Formats ->
+            when (operation) {
+                StorageOperation.Reset -> R.string.notice_formats_reset
+                StorageOperation.Read, StorageOperation.Save, StorageOperation.Delete -> R.string.notice_formats_save
+            }
+        StoreKind.Teams ->
+            when (operation) {
+                StorageOperation.Read -> R.string.notice_teams_read
+                StorageOperation.Save, StorageOperation.Delete -> R.string.notice_teams_save
+                StorageOperation.Reset -> R.string.notice_teams_reset
+            }
     }

@@ -12,6 +12,16 @@
     <string name="notice_from_server">Message from Showdown</string>
     <string name="notice_more">%1$d more</string>
     <string name="notice_dismiss">Dismiss</string>
+    <string name="notice_storage">Storage problem</string>
+    <string name="notice_login_reset">Your saved login was damaged and had to be reset. Log in again.</string>
+    <string name="notice_formats_reset">Your recent formats were damaged and had to be reset.</string>
+    <string name="notice_teams_reset">Your saved teams were damaged and had to be reset. You\'ll need to import them again.</string>
+    <string name="notice_login_save">Your login couldn\'t be saved on this device. You\'ll need to type it again next time.</string>
+    <string name="notice_login_read">Your saved login couldn\'t be read. Log in again.</string>
+    <string name="notice_login_delete">Your saved login couldn\'t be removed from this device.</string>
+    <string name="notice_formats_save">Your format choice couldn\'t be saved. It\'s kept until you close the app.</string>
+    <string name="notice_teams_save">Your team changes couldn\'t be saved. They\'re kept until you close the app.</string>
+    <string name="notice_teams_read">Your saved teams couldn\'t be read. Restart the app to try again; team changes won\'t be saved until then.</string>
 
     <!-- Login (bottom screen) -->
     <string name="login_title">Log in to Pokémon Showdown</string>

@@ -38,6 +38,7 @@ a WebView, and survive a dropped connection.
 | [ ] | [#9 Implement Gamepad controls](https://github.com/jaydenfont/ThorShowdown/issues/9) | #7, #8 | Touch first in #7/#8, then map Thor buttons for menu and battle. |
 | [x] | [#12 Reconnecting to battles](https://github.com/jaydenfont/ThorShowdown/issues/12) | #1, #6, #4 | Done with [#21](https://github.com/jaydenfont/ThorShowdown/issues/21): pings notice a drop, the Repository reconnects and logs in again (1, 2, 4, 8, then every 10 s), rejoins every battle (and any the server lists, e.g. after a restart), rebuilds each from the replay; the WebView reloads the room. Design: [reconnect.md](../design/reconnect.md). |
 | [ ] | [#11 Error Handling and Logging](https://github.com/jaydenfont/ThorShowdown/issues/11) (**finish**) | #1, #6 | Surface server errors/popups in the UI. |
+| [x] | [#14 Unify home button logic between top and bottom screen](https://github.com/jaydenfont/ThorShowdown/issues/14) | none | Home and Back send both screens to the background and the launcher or recents brings both back, with the bottom screen's state kept (`BottomScreenLifecycle`). **Open:** Home while the bottom screen has focus goes to the bottom display's home and isn't seen by the app; check on the Thor. Design: [dual_screen.md](../design/dual_screen.md). |
 
 ## Testing track (alongside the phases)
 

@@ -39,6 +39,9 @@ class FakeShowdownClient(
     /** Arguments of each login call, in order. */
     val logins = mutableListOf<Login>()
 
+    /** Runs as each room command is sent, so a test can have the server answer before the send returns. */
+    var onRoomCommand: () -> Unit = {}
+
     /** Room commands sent, in order. */
     val roomCommands = mutableListOf<RoomCommand>()
 
@@ -102,6 +105,7 @@ class FakeShowdownClient(
     private fun record(command: RoomCommand) {
         commandFailure?.let { throw it }
         roomCommands += command
+        onRoomCommand()
     }
 
     private fun record(command: SearchCommand) {

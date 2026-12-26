@@ -2,6 +2,7 @@ package com.example.thorshowdown.ui
 
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
+import androidx.activity.addCallback
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
@@ -17,6 +18,7 @@ import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
@@ -29,6 +31,9 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.example.thorshowdown.data.BattleSession
+import com.example.thorshowdown.data.NoticeContent
+import com.example.thorshowdown.data.SearchState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -39,7 +44,8 @@ import org.junit.runner.RunWith
  * How the bottom screen's dialogs, reconnect block and Back handlers treat the buttons (#9): a dialog
  * keeps focus while it's open and hands it back to its opener when it closes, a blocked screen takes
  * no focus and no Back (and gives the dialog on top its focus back when it lifts), and Back closes the
- * dialog on top before anything behind it, even over another dialog.
+ * dialog on top before anything behind it, even over another dialog. The notice banner and the Share log
+ * dialog (#11) are checked on the real bottom screen.
  */
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -49,6 +55,8 @@ class GamepadFocusTest {
     private var dialogOpen by mutableStateOf(false)
     private var innerDialogOpen by mutableStateOf(false)
     private var blocked by mutableStateOf(false)
+    private var bottomNotice by mutableStateOf<NoticeUi?>(null)
+    private val actions = mutableListOf<UserAction>()
     private var screenBacks = 0
     private lateinit var inputModes: InputModeManager
 
@@ -180,6 +188,168 @@ class GamepadFocusTest {
         assertEquals(0, screenBacks)
     }
 
+    @Test
+    fun NoticeBanner_DismissPressedWithButtons_SendsDismiss() {
+        showBottomScreen(notice(SHORT_TEXT))
+
+        pressOn(TestTags.NOTICE_DISMISS, Key.Enter)
+
+        assertEquals(listOf<UserAction>(UserAction.DismissNotice(NOTICE_ID)), actions)
+    }
+
+    @Test
+    fun NoticeBanner_DPadUpAndDown_ReachesTheBannerAndLeavesIt() {
+        showBottomScreen(notice(SHORT_TEXT))
+
+        compose.onNodeWithTag(TestTags.SHARE_LOG).requestFocus()
+        repeat(BANNER_PRESSES) { pressOnFocused(Key.DirectionUp) }
+        assertFocusOnOneOf(TestTags.NOTICE_DISMISS)
+
+        repeat(BANNER_PRESSES) { pressOnFocused(Key.DirectionDown) }
+        assertFocusOnOneOf(TestTags.SHARE_LOG)
+    }
+
+    @Test
+    fun NoticeBanner_DPadDownOnLongText_ScrollsItBeforeMovingOn() {
+        showBottomScreen(notice(LONG_TEXT))
+        compose.onNodeWithTag(TestTags.NOTICE_TEXT).requestFocus()
+
+        pressOnFocused(Key.DirectionDown)
+
+        compose.onNodeWithTag(TestTags.NOTICE_TEXT).assertIsFocused()
+        assertTrue(scrollOf(TestTags.NOTICE_TEXT) > 0f)
+
+        repeat(LONG_TEXT_PRESSES) { pressOnFocused(Key.DirectionDown) }
+        compose.onNodeWithTag(TestTags.NOTICE_TEXT).assertIsNotFocused()
+    }
+
+    @Test
+    fun NoticeBanner_BackWithDialogOpen_ClosesOnlyTheDialog() {
+        showBottomScreen(notice(SHORT_TEXT))
+        pressOn(TestTags.SHARE_LOG, Key.Enter)
+
+        pressBackOnDevice()
+
+        assertEquals(emptyList<UserAction>(), actions)
+        compose.onNodeWithTag(TestTags.SHARE_LOG_CONFIRM).assertDoesNotExist()
+        compose.onNodeWithTag(TestTags.NOTICE_BANNER).assertExists()
+    }
+
+    @Test
+    fun NoticeBanner_BackWithNothingOpen_KeepsTheBanner() {
+        var activityBacks = 0
+        // As in MainActivity, where the last callback swallows Back.
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.addCallback(compose.activity) { activityBacks++ } }
+        showBottomScreen(notice(SHORT_TEXT))
+
+        pressBackOnDevice()
+
+        assertEquals(1, activityBacks)
+        assertEquals(emptyList<UserAction>(), actions)
+        compose.onNodeWithTag(TestTags.NOTICE_BANNER).assertExists()
+    }
+
+    @Test
+    fun NoticeBanner_AppearsWithDialogOpen_DialogKeepsFocus() {
+        showBottomScreen(notice = null)
+        pressOn(TestTags.SHARE_LOG, Key.Enter)
+
+        bottomNotice = notice(SHORT_TEXT)
+        compose.waitForIdle()
+
+        compose.onNodeWithTag(TestTags.NOTICE_BANNER).assertExists()
+        assertFocusOnOneOf(TestTags.SHARE_LOG_DISMISS, TestTags.SHARE_LOG_CONFIRM)
+        DIRECTIONS.forEach { key -> pressOnFocused(key) }
+        assertFocusOnOneOf(TestTags.SHARE_LOG_DISMISS, TestTags.SHARE_LOG_CONFIRM)
+    }
+
+    @Test
+    fun BattleScreen_DPadDownOnLongError_ScrollsIt() {
+        val battle = BattleUiState.from(BattleSession(ROOM, serverWarning = LONG_TEXT))
+        showBottomScreen(notice = null, BottomUiState(battle = battle))
+        compose.onNodeWithTag(TestTags.BATTLE_ERROR).requestFocus()
+
+        pressOnFocused(Key.DirectionDown)
+
+        compose.onNodeWithTag(TestTags.BATTLE_ERROR).assertIsFocused()
+        assertTrue(scrollOf(TestTags.BATTLE_ERROR) > 0f)
+    }
+
+    @Test
+    fun ShareLogDialog_SharePressedWithButtons_SendsShareAndReturnsFocus() {
+        showBottomScreen(notice = null)
+        pressOn(TestTags.SHARE_LOG, Key.Enter)
+        assertFocusOnOneOf(TestTags.SHARE_LOG_DISMISS)
+
+        pressOnFocused(Key.DirectionRight)
+        assertFocusOnOneOf(TestTags.SHARE_LOG_CONFIRM)
+        pressOnFocused(Key.Enter)
+
+        assertEquals(listOf<UserAction>(UserAction.ShareLog), actions)
+        compose.onNodeWithTag(TestTags.SHARE_LOG_CONFIRM).assertDoesNotExist()
+        assertFocusOnOneOf(TestTags.SHARE_LOG)
+    }
+
+    @Test
+    fun ShareLogDialog_CancelPressedWithButtons_SharesNothing() {
+        showBottomScreen(notice = null)
+        pressOn(TestTags.SHARE_LOG, Key.Enter)
+
+        pressOn(TestTags.SHARE_LOG_DISMISS, Key.Enter)
+
+        assertEquals(emptyList<UserAction>(), actions)
+        assertFocusOnOneOf(TestTags.SHARE_LOG)
+    }
+
+    @Test
+    fun ShareLogDialog_Back_ClosesItAndSharesNothing() {
+        showBottomScreen(notice = null)
+        pressOn(TestTags.SHARE_LOG, Key.Enter)
+
+        pressBackOnDevice()
+
+        compose.onNodeWithTag(TestTags.SHARE_LOG_CONFIRM).assertDoesNotExist()
+        assertEquals(emptyList<UserAction>(), actions)
+        assertFocusOnOneOf(TestTags.SHARE_LOG)
+    }
+
+    @Test
+    fun ShareLogDialog_ClosedInTheMenu_FocusReturnsToShareLog() {
+        val menu = MenuUiState(SearchState.Idle(), FormatPickerUiState(), hasUnfinishedBattle = false)
+        showBottomScreen(notice = null, BottomUiState(login = LoginUiState.LoggedIn(USERNAME), menu = menu))
+        pressOn(TestTags.SHARE_LOG, Key.Enter)
+
+        pressBackOnDevice()
+
+        assertFocusOnOneOf(TestTags.SHARE_LOG)
+    }
+
+    /** The real bottom screen showing [state] with [notice] over it, in button mode; actions go to [actions]. */
+    @OptIn(ExperimentalComposeUiApi::class)
+    private fun showBottomScreen(
+        notice: NoticeUi?,
+        state: BottomUiState = BottomUiState(login = LoginUiState.ChooseSaved(USERNAME)),
+    ) {
+        bottomNotice = notice
+        compose.setContent {
+            inputModes = LocalInputModeManager.current
+            BottomScreen(state.copy(notice = bottomNotice), onAction = { actions += it })
+        }
+        compose.runOnIdle { inputModes.requestInputMode(InputMode.Keyboard) }
+    }
+
+    private fun notice(text: String) = NoticeUi(NOTICE_ID, NoticeContent.FromServer(text), more = 0)
+
+    private fun scrollOf(tag: String): Float =
+        compose
+            .onNodeWithTag(tag)
+            .fetchSemanticsNode()
+            .config[SemanticsProperties.VerticalScrollAxisRange]
+            .value()
+
+    /** B, which Android turns into Back; sent to the focused window as the device would. */
+    private fun pressBackOnDevice() = pressOnDevice(KeyEvent.KEYCODE_BACK)
+
     /**
      * A screen with another control, then a dialog opener, behind a dialog of two buttons, in button mode.
      * The dialog's second button opens an inner dialog over it.
@@ -259,6 +429,7 @@ class GamepadFocusTest {
     }
 
     private companion object {
+        const val ROOM = "battle-1"
         const val OPENER = "opener"
         const val OTHER = "other"
         const val DIALOG_FIRST = "dialogFirst"
@@ -268,6 +439,14 @@ class GamepadFocusTest {
         const val TITLE = "Dialog"
         const val INNER_TITLE = "Inner dialog"
         const val TAB_PRESSES = 3
+        const val USERNAME = "qa-player"
+        const val NOTICE_ID = 7L
+        const val SHORT_TEXT = "The server is restarting soon."
+
+        /** More than enough to cross every control between the banner and the bottom of the screen. */
+        const val BANNER_PRESSES = 6
+        const val LONG_TEXT_PRESSES = 40
+        val LONG_TEXT = List(40) { "Line $it" }.joinToString("\n")
         val DIRECTIONS = listOf(Key.DirectionUp, Key.DirectionDown, Key.DirectionLeft, Key.DirectionRight)
     }
 }

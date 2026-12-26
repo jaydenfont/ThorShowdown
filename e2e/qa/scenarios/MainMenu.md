@@ -5,7 +5,7 @@ rooms and return to the battle, then log out through the confirmation dialog.
 Test: `app/src/e2e/kotlin/.../qa/scenarios/MainMenuScenario.kt`.
 
 ## MenuIdle
-- Bottom: "Logged in as qa-player", a "Format: [Gen 9] Random Battle" button, a "Start battle" button (no "Team:" row, since Random Battle gives teams out), an "Active rooms" button, a "Teams" button, disabled "Ladder (coming soon)" and "Settings (coming soon)" entries, and a "Log out" button. Nothing clipped or overlapping.
+- Bottom: "Logged in as qa-player", a "Format: [Gen 9] Random Battle" button, a "Start battle" button (no "Team:" row, since Random Battle gives teams out), an "Active rooms" button, a "Teams" button, disabled "Ladder (coming soon)" and "Settings (coming soon)" entries, and "Share log" and "Log out" buttons side by side. Nothing clipped or overlapping.
 - Top: the status line for qa-player (nothing else).
 
 ## InBackground
@@ -30,5 +30,5 @@ The app was brought back to the front.
 - Bottom: the menu dimmed behind a "Log out?" dialog explaining that the battle isn't over, with "Log out" and "Stay logged in" buttons.
 
 ## LoggedOut
-- Bottom: the login form (username and password). No error text, no saved account offered.
+- Bottom: the login form (username and password) with "Share log" below it. No error text, no saved account offered.
 - Top: the "Log in on the bottom screen" status line.

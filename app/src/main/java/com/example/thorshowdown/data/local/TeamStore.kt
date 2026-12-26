@@ -30,7 +30,10 @@ data class SavedTeams(
     }
 }
 
-/** Persists the saved teams. They're sent to the server only when a search starts. */
+/**
+ * Persists the saved teams. They're sent to the server only when a search starts. Every function throws
+ * [java.io.IOException] when storage fails, and nothing else.
+ */
 interface TeamStore {
     /** The saved teams; empty if none were saved or they can't be read. */
     suspend fun load(): SavedTeams

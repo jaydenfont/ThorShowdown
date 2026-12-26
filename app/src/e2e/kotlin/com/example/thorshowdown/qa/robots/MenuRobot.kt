@@ -91,6 +91,24 @@ class MenuRobot(
         compose.awaitTag(TestTags.MENU_CANCEL_SEARCH)
     }
 
+    /** Waits for the search error to read [message], with the menu idle and no notice banner. */
+    fun assertSearchRefused(message: String) {
+        compose.awaitText(TestTags.MENU_SEARCH_ERROR, message)
+        compose.awaitTag(TestTags.MENU_FIND_BATTLE)
+        compose.onNodeWithTag(TestTags.NOTICE_BANNER).assertDoesNotExist()
+    }
+
+    /** Waits for the notice banner to read [text]. */
+    fun assertNotice(text: String) {
+        compose.awaitText(TestTags.NOTICE_TEXT, text)
+    }
+
+    /** Dismisses the notice on show and waits for the banner to go. */
+    fun dismissNotice() {
+        compose.onNodeWithTag(TestTags.NOTICE_DISMISS).performClick()
+        compose.awaitGone(TestTags.NOTICE_BANNER)
+    }
+
     fun cancelSearch() {
         compose.onNodeWithTag(TestTags.MENU_CANCEL_SEARCH).performClick()
     }

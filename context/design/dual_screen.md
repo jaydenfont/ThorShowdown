@@ -33,6 +33,7 @@ Checked on the emulator (API 33, secondary display) with `dumpsys window` before
 | `BottomScreenWindow` | A small interface (`show`, `hide`, `dismiss`, `isClosed`) between the observer and the `Presentation`, so the observer can be tested without Android windows. `PresentationBottomScreen` is the real one. |
 | Opening late | The window is opened on the first `onStart` instead of in `onCreate`. If there is no second display, or the system closed the window (its display went away), the next start tries again. |
 | Back on the bottom screen | The presentation isn't cancelable, and its key listener sends Back to the activity's `onBackPressedDispatcher`. Back on either screen does the same thing: the bottom screen's `BackHandler`s close what's open, and with nothing open a no-op root callback makes it do nothing (#9). |
+| Keyboard (#11) | The window sets `SOFT_INPUT_ADJUST_RESIZE` itself, because the activity's `windowSoftInputMode` doesn't reach a `Presentation`. The keyboard leaves about 210 dp on the emulator, so anything with a text field must scroll: the login screen does, and an `InlineDialog` with less than 300 dp scrolls as a whole card. |
 | Home on the bottom screen | Not handled (see below). |
 
 ### Home while the bottom screen has focus
@@ -133,6 +134,7 @@ class BottomScreenLifecycle(
 lifecycle.addObserver(BottomScreenLifecycle(::openBottomScreen))
 
 // PresentationBottomScreen: Back on the bottom screen does what Back on the top screen does
+window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
 setCancelable(false)
 setOnKeyListener { _, keyCode, event -> backKeys.onKey(keyCode, event.action, event.isCanceled) }
 ```
@@ -142,6 +144,8 @@ setOnKeyListener { _, keyCode, event -> backKeys.onKey(keyCode, event.action, ev
 - Unit: `BottomScreenLifecycleTest` drives a real `LifecycleRegistry` through start, stop, start again and
   destroy with a `FakeBottomScreenWindow`: shown on start, hidden (not closed) on stop, the same window shown
   again, dismissed on destroy, no display, a display added later, a window the system closed.
+- Instrumented: `PresentationBottomScreenTest` opens the real window on the second display. With the real keyboard open, it
+  drags every control of the login form and the team import dialog into view; it also checks that the menu fits.
 - QA: `MainMenu` presses Home on the top display (`input -d 0 keyevent KEYCODE_HOME`), captures
   `InBackground` (both displays show their home), brings the app back and captures `BackFromHome` (the same
   menu). Compose's test rule only sees resumed screens, so the hidden bottom screen is checked on the

@@ -68,7 +68,7 @@ class TeamLibrary(
         change { saved ->
             val team = saved.teams.firstOrNull { it.id == teamId }
             if (team == null) {
-                logger.warning { "Ignoring choice of team '$teamId': no such team" }
+                logger.info { "Ignoring choice of team '$teamId': no such team" }
                 saved
             } else {
                 saved.copy(chosenByFormat = saved.chosenByFormat + (team.formatId to team.id))

@@ -12,7 +12,7 @@ data class SavedLogin(
     }
 }
 
-/** Persists at most one saved login. */
+/** Persists at most one saved login. Every function throws [java.io.IOException] when storage fails, and nothing else. */
 interface CredentialStore {
     /** The saved login, or null if there is none or it can no longer be read. */
     suspend fun load(): SavedLogin?

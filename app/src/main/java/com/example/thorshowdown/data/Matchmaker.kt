@@ -2,6 +2,7 @@ package com.example.thorshowdown.data
 
 import com.example.thorshowdown.showdown.FormatInfo
 import com.example.thorshowdown.showdown.NotConnectedException
+import com.example.thorshowdown.showdown.ServerText
 import com.example.thorshowdown.showdown.ShowdownClient
 import com.example.thorshowdown.showdown.ShowdownEvent
 import kotlinx.coroutines.CoroutineScope
@@ -31,15 +32,19 @@ class Matchmaker(
 
     private var timeoutJob: Job? = null
 
-    /** Updates [state] from a server event. */
-    fun handle(event: ShowdownEvent) {
+    /**
+     * Updates [state] from a server event. Returns whether the event is a message that ended a search as
+     * [SearchError.Refused] or [SearchError.Interrupted], so it's already shown with the search.
+     */
+    fun handle(event: ShowdownEvent): Boolean {
         when (event) {
+            is ShowdownEvent.Popup -> return onPopup(event.message)
+            is ShowdownEvent.PrivateMessage -> return event.fromServer && onSystemMessage(event.message)
             is ShowdownEvent.UpdateSearch -> onUpdateSearch(event.searching)
-            is ShowdownEvent.Popup -> onPopup(event.message)
-            is ShowdownEvent.PrivateMessage -> if (event.from == ShowdownEvent.PrivateMessage.SYSTEM_SENDER) onServerMessage(event.message)
             is ShowdownEvent.Disconnected -> onDisconnected(event.closedByClient)
             else -> Unit
         }
+        return false
     }
 
     /** The server drops a search with the connection; a drop mid-search is reported, a logout isn't. */
@@ -134,31 +139,41 @@ class Matchmaker(
     }
 
     /** A server message right after a search, before it's confirmed, is the server refusing it. */
-    private fun onServerMessage(message: String) {
-        val refusal = SearchState.Idle(SearchError.Refused(readable(message)))
-        _state.update { current -> if (current is SearchState.Requested) refusal else current }
+    private fun onSystemMessage(message: String): Boolean {
+        val text = ServerText.fromSystemMessage(message) ?: return false
+        return endSearch { current -> if (current is SearchState.Requested) SearchError.Refused(text) else null }
     }
 
     /**
      * Popups can also stop a confirmed search without a later `|updatesearch|` (e.g. the matched
      * opponent went offline), so any popup while searching ends it and shows why.
      */
-    private fun onPopup(message: String) {
-        onServerMessage(message)
-        val interruption = SearchState.Idle(SearchError.Interrupted(readable(message)))
-        _state.update { current -> if (current is SearchState.Searching) interruption else current }
+    private fun onPopup(message: String): Boolean {
+        val text = ServerText.fromPopup(message) ?: return false
+        return endSearch { current ->
+            when (current) {
+                is SearchState.Requested -> SearchError.Refused(text)
+                is SearchState.Searching -> SearchError.Interrupted(text)
+                is SearchState.Idle -> null
+            }
+        }
     }
 
-    private fun readable(message: String): String = message.replace(POPUP_LINE_BREAK, LINE_BREAK)
+    /** Atomically ends the search with the error [errorFor] gives for the current state, if any; returns whether it did. */
+    private fun endSearch(errorFor: (SearchState) -> SearchError?): Boolean {
+        var ended = false
+        _state.update { current ->
+            val error = errorFor(current)
+            ended = error != null
+            if (error != null) SearchState.Idle(error) else current
+        }
+        return ended
+    }
 
     private companion object {
         val logger: Logger = Logger.getLogger(Matchmaker::class.java.name)
         val SEARCH_TIMEOUT = 10.seconds
         const val SEARCH_ACTION = "search"
         const val CANCEL_ACTION = "cancel search"
-
-        /** Showdown marks line breaks in popups with `||`. */
-        const val POPUP_LINE_BREAK = "||"
-        const val LINE_BREAK = "\n"
     }
 }

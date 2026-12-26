@@ -313,7 +313,7 @@ for example `50/100 brn`, `62%` or `0 fnt`. Your own Pokémon show `cur/max`; op
 | `\|updatechallenges\|JSON` | `ChallengesUpdated` | incoming/outgoing challenges |
 | `\|queryresponse\|TYPE\|JSON` | `QueryResponse` | reply to `/query TYPE ...`, e.g. `\|/query roomlist` |
 | `\|popup\|MSG` | `Popup` | toast. **[INFERRED]** The real server uses `\|\|` inside popups as line breaks |
-| `\|pm\|SENDER\|RECEIVER\|MSG` | `PM` | **Replies to global commands, including command errors and `/whoami` output, come back as PMs from `~`** (IMPLEMENTATION_NOTES "Command replies are PMs"). Show sender `~` or `""` as a system message |
+| `\|pm\|SENDER\|RECEIVER\|MSG` | `PM` | **Replies to global commands, including command errors and `/whoami` output, come back as PMs from `~`** (IMPLEMENTATION_NOTES "Command replies are PMs"). Show sender `~` or `""` as a system message. **The current server puts `~` second instead**, `\|pm\|<our name>\|~\|/error …` (`server/chat.ts`, `pmTransform`), so check both fields (#11) |
 | `\|notify\|TITLE\|MSG\|HIGHLIGHT` | `Notify` | desktop notification |
 | `\|usercount\|N` | `UserCount` | |
 | `\|c\|USER\|MSG`, `\|c:\|TIMESTAMP\|USER\|MSG`, `\|chat\|USER\|MSG` | `ChatMessage` | battle-room chat. Messages starting with `/raw ` or `/html ` are turned into plain text (`tui/htmltext.go`) |

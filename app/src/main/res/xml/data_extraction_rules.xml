@@ -2,11 +2,14 @@
 <!-- Backup and device-transfer rules for API 31+. -->
 <data-extraction-rules>
     <!-- The saved login's password is encrypted with a Keystore key that never leaves the device,
-         so a restored or transferred copy could never be decrypted. -->
+         so a restored or transferred copy could never be decrypted.
+         The diagnostic log is about this device only, and stays on it unless the player shares it. -->
     <cloud-backup>
         <exclude domain="file" path="datastore/credentials.preferences_pb" />
+        <exclude domain="file" path="diagnostics/" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="file" path="datastore/credentials.preferences_pb" />
+        <exclude domain="file" path="diagnostics/" />
     </device-transfer>
 </data-extraction-rules>

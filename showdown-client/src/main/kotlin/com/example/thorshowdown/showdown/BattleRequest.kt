@@ -31,6 +31,8 @@ public data class BattleRequest(
     val maxChosenTeamSize: Int? = null,
     /** Request ID to echo back with the choice. */
     val rqid: Int? = null,
+    /** True for a corrected copy of the current request, sent after `[Unavailable choice]`. */
+    val update: Boolean = false,
 )
 
 /** Choices available for one active Pokémon. */

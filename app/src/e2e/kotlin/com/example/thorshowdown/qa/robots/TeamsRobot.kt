@@ -33,7 +33,7 @@ class TeamsRobot(
     /** Replaces the import text with [input] and taps Import. */
     fun importTeam(input: String) {
         compose.onNodeWithTag(TestTags.TEAM_IMPORT_INPUT).performTextReplacement(input)
-        compose.onNodeWithTag(TestTags.TEAM_IMPORT_SUBMIT).performClick()
+        compose.scrollToAndTap(TestTags.TEAM_IMPORT_SUBMIT)
     }
 
     /** Waits for the import dialog's error text. */

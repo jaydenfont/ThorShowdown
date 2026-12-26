@@ -21,10 +21,11 @@ saved on disk with the password encrypted, so the next launch is one tap.
 | Encryption | Android Keystore AES-256-GCM key (never leaves the Keystore), platform `javax.crypto` only. Stored value = Base64(IV ‖ ciphertext). |
 | Storage | DataStore Preferences (`androidx.datastore:datastore-preferences`, new dependency), file `credentials`. |
 | Unreadable ciphertext | E.g. after a backup restore to a new device (the Keystore key isn't backed up): logged as a warning, the saved login is cleared and treated as absent. Credentials are also excluded from backup. |
+| Storage failures (#11) | A damaged file is replaced and the player told to log in again. If the login can't be saved, the app stays logged in and keeps it in memory, so reconnecting works until the app closes. A failed read counts as no saved login. Each shows a notice; Keystore errors arrive as `IOException`. See [error_handling.md](error_handling.md). |
 | When saved | Every successful login overwrites the saved login. No "remember me" (YAGNI); logout arrives with #8. |
 | Failures | `WrongPassword` clears the saved login if it was for that name, then shows the form with the name prefilled. `NameTaken`, `Network`, `Timeout` keep the saved login so the user can retry. All shown inline. |
 | Connecting | The Repository calls `client.connect()` (idempotent) at the start of each login attempt. Connecting at app start and reconnecting are #12. |
-| UI | Bottom screen: saved-login choice, form, or "Logging in as NAME…". Top screen: "Log in on the bottom screen" until logged in. Failure text comes from string resources keyed by `LoginFailure`. |
+| UI | Bottom screen: saved-login choice, form, or "Logging in as NAME…". Top screen: "Log in on the bottom screen" until logged in. A "Share log" button sits below the controls in every state (#11), and the screen scrolls. With the keyboard open the window shrinks, so every control can be scrolled above it ([dual_screen.md](dual_screen.md)). Failure text comes from string resources keyed by `LoginFailure`. |
 
 ## Architecture
 

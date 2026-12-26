@@ -2,7 +2,6 @@ package com.example.thorshowdown.ui.web
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.content.pm.ApplicationInfo
 import android.webkit.ConsoleMessage
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -16,6 +15,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import com.example.thorshowdown.isDebuggable
 import org.json.JSONObject
 import java.util.logging.Logger
 
@@ -105,8 +105,6 @@ private fun installScript(context: Context): String {
 }
 
 private fun Context.readAsset(path: String): String = assets.open(path).bufferedReader().use { it.readText() }
-
-private fun Context.isDebuggable(): Boolean = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
 
 /**
  * Keeps the WebView on the Showdown web client. When document-start scripts aren't available,

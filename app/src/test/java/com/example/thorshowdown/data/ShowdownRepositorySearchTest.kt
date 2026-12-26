@@ -162,6 +162,33 @@ class ShowdownRepositorySearchTest {
         }
 
     @Test
+    fun ShowdownRepository_ServerReplyWithTheServerAsReceiverWhileRequested_IsIdleWithReadableRefusal() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repository = loggedInRepository()
+            repository.startSearch()
+
+            client.emit(
+                ShowdownEvent.PrivateMessage(FakeShowdownClient.USERNAME, ShowdownEvent.PrivateMessage.SYSTEM_SENDER, "/error $PM_MESSAGE"),
+            )
+
+            assertEquals(SearchState.Idle(SearchError.Refused(PM_MESSAGE)), repository.searchState.value)
+        }
+
+    @Test
+    fun ShowdownRepository_UnreadableServerMessageWhileRequested_StaysRequested() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repository = loggedInRepository()
+            repository.startSearch()
+
+            client.emit(
+                ShowdownEvent.PrivateMessage(FakeShowdownClient.USERNAME, ShowdownEvent.PrivateMessage.SYSTEM_SENDER, "/nonotify x"),
+            )
+            client.emit(ShowdownEvent.Popup("|html|<br>"))
+
+            assertEquals(SearchState.Requested(FORMAT), repository.searchState.value)
+        }
+
+    @Test
     fun ShowdownRepository_PopupWhileSearching_IsIdleWithInterruption() =
         runTest(UnconfinedTestDispatcher()) {
             val repository = loggedInRepository()

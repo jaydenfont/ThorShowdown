@@ -36,6 +36,12 @@ enum class Fixture(
     /** After the team is chosen: the turn-1 request (Gengar leads, rqid 2) and the turn-1 events. */
     TurnOne(TURN_ONE_FILE),
 
+    /**
+     * The server refuses Focus Blast on turn 1 (#11): the `|error|[Unavailable choice]` line, then the turn-1
+     * request again with `"update":true`, rqid 3 and Focus Blast disabled.
+     */
+    MoveRefused("battle-move-refused.txt"),
+
     /** After switching to Lucario: it faints and a forced-switch request follows (rqid 3). */
     LucarioFaints("battle-lucario-faints.txt"),
 

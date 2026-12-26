@@ -3,6 +3,7 @@ package com.example.thorshowdown
 import android.app.Presentation
 import android.view.Display
 import android.view.View
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.setViewTreeOnBackPressedDispatcherOwner
 import androidx.lifecycle.setViewTreeLifecycleOwner
@@ -30,6 +31,9 @@ class PresentationBottomScreen(
     private val presentation =
         Presentation(activity, display).apply {
             setContentView(content)
+            // The activity's own mode doesn't reach this window. Without one the keyboard covers the controls below the
+            // field, and nothing can scroll them into view (#11).
+            window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
             // Compose needs these owners, which a Presentation window doesn't provide.
             window?.decorView?.let {
                 it.setViewTreeLifecycleOwner(activity)

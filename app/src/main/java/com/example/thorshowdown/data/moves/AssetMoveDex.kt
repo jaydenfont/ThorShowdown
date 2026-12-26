@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerializationException
 import java.io.IOException
+import java.util.logging.Level
 import java.util.logging.Logger
 
 /**
@@ -32,10 +33,10 @@ class AssetMoveDex(
                 logger.info { "Loaded ${it.size} moves" }
             }
         } catch (e: IOException) {
-            logger.warning { "Couldn't read $ASSET_PATH: ${e.message}" }
+            logger.log(Level.WARNING, "Couldn't read $ASSET_PATH", e)
             emptyMap()
         } catch (e: SerializationException) {
-            logger.warning { "Couldn't parse $ASSET_PATH: ${e.message}" }
+            logger.log(Level.WARNING, "Couldn't parse $ASSET_PATH", e)
             emptyMap()
         }
 

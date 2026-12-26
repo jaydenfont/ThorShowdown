@@ -10,10 +10,14 @@ import androidx.activity.viewModels
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.ComposeView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.example.thorshowdown.ui.BottomScreen
 import com.example.thorshowdown.ui.GameViewModel
 import com.example.thorshowdown.ui.TopScreen
 import com.example.thorshowdown.ui.theme.ThorShowdownTheme
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val viewModel: GameViewModel by viewModels { GameViewModel.Factory }
@@ -32,6 +36,9 @@ class MainActivity : ComponentActivity() {
         }
 
         lifecycle.addObserver(BottomScreenLifecycle(::openBottomScreen))
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.logsToShare.collect(::shareLog) }
+        }
     }
 
     /** Opens the bottom screen on the first non-default display, or returns null if there is none. */

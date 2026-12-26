@@ -9,8 +9,10 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import java.io.IOException
 import java.security.GeneralSecurityException
 import java.security.KeyStore
+import java.security.ProviderException
 import java.util.Base64
 import java.util.logging.Logger
 import javax.crypto.Cipher
@@ -23,7 +25,8 @@ import javax.crypto.spec.GCMParameterSpec
  * AES-256-GCM under an Android Keystore key ([keyAlias]) that never leaves the Keystore.
  *
  * A password that can't be decrypted (e.g. the key was lost after a restore to another device)
- * makes the saved login unusable, so it's cleared and reported as absent.
+ * makes the saved login unusable, so it's cleared and reported as absent. A Keystore that doesn't work at
+ * all is a storage failure instead: the login may be fine next time, so it's kept.
  */
 class KeystoreCredentialStore(
     private val dataStore: DataStore<Preferences>,
@@ -33,7 +36,7 @@ class KeystoreCredentialStore(
         val preferences = dataStore.data.first()
         val username = preferences[USERNAME_KEY] ?: return null
         val encryptedPassword = preferences[ENCRYPTED_PASSWORD_KEY] ?: return null
-        val password = withContext(Dispatchers.IO) { decryptOrNull(encryptedPassword) }
+        val password = withContext(Dispatchers.IO) { usingKeystore { decryptOrNull(encryptedPassword) } }
         if (password == null) {
             logger.warning { "Saved password for $username can't be decrypted; forgetting the saved login" }
             clear()
@@ -43,7 +46,7 @@ class KeystoreCredentialStore(
     }
 
     override suspend fun save(login: SavedLogin) {
-        val encryptedPassword = withContext(Dispatchers.IO) { encrypt(login.password) }
+        val encryptedPassword = withContext(Dispatchers.IO) { usingKeystore { encrypt(login.password) } }
         dataStore.edit {
             it[USERNAME_KEY] = login.username
             it[ENCRYPTED_PASSWORD_KEY] = encryptedPassword
@@ -57,6 +60,16 @@ class KeystoreCredentialStore(
             it.remove(ENCRYPTED_PASSWORD_KEY)
         }
     }
+
+    /** Runs [access], turning the Keystore's own exceptions into the [IOException] that [CredentialStore] promises. */
+    private fun <T> usingKeystore(access: () -> T): T =
+        try {
+            access()
+        } catch (e: GeneralSecurityException) {
+            throw IOException(KEYSTORE_FAILED, e)
+        } catch (e: ProviderException) {
+            throw IOException(KEYSTORE_FAILED, e)
+        }
 
     /** Returns Base64(IV ‖ ciphertext). */
     private fun encrypt(plaintext: String): String {
@@ -110,6 +123,7 @@ class KeystoreCredentialStore(
         private val USERNAME_KEY = stringPreferencesKey("username")
         private val ENCRYPTED_PASSWORD_KEY = stringPreferencesKey("encrypted_password")
         private const val ANDROID_KEY_STORE = "AndroidKeyStore"
+        private const val KEYSTORE_FAILED = "The Android Keystore failed"
         private const val TRANSFORMATION = "AES/GCM/NoPadding"
         private const val KEY_SIZE_BITS = 256
         private const val GCM_IV_BYTES = 12

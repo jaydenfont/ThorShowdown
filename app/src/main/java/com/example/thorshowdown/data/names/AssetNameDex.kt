@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerializationException
 import java.io.IOException
+import java.util.logging.Level
 import java.util.logging.Logger
 
 /**
@@ -33,10 +34,10 @@ class AssetNameDex(
                 logger.info { "Loaded ${it.size} names from $assetPath" }
             }
         } catch (e: IOException) {
-            logger.warning { "Couldn't read $assetPath: ${e.message}" }
+            logger.log(Level.WARNING, "Couldn't read $assetPath", e)
             emptyMap()
         } catch (e: SerializationException) {
-            logger.warning { "Couldn't parse $assetPath: ${e.message}" }
+            logger.log(Level.WARNING, "Couldn't parse $assetPath", e)
             emptyMap()
         }
 

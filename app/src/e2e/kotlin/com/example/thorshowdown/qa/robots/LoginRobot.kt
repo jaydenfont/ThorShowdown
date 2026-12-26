@@ -2,7 +2,6 @@ package com.example.thorshowdown.qa.robots
 
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import com.example.thorshowdown.ui.TestTags
 
@@ -22,6 +21,6 @@ class LoginRobot(
     ) {
         compose.onNodeWithTag(TestTags.LOGIN_USERNAME).performTextInput(username)
         compose.onNodeWithTag(TestTags.LOGIN_PASSWORD).performTextInput(password)
-        compose.onNodeWithTag(TestTags.LOGIN_SUBMIT).performClick()
+        compose.scrollToAndTap(TestTags.LOGIN_SUBMIT)
     }
 }

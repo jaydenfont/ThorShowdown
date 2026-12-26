@@ -21,16 +21,20 @@ class DataStoreTeamStore(
         return try {
             json.decodeFromString(SavedTeams.serializer(), stored)
         } catch (e: SerializationException) {
-            logger.warning { "Saved teams are unreadable, starting with none: ${e.message}" }
-            SavedTeams()
+            startingWithNone(e)
         } catch (e: IllegalArgumentException) {
-            logger.warning { "Saved teams are unreadable, starting with none: ${e.message}" }
-            SavedTeams()
+            startingWithNone(e)
         }
     }
 
     override suspend fun save(teams: SavedTeams) {
         dataStore.edit { it[TEAMS_KEY] = json.encodeToString(SavedTeams.serializer(), teams) }
+    }
+
+    /** Logs only what kind of exception it was: the parser's message quotes the teams. */
+    private fun startingWithNone(cause: Exception): SavedTeams {
+        logger.warning { "Saved teams are unreadable, starting with none: ${cause.javaClass.name}" }
+        return SavedTeams()
     }
 
     private companion object {

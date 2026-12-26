@@ -55,7 +55,10 @@ public sealed interface ShowdownEvent {
         override val roomId: String = GLOBAL_ROOM_ID
     }
 
-    /** A private message. Replies to global commands, including errors, come from [SYSTEM_SENDER]. */
+    /**
+     * A private message. The server's replies to global commands, including errors, name [SYSTEM_SENDER] as
+     * the sender or, on the current server, as the receiver; [fromServer] covers both.
+     */
     public data class PrivateMessage(
         val from: String,
         val to: String,
@@ -63,8 +66,12 @@ public sealed interface ShowdownEvent {
     ) : ShowdownEvent {
         override val roomId: String = GLOBAL_ROOM_ID
 
+        /** Whether the server itself sent this, rather than another player. */
+        val fromServer: Boolean
+            get() = from == SYSTEM_SENDER || to == SYSTEM_SENDER
+
         public companion object {
-            /** Sender name the server uses for its own replies. */
+            /** The name the server uses for itself. */
             public const val SYSTEM_SENDER: String = "~"
         }
     }
@@ -137,8 +144,18 @@ public sealed interface ShowdownEvent {
         override val roomId: String,
     ) : ShowdownEvent
 
-    /** The server rejected something in [roomId], e.g. an invalid choice. */
+    /** The server rejected something in [roomId], e.g. an invalid choice; [kind] says what. */
     public data class BattleError(
+        override val roomId: String,
+        val message: String,
+    ) : ShowdownEvent {
+        /** What was rejected, from the start of [message]. */
+        val kind: BattleErrorKind
+            get() = BattleErrorKind.of(message)
+    }
+
+    /** A prominent warning about the battle in [roomId] (`|bigerror|`), e.g. that it's close to an automatic tie. */
+    public data class BigError(
         override val roomId: String,
         val message: String,
     ) : ShowdownEvent

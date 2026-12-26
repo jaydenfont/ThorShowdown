@@ -25,7 +25,7 @@ around it and a minimal bottom-screen UI to drive it.
 | Who | A new `Matchmaker` (owned by the Repository, like `SessionManager`) holds `StateFlow<SearchState>`, handles events and sends `useTeam` / `search` / `cancelSearch`. The Repository forwards every event to it and delegates `startSearch` / `cancelSearch`. |
 | State | `Idle(error: SearchError? = null)`, `Requested(format)` (sent, not yet confirmed), `Searching(format)` (the server's `|updatesearch|` lists it). |
 | Source of truth | `|updatesearch|`: `searching` contains the format → `Searching`; it doesn't (cancelled, matched or dropped) → `Idle`. `Disconnected` → `Idle` (the server forgets searches with the connection); a drop mid-search (`closedByClient = false`) is `Idle(ConnectionLost)` (#12). |
-| Errors | While `Requested`, a `|popup|` or a PM from `~` is the refusal → `Idle(Refused(message))`, `||` turned into line breaks. No answer within 10 s → `Idle(NoResponse)`. A failed send (`IOException` / `NotConnectedException`) → `Idle(SendFailed)`. While `Searching`, any `|popup|` → `Idle(Interrupted(message))`: the server can stop a confirmed search without a later `|updatesearch|` (seen live: "your opponent … went offline before your battle could start"). Popups while idle are #11. |
+| Errors | While `Requested`, a `|popup|` or a server PM (`PrivateMessage.fromServer`: `~` as sender **or** receiver) is the refusal → `Idle(Refused(message))`, made readable by `ServerText` (line breaks, no HTML); one with nothing to show is ignored. No answer within 10 s → `Idle(NoResponse)`. A failed send (`IOException` / `NotConnectedException`) → `Idle(SendFailed)`. While `Searching`, any `|popup|` → `Idle(Interrupted(message))`: the server can stop a confirmed search without a later `|updatesearch|` (seen live: "your opponent … went offline before your battle could start"). `handle` returns whether the event ended a search; every other popup or server PM goes to the notice banner (#11, [error_handling.md](error_handling.md)). |
 | Preconditions | Only when logged in (`LoginState.LoggedIn`); otherwise logged and ignored. Ignored while `Requested` or `Searching`. Allowed while in a battle (several rooms are supported). |
 | Cancel | Sends `|/cancelsearch` and goes to `Idle` at once. A late `|updatesearch|` corrects it. A no-op when `Idle`. |
 | Match found | Showdown joins us to the room: `|init|battle` → SessionManager creates the session and makes it current (#6). The `|updatesearch|` with an empty `searching` returns the search to `Idle`. |
@@ -103,7 +103,7 @@ sequenceDiagram
     MM->>C: useTeam(null), search(format)
     S-->>C: |popup|You must choose a name first.
     R->>MM: handle(Popup)
-    Note over MM: Idle(Refused(message))
+    Note over MM: Idle(Refused(message)), returns true: no banner
 
     R->>MM: start(format)
     Note over MM: no reply for 10 s

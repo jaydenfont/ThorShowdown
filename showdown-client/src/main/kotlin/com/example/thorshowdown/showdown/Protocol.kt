@@ -71,6 +71,7 @@ internal object Protocol {
         const val WIN = "win"
         const val TIE = "tie"
         const val ERROR = "error"
+        const val BIG_ERROR = "bigerror"
         const val INACTIVE = "inactive"
         const val INACTIVE_OFF = "inactiveoff"
         const val UPDATE_SEARCH = "updatesearch"

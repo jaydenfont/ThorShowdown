@@ -329,6 +329,15 @@ class BattleUiStateTest {
     }
 
     @Test
+    fun BattleUiState_ServerWarning_ShowsAboveTheChoiceErrorOrAlone() {
+        val warned = session(chooseRequest()).copy(serverWarning = WARNING)
+
+        assertEquals(WARNING, BattleUiState.from(warned).error)
+        assertEquals("$WARNING\n$ERROR", BattleUiState.from(warned.copy(lastError = ERROR)).error)
+        assertNull(BattleUiState.from(session(chooseRequest())).error)
+    }
+
+    @Test
     fun BattleUiState_ReplayFirstTurnOfRealBattle_ChooseWithFourMovesAndSixMembers() {
         val sessions = SessionManager(FakeShowdownClient())
         sessions.handle(ShowdownEvent.RoomInit(REPLAY_ROOM, RoomType.BATTLE))
@@ -498,6 +507,7 @@ class BattleUiStateTest {
         val MOONBLAST_INFO =
             MoveInfo("Moonblast", "Fairy", "Special", 95, 100, 0, "Has a 30% chance to lower the target's Special Attack by 1 stage.")
         val MOVE_DATA = mapOf("thunderbolt" to THUNDERBOLT_INFO)
+        const val WARNING = "You will auto-tie if you don't end the game in 10 turns."
         const val ERROR = "[Invalid choice] Can't undo"
         val WHIMSICOTT_STATS = Stats(atk = 117, def = 191, spa = 178, spd = 174, spe = 243)
         const val TRANSCRIPT_PATH = "/battles/gen9-singles.txt"

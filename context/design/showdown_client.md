@@ -19,14 +19,15 @@ about Android, the UI or battle state.
 | Dependencies | OkHttp (WebSocket + login POST), kotlinx.serialization JSON, kotlinx.coroutines. |
 | Scope | Connect/disconnect, frame splitting + parsing, command building, login. **Not** reconnect/backoff (the app does it, #12: see [reconnect.md](reconnect.md)); the client only pings every `pingInterval` (10 s) so a dead socket fails, and reports `Disconnected(reason, closedByClient)`, credential storage (#5, see [login.md](login.md)), battle state (#6). |
 | Events | Hot `SharedFlow<ShowdownEvent>`, 1024-event buffer, suspends when full. Contract: **collect before `connect()`**. |
-| Typed events | `Connected`, `Disconnected`, `ChallStr`, `UpdateUser`, `NameTaken`, `UpdateSearch`, `Formats` (the `|formats|` catalogue as `FormatInfo`s, #30), `Popup`, `PrivateMessage`, `RoomInit`, `RoomDeinit`, `RoomJoinFailed` (`|noinit|nonexistent` / `joinfailed`, #12), `SentChoice` (`|sentchoice|`, #12), `Title`, `Request`, `Turn`, `Win`, `Tie`, `BattleError`, `Inactive`, `InactiveOff`, team preview's `ClearPoke`, `PreviewPokemon(side, PokemonDetails)` and `TeamPreview(count?)` (#27), and the battle lines the log needs: `Switched` (switch/drag), `MoveUsed`, `Damaged`, `Healed`, `Fainted`, `StatusInflicted`, `StatusCured`, `StatChanged` (`-boost` / `-unboost`), `WeatherChanged`, `CouldntMove` (`cant`), `Terastallized`, and for doubles positions (#37) `Swapped` (`swap`, Ally Switch), `FormeChanged` (`detailschange` permanent, `-formechange` temporary), `IllusionEnded` (`replace`) and `Activated` (`-activate`, with its `[of]`; the app uses it for Commander), and for gimmicks (#29) `MegaEvolved` (`-mega`, with the stone) and `UltraBurst` (`-burst`, with the item). `SidePokemon.commanding` marks our commanding Tatsugiri in the request. Pokémon in those lines are `PokemonRef(side, position, name)` (`p1a: Gengar`); a malformed battle line stays `Unparsed`. Everything else: `Unparsed(roomId, type, args, tags)`. Nothing is dropped. |
+| Typed events | `Connected`, `Disconnected`, `ChallStr`, `UpdateUser`, `NameTaken`, `UpdateSearch`, `Formats` (the `|formats|` catalogue as `FormatInfo`s, #30), `Popup`, `PrivateMessage`, `RoomInit`, `RoomDeinit`, `RoomJoinFailed` (`|noinit|nonexistent` / `joinfailed`, #12), `SentChoice` (`|sentchoice|`, #12), `Title`, `Request`, `Turn`, `Win`, `Tie`, `BattleError` (`kind`: invalid or unavailable choice, refused undo, other; #11), `BigError` (`|bigerror|`, #11), `Inactive`, `InactiveOff`, team preview's `ClearPoke`, `PreviewPokemon(side, PokemonDetails)` and `TeamPreview(count?)` (#27), and the battle lines the log needs: `Switched` (switch/drag), `MoveUsed`, `Damaged`, `Healed`, `Fainted`, `StatusInflicted`, `StatusCured`, `StatChanged` (`-boost` / `-unboost`), `WeatherChanged`, `CouldntMove` (`cant`), `Terastallized`, and for doubles positions (#37) `Swapped` (`swap`, Ally Switch), `FormeChanged` (`detailschange` permanent, `-formechange` temporary), `IllusionEnded` (`replace`) and `Activated` (`-activate`, with its `[of]`; the app uses it for Commander), and for gimmicks (#29) `MegaEvolved` (`-mega`, with the stone) and `UltraBurst` (`-burst`, with the item). `SidePokemon.commanding` marks our commanding Tatsugiri in the request. Pokémon in those lines are `PokemonRef(side, position, name)` (`p1a: Gengar`); a malformed battle line stays `Unparsed`. Everything else: `Unparsed(roomId, type, args, tags)`. `PrivateMessage.fromServer` is true when `~` is the sender or the receiver, and `BattleRequest.update` marks a corrected request (#11). Nothing is dropped. |
+| Server text (#11) | `ServerText.fromPopup` / `fromSystemMessage` turn a popup or server PM into plain text: prefixes (`|modal|`, `|html|`, `/error `, `/raw `), `||` line breaks, tags and entities, 2,000 characters at most; null when there's nothing to show. Rules: [error_handling.md](error_handling.md). |
 | Login | `suspend login(name, password): LoginResult`. Waits for this connection's challstr, 20 s timeout. `;;`-prefixed or empty assertion = `WrongPassword`. `Success` carries the `sid` session cookie from `/api/login` (for the WebView, #4); it is never logged. |
-| Commands | Return `Unit`; throw `NotConnectedException` with no open socket. Server rejections arrive as events (`BattleError`, `Popup`, `PrivateMessage` from `~`). |
+| Commands | Return `Unit`; throw `NotConnectedException` with no open socket. Server rejections arrive as events (`BattleError`, `Popup`, `PrivateMessage` with `fromServer`). |
 | Choices | `Choice.Actions(slots)`: one `SlotChoice` per active slot (`Move(slot, target?, gimmick?)`, `Switch(slot)`, `Pass`; `Gimmick` is `MegaEvolve`, `UltraBurst` or `Terastallize`, offered by `ActivePokemon.gimmicks`, #29), joined with `", "` (`move 1 +2 terastallize, switch 3`; singles sends one; #28, see [doubles.md](doubles.md)). `Choice.Team(slots)` (team preview, `team 3,1,2`, #27), `Choice.Default`, `Choice.Undo`. |
 | Targets | `MoveSlot.target: MoveTarget` from the request. `MoveTarget.validTargets(ourSlot, slotsPerSide)` (a port of the MIT server's `validTargetLoc`) lists the `TargetLoc`s (`+1`, `-2`) a move can be aimed at; empty when it takes none. |
 | `\|request\|` | Typed P0 fields + the raw JSON string. Unknown keys ignored. `disabled` is bool-or-reason. |
 | Config | `ShowdownConfig` data class: socket URL, login URL, User-Agent, timeouts. Protocol strings live in one `Protocol` constants object. |
-| Logging | `java.util.logging`. Passwords and assertions are never logged; outbound `/trn` is redacted. |
+| Logging | `java.util.logging`. Passwords and assertions are never logged; outbound `/trn` is redacted, also when the assertion has a line break, and so is the inbound `|challstr|`. All traffic is logged at `FINE`, which the app only shows in debug builds (#11). |
 | Testing | Four seams. **S1** `ProtocolParser`: pure unit tests incl. the MIT-licensed pokemon-slowdown transcript. **S2** `ShowdownClient` with hand-written fake `Transport` / `LoginApi` (the fake server rejects frames without `room\|`); command builders are `internal` and tested through it. **S3** `OkHttpLoginApi` against OkHttp's MockWebServer (a real local HTTP server). **S4** opt-in live test (`:showdown-client:liveTest`, own source set, never in `test` or CI); it doesn't search the ladder, so it can't be matched against a real player. `OkHttpTransport` is covered only by S4. |
 
 ## Architecture
@@ -147,7 +148,7 @@ sequenceDiagram
     C-->>R: MoveUsed, Damaged, Turn(8)
     alt invalid choice
         S-->>C: |error|[Invalid choice] ...
-        C-->>R: BattleError(roomId, message)
+        C-->>R: BattleError(roomId, message), kind = InvalidChoice
     end
 ```
 
@@ -224,7 +225,7 @@ sealed interface ShowdownEvent {
         val tags: Map<String, String>,
     ) : ShowdownEvent
     // ... Connected, Disconnected, UpdateUser, NameTaken, UpdateSearch, Popup,
-    //     PrivateMessage, RoomDeinit, Title, Win, Tie, BattleError, Inactive, InactiveOff
+    //     PrivateMessage, RoomDeinit, Title, Win, Tie, BattleError, BigError, Inactive, InactiveOff
 }
 
 sealed interface Choice {

@@ -4,7 +4,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -32,24 +34,43 @@ import com.example.thorshowdown.showdown.LoginFailure
 private val SCREEN_PADDING = 24.dp
 private val ITEM_SPACING = 12.dp
 
-/** Bottom-screen login: saved-login choice, form, or progress. */
+/** Bottom-screen login: saved-login choice, form, or progress; the log can be shared from each (#11). */
 @Composable
 fun LoginScreen(
     state: LoginUiState,
     onAction: (UserAction) -> Unit,
 ) {
-    Column(
-        modifier = Modifier.fillMaxSize().padding(SCREEN_PADDING),
-        verticalArrangement = Arrangement.spacedBy(ITEM_SPACING, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(stringResource(R.string.login_title), style = MaterialTheme.typography.titleLarge)
-        when (state) {
-            LoginUiState.Loading -> Text(stringResource(R.string.login_loading))
-            is LoginUiState.ChooseSaved -> SavedLoginChoice(state, onAction)
-            is LoginUiState.Form -> LoginForm(state, onAction)
-            is LoginUiState.LoggingIn -> LoggingIn(state.username)
-            is LoginUiState.LoggedIn -> Text(stringResource(R.string.login_logged_in_as, state.username))
+    var sharingLog by rememberSaveable { mutableStateOf(false) }
+    DialogHost {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    // Inside the scroll: around it, a closed dialog hands focus to the first control, not its opener.
+                    .behindDialogs()
+                    .padding(SCREEN_PADDING),
+            verticalArrangement = Arrangement.spacedBy(ITEM_SPACING, Alignment.CenterVertically),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(stringResource(R.string.login_title), style = MaterialTheme.typography.titleLarge)
+            when (state) {
+                LoginUiState.Loading -> Text(stringResource(R.string.login_loading))
+                is LoginUiState.ChooseSaved -> SavedLoginChoice(state, onAction)
+                is LoginUiState.Form -> LoginForm(state, onAction)
+                is LoginUiState.LoggingIn -> LoggingIn(state.username)
+                is LoginUiState.LoggedIn -> Text(stringResource(R.string.login_logged_in_as, state.username))
+            }
+            ShareLogButton(onClick = { sharingLog = true })
+        }
+        if (sharingLog) {
+            ShareLogDialog(
+                onShare = {
+                    sharingLog = false
+                    onAction(UserAction.ShareLog)
+                },
+                onDismiss = { sharingLog = false },
+            )
         }
     }
 }

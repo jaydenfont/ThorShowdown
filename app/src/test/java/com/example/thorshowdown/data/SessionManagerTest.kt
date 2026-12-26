@@ -4,15 +4,19 @@ import com.example.thorshowdown.data.log.BattleLog
 import com.example.thorshowdown.data.log.BattleLogEntry
 import com.example.thorshowdown.fakes.FakeShowdownClient
 import com.example.thorshowdown.fakes.FakeShowdownClient.RoomCommand
+import com.example.thorshowdown.showdown.ActivePokemon
 import com.example.thorshowdown.showdown.BattleRequest
 import com.example.thorshowdown.showdown.Choice
 import com.example.thorshowdown.showdown.Gender
 import com.example.thorshowdown.showdown.Gimmick
+import com.example.thorshowdown.showdown.MoveDisabled
+import com.example.thorshowdown.showdown.MoveSlot
 import com.example.thorshowdown.showdown.NotConnectedException
 import com.example.thorshowdown.showdown.PokemonCondition
 import com.example.thorshowdown.showdown.PokemonDetails
 import com.example.thorshowdown.showdown.PokemonRef
 import com.example.thorshowdown.showdown.RoomType
+import com.example.thorshowdown.showdown.ServerText
 import com.example.thorshowdown.showdown.ShowdownEvent
 import com.example.thorshowdown.showdown.Side
 import com.example.thorshowdown.showdown.SlotChoice
@@ -783,15 +787,181 @@ class SessionManagerTest {
             assertEquals(BATTLE_1, state.currentRoomId)
         }
 
+    @Test
+    fun SessionManager_UnavailableChoiceThenCorrectedRequest_ShowsTheNewMovesAndKeepsTheReason() =
+        runTest {
+            startBattles(BATTLE_1)
+            sessions.handle(requestEvent(BATTLE_1, rqid = 3))
+            sessions.chooseTurn(BATTLE_1, listOf(SlotChoice.Move(1)))
+
+            sessions.handle(ShowdownEvent.BattleError(BATTLE_1, UNAVAILABLE_CHOICE))
+            sessions.handle(requestEvent(BATTLE_1, rqid = 3, active = listOf(FOCUS_BLAST_DISABLED), update = true))
+
+            val session = session(BATTLE_1)
+            assertEquals(listOf(FOCUS_BLAST_DISABLED), session.request?.active)
+            assertEquals(UNAVAILABLE_CHOICE, session.lastError)
+            assertTrue(session.awaitingChoice)
+        }
+
+    @Test
+    fun SessionManager_NewChoiceAfterARefusedOne_ClearsTheReason() =
+        runTest {
+            startBattles(BATTLE_1)
+            sessions.handle(requestEvent(BATTLE_1, rqid = 3))
+            sessions.handle(ShowdownEvent.BattleError(BATTLE_1, UNAVAILABLE_CHOICE))
+
+            sessions.chooseTurn(BATTLE_1, listOf(SlotChoice.Move(2)))
+
+            assertNull(session(BATTLE_1).lastError)
+        }
+
+    @Test
+    fun SessionManager_UndoRefused_GoesBackToWaitingWithoutUndoUntilTheNextRequest() =
+        runTest {
+            startBattles(BATTLE_1)
+            sessions.handle(requestEvent(BATTLE_1, rqid = 3))
+            sessions.chooseTurn(BATTLE_1, listOf(SlotChoice.Move(1)))
+            sessions.undo(BATTLE_1)
+
+            sessions.handle(ShowdownEvent.BattleError(BATTLE_1, CANT_UNDO))
+
+            val refused = session(BATTLE_1)
+            assertTrue(refused.waitingForOpponent)
+            assertEquals(CANT_UNDO, refused.lastError)
+            assertFalse(refused.canUndo)
+
+            sessions.handle(requestEvent(BATTLE_1, rqid = 5))
+            assertTrue(session(BATTLE_1).awaitingChoice)
+            assertNull(session(BATTLE_1).lastError)
+            sessions.chooseTurn(BATTLE_1, listOf(SlotChoice.Move(1)))
+            assertTrue(session(BATTLE_1).canUndo)
+        }
+
+    @Test
+    fun SessionManager_UndoRefusedAfterANewMoveWasPicked_GoesBackToWaitingWithoutUndo() =
+        runTest {
+            startBattles(BATTLE_1)
+            sessions.handle(requestEvent(BATTLE_1, rqid = 3))
+            sessions.chooseTurn(BATTLE_1, listOf(SlotChoice.Move(1)))
+            sessions.undo(BATTLE_1)
+            sessions.chooseTurn(BATTLE_1, listOf(SlotChoice.Move(2)))
+
+            sessions.handle(ShowdownEvent.BattleError(BATTLE_1, CANT_UNDO))
+            // The server refuses the new move for the same reason.
+            sessions.handle(ShowdownEvent.BattleError(BATTLE_1, CANT_UNDO))
+
+            assertTrue(session(BATTLE_1).waitingForOpponent)
+            assertEquals(CANT_UNDO, session(BATTLE_1).lastError)
+            assertFalse(session(BATTLE_1).canUndo)
+        }
+
+    @Test
+    fun SessionManager_TooLateToCancelAfterTheNextRequest_DoesntBlockThatTurn() =
+        runTest {
+            startBattles(BATTLE_1)
+            sessions.handle(requestEvent(BATTLE_1, rqid = 3))
+            sessions.chooseTurn(BATTLE_1, listOf(SlotChoice.Move(1)))
+            sessions.undo(BATTLE_1)
+            sessions.handle(requestEvent(BATTLE_1, rqid = 5))
+
+            sessions.handle(ShowdownEvent.BattleError(BATTLE_1, TOO_LATE_TO_CANCEL))
+
+            assertTrue(session(BATTLE_1).awaitingChoice)
+            assertEquals(TOO_LATE_TO_CANCEL, session(BATTLE_1).lastError)
+        }
+
+    @Test
+    fun SessionManager_RefusalArrivesWhileUndoIsBeingSent_StillCounts() =
+        runTest {
+            startBattles(BATTLE_1)
+            sessions.handle(requestEvent(BATTLE_1, rqid = 3))
+            sessions.chooseTurn(BATTLE_1, listOf(SlotChoice.Move(1)))
+            client.onRoomCommand = { sessions.handle(ShowdownEvent.BattleError(BATTLE_1, CANT_UNDO)) }
+
+            sessions.undo(BATTLE_1)
+
+            assertTrue(session(BATTLE_1).waitingForOpponent)
+            assertEquals(UndoState.Refused, session(BATTLE_1).undo)
+        }
+
+    @Test
+    fun SessionManager_UndoSendFails_CanBeTriedAgain() =
+        runTest {
+            startBattles(BATTLE_1)
+            sessions.handle(requestEvent(BATTLE_1, rqid = 3))
+            sessions.chooseTurn(BATTLE_1, listOf(SlotChoice.Move(1)))
+            client.commandFailure = IOException(SOCKET_CLOSED)
+
+            sessions.undo(BATTLE_1)
+
+            assertEquals(UndoState.None, session(BATTLE_1).undo)
+            assertTrue(session(BATTLE_1).canUndo)
+            assertNotNull(session(BATTLE_1).lastError)
+        }
+
+    @Test
+    fun SessionManager_OtherRoomErrorWhileWaiting_ShowsItAndStaysWaiting() =
+        runTest {
+            startBattles(BATTLE_1)
+            sessions.handle(requestEvent(BATTLE_1, rqid = 3))
+            sessions.chooseTurn(BATTLE_1, listOf(SlotChoice.Move(1)))
+
+            sessions.handle(ShowdownEvent.BattleError(BATTLE_1, ROOM_ERROR))
+
+            assertTrue(session(BATTLE_1).waitingForOpponent)
+            assertEquals(ROOM_ERROR, session(BATTLE_1).lastError)
+            assertTrue(session(BATTLE_1).canUndo)
+        }
+
+    @Test
+    fun SessionManager_BigError_StaysWithAChoiceErrorUntilTheNextRequest() {
+        startBattles(BATTLE_1)
+        sessions.handle(requestEvent(BATTLE_1, rqid = 3))
+
+        sessions.handle(ShowdownEvent.BigError(BATTLE_1, AUTO_TIE_WARNING))
+        sessions.handle(ShowdownEvent.BattleError(BATTLE_1, INVALID_CHOICE))
+
+        assertEquals(AUTO_TIE_WARNING, session(BATTLE_1).serverWarning)
+        assertEquals(INVALID_CHOICE, session(BATTLE_1).lastError)
+        assertTrue(session(BATTLE_1).awaitingChoice)
+        sessions.handle(requestEvent(BATTLE_1, rqid = 5))
+        assertNull(session(BATTLE_1).serverWarning)
+    }
+
+    @Test
+    fun SessionManager_OverlongBattleErrors_AreCutLikeOtherServerText() {
+        startBattles(BATTLE_1)
+        val overlong = "a".repeat(5_000)
+
+        sessions.handle(ShowdownEvent.BigError(BATTLE_1, overlong))
+        sessions.handle(ShowdownEvent.BattleError(BATTLE_1, overlong))
+
+        assertEquals(ServerText.limited(overlong), session(BATTLE_1).serverWarning)
+        assertEquals(ServerText.limited(overlong), session(BATTLE_1).lastError)
+    }
+
+    private fun session(roomId: String): BattleSession =
+        sessions.state.value.sessions
+            .getValue(roomId)
+
     private fun requestEvent(
         roomId: String,
         rqid: Int,
         wait: Boolean = false,
         teamPreview: Boolean = false,
+        active: List<ActivePokemon> = emptyList(),
+        update: Boolean = false,
     ): ShowdownEvent.Request =
         ShowdownEvent.Request(
             roomId,
-            BattleRequest(wait = wait, side = Side(OUR_SIDE_NAME, SIDE_ID), teamPreview = teamPreview, rqid = rqid),
+            BattleRequest(
+                wait = wait,
+                active = active,
+                side = Side(OUR_SIDE_NAME, SIDE_ID),
+                teamPreview = teamPreview,
+                rqid = rqid,
+                update = update,
+            ),
             rawJson = RAW_JSON,
         )
 
@@ -821,6 +991,12 @@ class SessionManagerTest {
         const val TIMER_OFF_MESSAGE = "Battle timer is now OFF."
         const val ROOM_GONE = "The room does not exist."
         const val MOVE_1_CHOICE = "move 1"
+        const val UNAVAILABLE_CHOICE = "[Unavailable choice] Can't move: Gengar's Focus Blast is disabled"
+        const val CANT_UNDO = "[Invalid choice] Can't undo: A trapping/disabling effect would cause undo to leak information"
+        const val TOO_LATE_TO_CANCEL = "[Invalid choice] Sorry, too late to cancel; the next turn has already started"
+        const val ROOM_ERROR = "You can't chat in this battle."
+        const val AUTO_TIE_WARNING = "You will auto-tie if you don't end the game in 10 turns."
+        val FOCUS_BLAST_DISABLED = ActivePokemon(listOf(MoveSlot("Focus Blast", "focusblast", disabled = MoveDisabled.Disabled(null))))
         const val INVALID_CHOICE = "[Invalid choice] Can't move: Gengar's Shadow Ball is disabled"
     }
 }

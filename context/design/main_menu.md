@@ -9,13 +9,14 @@ Part of [architecture.md](architecture.md).
 | Topic | Decision |
 |---|---|
 | Where | **Bottom screen**, not the top as the #8 issue says: the top is the view-only WebView and keeps following the current battle; one interactive surface means one set of navigation state. |
-| Entries | Start battle, Active rooms, Teams (#17), Log out are real. Ladder, Settings are disabled "(coming soon)". |
+| Entries | Start battle, Active rooms, Teams (#17), Share log (#11), Log out are real. Share log and Log out share one row, so the menu fits the bottom screen without scrolling. Ladder, Settings are disabled "(coming soon)". |
 | Start battle | Searches the format picked above it (Random Battle until the user picks another; see [format_picker.md](format_picker.md), #30) through the existing `Matchmaker`. The entry becomes "Searching… Cancel" and shows the same refusal/timeout errors the lobby showed. For a format without preset teams a "Team: <name>" row sits under the format, and Start battle needs a team ([team_selection.md](team_selection.md), #17). |
 | Active rooms | One row per session: title, turn or result. Tap shows that battle on both screens (`selectRoom`). Leave per row, with "Forfeit and leave?" first when unfinished. Format isn't shown (the session doesn't keep it). |
 | Getting there | A **Menu** button in the battle header (beside Log and Timer). It opens the menu without changing the current room, so the top keeps showing that battle. |
 | Where the app lands | The menu after startup/login; the battle if one is already running. A battle that starts (`|init|`) is shown at once. Leaving the last battle returns to the menu. Leaving from the Active rooms list stays on the list. |
 | Navigation | `GameViewModel` holds `Destination?` (`Menu`, `ActiveRooms`, `Teams`, or null = current battle, else the menu). No Navigation Compose dependency. Menu items are focusable for the gamepad work (#9). |
-| Logout | `Repository.logout()`: stop the search, drop every session, close the connection, forget the saved login, remove the WebView `sid` cookie (`WebSession.signOut()`), report `LoggedOut(null)`. Unfinished battles are not forfeited; the server ends them on its own timer. An inline dialog asks first when a battle is unfinished. |
+| Share log (#11) | Asks first (an inline dialog that says what the log holds), then `UserAction.ShareLog`; the share sheet opens from `MainActivity`. See [error_handling.md](error_handling.md). |
+| Logout | `Repository.logout()`: clear the notices (#11), stop the search, drop every session, close the connection, forget the saved login, remove the WebView `sid` cookie (`WebSession.signOut()`), report `LoggedOut(null)`. Unfinished battles are not forfeited; the server ends them on its own timer. An inline dialog asks first when a battle is unfinished. |
 
 ## Architecture
 
@@ -84,7 +85,7 @@ when {
 }
 
 suspend fun logout() {
-    matchmaker.reset(); sessionManager.clear()
+    noticeBoard.clear(); matchmaker.reset(); sessionManager.clear()
     client.disconnect(); local.forgetLogin(); webSession.signOut()
     _loginState.value = LoginState.LoggedOut(null)
 }

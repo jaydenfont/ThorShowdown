@@ -1,9 +1,11 @@
 package com.example.thorshowdown.data
 
+import com.example.thorshowdown.showdown.BattleErrorKind
 import com.example.thorshowdown.showdown.BattleRequest
 import com.example.thorshowdown.showdown.Choice
 import com.example.thorshowdown.showdown.NotConnectedException
 import com.example.thorshowdown.showdown.RoomType
+import com.example.thorshowdown.showdown.ServerText
 import com.example.thorshowdown.showdown.ShowdownClient
 import com.example.thorshowdown.showdown.ShowdownEvent
 import com.example.thorshowdown.showdown.SlotChoice
@@ -36,8 +38,8 @@ class SessionManager(
             is ShowdownEvent.Title -> updateSession(event.roomId) { it.copy(title = event.title) }
             is ShowdownEvent.Request -> updateSession(event.roomId) { it.withRequest(event.request) }
             is ShowdownEvent.Turn -> updateSession(event.roomId) { it.copy(turn = event.number, log = it.log.handle(event)) }
-            is ShowdownEvent.BattleError ->
-                updateSession(event.roomId) { it.copy(lastError = event.message, waitingForOpponent = false) }
+            is ShowdownEvent.BattleError -> onBattleError(event)
+            is ShowdownEvent.BigError -> onBigError(event)
             is ShowdownEvent.Win -> updateSession(event.roomId) { it.copy(result = resultFor(it, event.winner)) }
             is ShowdownEvent.Tie -> updateSession(event.roomId) { it.copy(result = BattleResult.Tied) }
             is ShowdownEvent.Inactive -> updateSession(event.roomId) { it.withTimerMessage(event.message) }
@@ -47,6 +49,30 @@ class SessionManager(
                 updateSession(event.roomId) { it.copy(preview = it.preview.with(event.side, event.details)) }
             is ShowdownEvent.TeamPreview -> updateSession(event.roomId) { it.copy(preview = it.preview.copy(count = event.count)) }
             else -> addToLog(event)
+        }
+    }
+
+    private fun onBattleError(error: ShowdownEvent.BattleError) {
+        logger.warning { "Battle error in ${error.roomId}: ${error.message}" }
+        updateSession(error.roomId) { it.withError(error) }
+    }
+
+    private fun onBigError(error: ShowdownEvent.BigError) {
+        logger.warning { "Battle warning in ${error.roomId}: ${error.message}" }
+        updateSession(error.roomId) { it.copy(serverWarning = ServerText.limited(error.message)) }
+    }
+
+    /**
+     * Shows [error] with the battle. A refused choice can be made again; a refused undo leaves the choice
+     * standing, unless a newer request has arrived since (then it says nothing about that one).
+     */
+    private fun BattleSession.withError(error: ShowdownEvent.BattleError): BattleSession {
+        val withReason = copy(lastError = ServerText.limited(error.message))
+        return when (error.kind) {
+            BattleErrorKind.InvalidChoice, BattleErrorKind.UnavailableChoice -> withReason.copy(waitingForOpponent = false)
+            BattleErrorKind.UndoRefused ->
+                if (undo == UndoState.Sent) withReason.copy(waitingForOpponent = true, undo = UndoState.Refused) else withReason
+            BattleErrorKind.Other -> withReason
         }
     }
 
@@ -75,7 +101,7 @@ class SessionManager(
             if (roomId in state.sessions) {
                 state.copy(currentRoomId = roomId)
             } else {
-                logger.warning { "Can't select unknown room $roomId" }
+                logger.info { "Ignoring selection of unknown room $roomId" }
                 state
             }
         }
@@ -98,17 +124,36 @@ class SessionManager(
 
     /**
      * Takes back the choice sent for the current request, so the player can choose again.
-     * If the turn already ran, the server answers `|error|`, which shows as [BattleSession.lastError].
+     * The server only answers if it refuses: `|error|`, which shows as [BattleSession.lastError].
      */
     suspend fun undo(roomId: String) {
-        val session = mutableState.value.sessions[roomId]
-        if (session == null || !session.canUndo) {
+        val request = claimUndo(roomId)
+        if (request == null) {
             logger.info { "Ignoring undo in $roomId: no choice to take back" }
             return
         }
-        val sent = send(roomId) { client.choose(roomId, Choice.Undo, session.request?.rqid) }
-        if (sent) updateSession(roomId) { it.copy(waitingForOpponent = false) }
+        val sent = send(roomId) { client.choose(roomId, Choice.Undo, request.rqid) }
+        if (!sent) updateSession(roomId) { it.withUndoNotSent() }
     }
+
+    /**
+     * Atomically reopens the choice and marks the undo as sent. It's done before sending, so a refusal that
+     * arrives straight away finds it. Returns the request being undone, or null if there's no choice to take back.
+     */
+    private fun claimUndo(roomId: String): BattleRequest? {
+        var claimed: BattleRequest? = null
+        mutableState.update { state ->
+            val session = state.sessions[roomId]?.takeIf { it.canUndo }
+            claimed = session?.request
+            if (session == null) return@update state
+            state.copy(sessions = state.sessions + (roomId to session.copy(undo = UndoState.Sent, waitingForOpponent = false)))
+        }
+        return claimed
+    }
+
+    /** The server never saw the undo, so the choice still stands; unless the undo is no longer the latest news. */
+    private fun BattleSession.withUndoNotSent(): BattleSession =
+        if (undo == UndoState.Sent) copy(undo = UndoState.None, waitingForOpponent = true) else this
 
     /** Asks the server to turn the battle timer on; [BattleSession.timerOn] follows its `|inactive|`. */
     suspend fun startTimer(roomId: String) {
@@ -157,7 +202,7 @@ class SessionManager(
             val session = state.sessions[roomId]
             if (session == null || !session.awaitingChoice) return@update state
             rqid = session.request?.rqid
-            state.copy(sessions = state.sessions + (roomId to session.copy(waitingForOpponent = true)))
+            state.copy(sessions = state.sessions + (roomId to session.copy(waitingForOpponent = true, lastError = null)))
         }
         return rqid
     }
@@ -188,8 +233,15 @@ class SessionManager(
     /** The server no longer has this battle: it timed out and ended while we were disconnected. */
     private fun BattleSession.expired(): BattleSession = copy(result = BattleResult.Expired, waitingForOpponent = false)
 
+    /** A corrected request follows the error it corrects, so the reason stays; any other starts afresh. */
     private fun BattleSession.withRequest(request: BattleRequest): BattleSession =
-        copy(request = request, waitingForOpponent = request.wait, lastError = null)
+        copy(
+            request = request,
+            waitingForOpponent = request.wait,
+            lastError = lastError.takeIf { request.update },
+            undo = UndoState.None,
+            serverWarning = null,
+        )
 
     /** Any `|inactive|` means the timer runs; only `Time left` readings (ours) move the countdown. */
     private fun BattleSession.withTimerMessage(message: String): BattleSession =

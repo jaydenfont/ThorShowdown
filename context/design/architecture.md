@@ -17,6 +17,7 @@ Status: high-level design plus stub scaffolding in `app/`. Component designs:
 - [gimmicks.md](gimmicks.md): battle gimmicks (Mega Evolution, Ultra Burst, Terastallization) on one model (#29).
 - [reconnect.md](reconnect.md): getting a dropped connection back and rejoining battles (#12, #21).
 - [gamepad.md](gamepad.md): the Thor's buttons on the bottom screen: Back, focus, dialogs (#9).
+- [error_handling.md](error_handling.md): server messages, refused choices, storage failures, the diagnostic log and sharing it (#11).
 - [release.md](release.md): versions, the signing key and the release workflow; the app id is `io.github.jaydenfont.thorshowdown` (#38).
 - [dual_screen.md](dual_screen.md): both screens going to the background and coming back together (Home, Back, recents) (#14).
 
@@ -51,10 +52,14 @@ flowchart TB
         MM["Matchmaker<br/>(ladder search)"]
         FC["FormatCatalog<br/>(formats + pick)"]
         TL["TeamLibrary<br/>(saved teams + choice)"]
+        NB["NoticeBoard + ServerMessages<br/>(messages to read)"]
+        DT["DiagnosticsTracker"]
         Local["LocalDataSource<br/>(DataStore / Room)"]
         WS["WebSession<br/>(sid cookie for the WebView)"]
     end
 
+    App["ThorShowdownApp<br/>(composition root, CrashRecorder)"]
+    Log[("DiagnosticLog<br/>files/diagnostics")]
     Client["ShowdownClient<br/>(:showdown-client module)"]
     Teams["TeamImporter + PackedTeam<br/>(:teams module)"]
     Server[("Showdown servers<br/>WebSocket + /api/login")]
@@ -74,6 +79,12 @@ flowchart TB
     TL -- "import, pack" --> Teams
     Teams -- "PasteFetcher (OkHttp)" --> Paste
     Repo --> Local
+    Local -- "failures, resets" --> Repo
+    Repo -- owns --> NB
+    Repo -- owns --> DT
+    DT -- "typed events" --> Log
+    App -- "app start, crashes" --> Log
+    VM -- "log file to share" --> MA
     Repo -- "signIn(sid)" --> WS
     WS -. "CookieManager" .-> Top
     Repo -- "collects events, sends commands" --> Client
@@ -152,6 +163,20 @@ sequenceDiagram
         C-->>R: typed events (MoveUsed, Damaged, Turn)
         R->>SM: handle(events): appended to the session's BattleLog and BattleField
         S-->>W: same turn events (animates)
+        opt the server refuses the choice (#11)
+            S-->>C: |error|[Unavailable choice] ...
+            C-->>R: BattleError(roomId, message)
+            R->>SM: handle(BattleError): reason kept, choosing reopened (a refused undo: waiting again)
+            S-->>C: |request| {..., update: true}
+            R->>SM: handle(Request): corrected moves, reason kept
+            SM-->>B: reason under the header (via the ViewModel)
+        end
+        opt the server sends a message (#11)
+            S-->>C: |popup| or |pm| from or to ~
+            R->>MM: handle(event): false, no search ended
+            R->>R: ServerMessages: readable text to the NoticeBoard
+            R-->>B: banner until dismissed (via the ViewModel)
+        end
     end
 
     S-->>C: |win| username
@@ -176,7 +201,8 @@ sequenceDiagram
 - Finds the bottom display (`DisplayManager`, first non-default display) and
   shows it as a `Presentation` running `BottomScreen(...)`. The bottom screen never opens dialog
   windows (they would land on the top display, and a presentation's context refuses them); its dialogs
-  (forfeit, move details) are `InlineDialog`s drawn inside its own layout.
+  (forfeit, move details) are `InlineDialog`s drawn inside its own layout. The window shrinks while the
+  keyboard is open, so screens and dialogs with text fields scroll (#11, [dual_screen.md](dual_screen.md)).
 - Both screens are one app (#14): `BottomScreenLifecycle` observes the activity's lifecycle and shows the
   bottom screen on `onStart`, hides it on `onStop` (Home, Back, recents) and dismisses it on `onDestroy`.
   Hiding keeps the window, so the bottom screen comes back as it was. Back on the bottom screen goes to the
@@ -190,6 +216,8 @@ sequenceDiagram
   nothing is open. Screens with dialogs make them modal for focus (`DialogHost.behindDialogs`), and
   `BlocksInput` turns off focus and Back under the reconnect banner. Keys go to the screen touched last
   (#53). See [gamepad.md](gamepad.md).
+- Opens Android's share sheet for each file in `GameViewModel.logsToShare` while started (#11): a `FileProvider`
+  URI with read permission for that one file. See [error_handling.md](error_handling.md).
 - Keeps no game logic of its own.
 
 ### TopScreen + WebView (display 0)
@@ -217,9 +245,12 @@ sequenceDiagram
 - **Gimmicks (#29):** Mega Evolution, Ultra Burst and Terastallization share one model (`Gimmick`,
   `GimmickOption`, `SlotChoice.Move.gimmick`) and one row of chips, one picked at a time. See [gimmicks.md](gimmicks.md).
 - Reports user actions via `onAction(UserAction)`. Never talks to the WebView.
+- **Notices (#11):** `NoticeBanner` shows a server message or storage problem on top of any screen, login included,
+  until it's dismissed. It sits outside `BlocksInput`, so it can be dismissed while reconnecting. "Share log" is in
+  the main menu and on the login screen. See [error_handling.md](error_handling.md).
 - **Main menu (#8):** once logged in and not in a battle it shows the main menu: "Format: <name>" (opens the
   format picker, #30), "Team: <name>" for formats without preset teams (opens the team picker, #17), Start
-  battle, Active rooms, Teams, Log out. A Menu button in the battle header gets back to it without leaving
+  battle, Active rooms, Teams, Share log, Log out. A Menu button in the battle header gets back to it without leaving
   the battle. See [main_menu.md](main_menu.md), [format_picker.md](format_picker.md) and [team_selection.md](team_selection.md).
 - **Teams (#17):** the saved teams; import one (export text or a pokepast.es link, for a chosen format), read
   it, delete it. No editing.
@@ -239,6 +270,8 @@ sequenceDiagram
 - `ThorShowdownApp` builds the client and Repository from the container chosen by `AppGraph`:
   the default, unless a workflow test called `installContainer(...)` before first use.
   Installing after the repository exists throws.
+- `ThorShowdownApp.onCreate` creates the `DiagnosticLog`, installs `CrashRecorder`, records the start and, in
+  debuggable builds only, installs `ProtocolTrace` (#11). The log isn't in the container: crashes are recorded before one is chosen.
 - Everything above the container is real in workflow tests. First step towards Hilt.
 
 ### Repository (app-scoped singleton)
@@ -254,7 +287,11 @@ sequenceDiagram
   `cancelSearch`) go through the Matchmaker (#10), room commands (`choose`, `forfeit`,
   `leave`) through the SessionManager (#6). `startSearch` is ignored unless logged in.
 - Collects `client.events` from `init`, subscribed before any `connect()`, and hands each
-  event to the FormatCatalog, the Matchmaker and the SessionManager.
+  event to the DiagnosticsTracker, the FormatCatalog, the Matchmaker, ServerMessages and the SessionManager, in that order.
+- **Notices and the log (#11):** owns the `NoticeBoard` (`notices`, `dismissNotice(id)`), filled by `ServerMessages`
+  (server popups and system messages that didn't end a search) and by storage failures from `LocalDataSource`;
+  and the `DiagnosticsTracker`, which writes typed events without private text to the `DiagnosticLog`.
+  `exportLog()` prepares a copy to share. See [error_handling.md](error_handling.md).
 - After a successful login it calls `WebSession.signIn(sid)` **before** publishing `LoggedIn`,
   so the top screen is signed in by the time it appears (#4).
 - **Reconnect (#12, #21):** a drop (`Disconnected` with `closedByClient = false`) while logged in starts its
@@ -292,9 +329,10 @@ sequenceDiagram
   preset-team format): `|/utm <packed or null>` then `|/search`, and `|/cancelsearch`. Looks up formats named in `|updatesearch|` through the FormatCatalog.
 - Exposes `StateFlow<SearchState>`: `Idle(error)`, `Requested` (sent), `Searching`
   (confirmed). The server's `|updatesearch|` is the source of truth; `Disconnected` → `Idle`.
-- While `Requested`, a `|popup|` or PM from `~` is a refusal; no reply in 10 s is
+- While `Requested`, a `|popup|` or a PM from or to `~` is a refusal; no reply in 10 s is
   `NoResponse`; a failed send is `SendFailed`. While `Searching`, a `|popup|` ends the
-  search as `Interrupted` (the server can drop it without an `|updatesearch|`). Details: [battle_start.md](battle_start.md).
+  search as `Interrupted` (the server can drop it without an `|updatesearch|`). `handle` says whether the event ended a search; if not, the
+  message goes to the NoticeBoard (#11), so the Matchmaker isn't the only reader of popups. Details: [battle_start.md](battle_start.md).
 - A match needs nothing from it: the server's `|init|battle` starts the session (#6).
 
 ### SessionManager (owned by Repository)
@@ -317,6 +355,8 @@ sequenceDiagram
 - Sends room commands, filling in the latest `rqid`. A turn is one `Choice.Actions` with an action per
   active slot (`move 1 +2, switch 3`), so singles and doubles share the path. `leave` forfeits an unfinished
   battle first; `selectRoom` switches rooms without leaving.
+- **Refused choices (#11):** `[Invalid choice]` and `[Unavailable choice]` reopen the choice; a refused undo goes back
+  to waiting; any other room error only shows its text. The reason stays through a corrected request (`update`).
 - Holds room IDs and state only, never the WebView. Details: [session_manager.md](session_manager.md).
 
 ### Dex (data, #7)
@@ -355,6 +395,9 @@ sequenceDiagram
 - **Teams (#17):** the saved teams and the team chosen per format, as one JSON value in DataStore (`teams`
   file), behind a `TeamStore` interface. Changed from Room: a handful of teams needs no database, and teams
   are only sent to the server when a search starts.
+- **Failures (#11):** the stores throw only `IOException`; `LocalDataSource` catches it, carries on as if nothing were
+  saved (or keeps the change in memory), and reports it on `failures`. A damaged file is replaced with an empty one
+  and reported through `StorageResets`. See [error_handling.md](error_handling.md).
 - **Settings, battle logs:** Room (typed SQLite) for structured data,
   DataStore for small key/value settings.
 
@@ -386,6 +429,8 @@ sealed interface UserAction {
     data object OpenActiveRooms : UserAction
     data class ShowRoom(val roomId: String) : UserAction
     data object Back : UserAction
+    data object ShareLog : UserAction  // the file arrives on logsToShare
+    data class DismissNotice(val id: Long) : UserAction
     data object LogOut : UserAction
 }
 
@@ -398,6 +443,8 @@ data class BattleSession(
     val result: BattleResult?,     // set on |win| / |tie|
     val field: BattleField,        // who is in each active position (#28), and who is commanding (#37)
     val preview: TeamPreview,      // |poke| per side and the |teampreview| count
+    val undo: UndoState,           // None, Sent or Refused (#11)
+    val serverWarning: String?,    // the last |bigerror|, until the next request
 )
 ```
 
@@ -405,13 +452,25 @@ data class BattleSession(
 
 ```kotlin
 class ThorShowdownApp : Application() {
-    private val graph = AppGraph { DefaultAppContainer(this, config) }
+    private val storageResets = StorageResets()  // damaged files: marked by the stores, reported by LocalDataSource
+    private val diagnosticLog by lazy { FileDiagnosticLog(filesDir.resolve("diagnostics"), cacheDir.resolve("shared-log"), logHeader()) }
+    private val graph = AppGraph { DefaultAppContainer(this, config, storageResets) }
 
     val repository by lazy {
         val container = graph.container
         val client = DefaultShowdownClient(config, container.transport, container.loginApi, applicationScope)
-        val local = LocalDataSource(container.credentialStore, container.formatPreferences, container.teamStore)
-        ShowdownRepository(client, local, container.webSession, TeamImporter.create(container.pasteFetcher), applicationScope)
+        val local = LocalDataSource(container.credentialStore, container.formatPreferences, container.teamStore, storageResets)
+        ShowdownRepository(
+            client, local, container.webSession, TeamImporter.create(container.pasteFetcher), applicationScope,
+            diagnostics = diagnosticLog,
+        )
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        CrashRecorder.install(diagnosticLog)
+        diagnosticLog.record(DiagnosticEvent.AppStarted)
+        if (isDebuggable()) ProtocolTrace.install()
     }
 
     /** Workflow tests only; before first use. */
@@ -432,6 +491,8 @@ fun onAction(action: UserAction) {
             is UserAction.ChooseTurn -> repository.chooseTurn(currentRoomId, action.actions)
             is UserAction.ChooseTeamOrder -> repository.chooseTeamOrder(currentRoomId, action.slots)
             UserAction.Forfeit -> repository.forfeit(currentRoomId)
+            UserAction.ShareLog -> repository.exportLog()?.let(exportedLogs::trySend)
+            is UserAction.DismissNotice -> repository.dismissNotice(action.id)
         }
     }
 }

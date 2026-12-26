@@ -3,7 +3,8 @@
 Pick a format from the main menu's format picker, search for it, then cancel before a match is found.
 Then import a team (#17): a refused link first, then a pokepast.es link the fake container serves offline
 ("QA Rain": Pelipper and Barraskewda), search [Gen 9] OU with it (the scenario checks the exact packed
-`/utm` sent before `/search gen9ou`), cancel, and delete the team.
+`/utm` sent before `/search gen9ou`) and cancel. The next search is refused by the server's popup, and another
+popup arrives while idle and is dismissed (#11). Then delete the team.
 The fake server sends the `qa/formats.txt` catalogue (Featured Tiers, S/V Singles and S/V Doubles from
 the live server) on connect.
 Test: `app/src/e2e/kotlin/.../qa/scenarios/SearchAndCancelScenario.kt`.
@@ -57,6 +58,17 @@ Test: `app/src/e2e/kotlin/.../qa/scenarios/SearchAndCancelScenario.kt`.
 ## SearchingWithTeam
 - Bottom: "Format: [Gen 9] OU", the progress spinner, "Searching…" and Cancel. No team row, Start battle or
   error text while searching.
+- Top: unchanged idle status line.
+
+## SearchRefused
+- Bottom: the idle menu with red text "Showdown refused the search: Your team was rejected for the following
+  reasons:" and, on its own line below, "- Pelipper needs a different ability." No banner, no `||`, no spinner.
+- Top: unchanged idle status line.
+
+## NoticeShown
+- Bottom: a banner across the top headed "Message from Showdown", with "The server is restarting soon." and a
+  Dismiss button, above the menu. No tags such as `<strong>` or `|html|`, nothing clipped. (The scenario then
+  dismisses it and checks the banner is gone.)
 - Top: unchanged idle status line.
 
 ## DeleteConfirm

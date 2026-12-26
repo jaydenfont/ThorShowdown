@@ -6,12 +6,16 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Surface
@@ -43,6 +47,9 @@ import kotlinx.coroutines.flow.filter
 private val DIALOG_PADDING = 24.dp
 private val DIALOG_SPACING = 16.dp
 private val DIALOG_MAX_WIDTH = 560.dp
+
+/** Room for the title, the buttons and, between them, the tallest thing that is typed into (a team to import). */
+private val DIALOG_MIN_SPACE = 300.dp
 private val DIALOG_ELEVATION = 6.dp
 private const val SCRIM_ALPHA = 0.32f
 private const val NO_DIALOG_HOST = "InlineDialog used outside a DialogHost"
@@ -56,7 +63,7 @@ private val LocalOpenDialogs = staticCompositionLocalOf<OpenDialogs> { error(NO_
  * presentation's context (and one opened from the Activity's lands on the top display), so the
  * bottom screen uses this. Tapping outside the card or pressing Back calls [onDismissRequest]. [text]
  * gets the height left after the title and buttons, so a lazy list in it scrolls instead of pushing
- * them off.
+ * them off. Where that would leave it almost nothing (the keyboard is open, #11), the whole card scrolls.
  *
  * With the buttons (#9), the dialog on top takes focus and keeps it: the D-pad can't move out to the
  * screen behind, and the scrim can't be focused. A dialog opened from this one takes focus over it.
@@ -88,13 +95,23 @@ fun BoxScope.InlineDialog(
         shape = MaterialTheme.shapes.extraLarge,
         tonalElevation = DIALOG_ELEVATION,
     ) {
-        Column(modifier = Modifier.padding(DIALOG_PADDING), verticalArrangement = Arrangement.spacedBy(DIALOG_SPACING)) {
-            ProvideTextStyle(MaterialTheme.typography.headlineSmall) { title() }
-            // Long content (e.g. a scrolling list) shrinks to fit, so the buttons stay on screen.
-            Box(modifier = Modifier.weight(1f, fill = false)) { text() }
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                dismissButton?.invoke()
-                confirmButton()
+        BoxWithConstraints {
+            Column(
+                modifier =
+                    Modifier
+                        .verticalScroll(rememberScrollState())
+                        // A limit inside the scroll, so the text still shrinks to fit when there's room for the card.
+                        .heightIn(max = maxOf(maxHeight, DIALOG_MIN_SPACE))
+                        .padding(DIALOG_PADDING),
+                verticalArrangement = Arrangement.spacedBy(DIALOG_SPACING),
+            ) {
+                ProvideTextStyle(MaterialTheme.typography.headlineSmall) { title() }
+                // Long content (e.g. a scrolling list) shrinks to fit, so the buttons stay on screen.
+                Box(modifier = Modifier.weight(1f, fill = false)) { text() }
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    dismissButton?.invoke()
+                    confirmButton()
+                }
             }
         }
     }

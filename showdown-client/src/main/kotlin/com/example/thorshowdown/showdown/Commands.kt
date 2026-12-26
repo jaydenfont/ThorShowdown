@@ -6,7 +6,8 @@ internal object Commands {
     private const val TRN_REGISTERED_FLAG = "0"
     private const val TRN_ARG_SEPARATOR = ","
     private const val REDACTED = "<redacted>"
-    private val TRN_ASSERTION = Regex("""^(\|${Protocol.Command.TRN} [^,]*,[^,]*,).*$""")
+    private val TRN_ASSERTION = Regex("""^(\|${Protocol.Command.TRN} [^,]*,[^,]*,).*$""", RegexOption.DOT_MATCHES_ALL)
+    private val INBOUND_CHALLSTR = Regex("""(^|\n)(\|?${Protocol.MessageType.CHALLSTR}\|)[^\n]*""")
 
     /** Claims [name] on this connection using a login [assertion]. */
     fun trn(
@@ -16,6 +17,9 @@ internal object Commands {
 
     /** [message] made safe to log: the login assertion in `/trn` is replaced. */
     fun redactedForLog(message: String): String = message.replace(TRN_ASSERTION, "$1$REDACTED")
+
+    /** A raw server [message] made safe to log: the value of `|challstr|`, which a login answers, is replaced. */
+    fun redactedInboundForLog(message: String): String = message.replace(INBOUND_CHALLSTR, "$1$2$REDACTED")
 
     fun useTeam(packedTeam: String?): String = global(command(Protocol.Command.USE_TEAM, packedTeam ?: NO_TEAM))
 

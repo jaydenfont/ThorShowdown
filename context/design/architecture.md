@@ -242,6 +242,7 @@ sequenceDiagram
 - Built entirely from `|request|` data held in the SessionManager (plus the `BattleField` to name targets and judge moves).
 - **Type effectiveness (#49):** move tiles and targets show how effective a move is (`2× super effective`; `Left 2× · Right ½×` in
   doubles), by type only, from the `BattleField`, the session's generation and the `TypeDex`. See [type_effectiveness.md](type_effectiveness.md).
+- **Short of height (#49):** the battle menu scrolls between its header (with the countdown) and its footer, so moves and targets stay readable. See [battle_menu.md](battle_menu.md#layout).
 - **Doubles (#28):** one slot per active Pokémon (`BattleUiState.slots`). The only screen-held battle state is
   the turn being put together (`TurnDraft`: a pick per slot, Back, each gimmick once per turn, Pass only on a short bench); a
   move that needs a target opens a target picker, and the last slot's pick sends the turn. See [doubles.md](doubles.md).

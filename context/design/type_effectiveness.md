@@ -31,6 +31,7 @@ Words are chosen from the multiplier. The number shown is always the exact multi
 - **Target picker:** the full label on a second line of each target button, foes and ally.
 - **Long-press details:** every Physical or Special move adds "Effectiveness is by type only. The target's ability, item and other effects aren't counted."
 - Text only, `bodySmall`, one line with ellipsis, in the tile's existing content color.
+- A tile always has room for its label: when the screen is short of height the battle menu scrolls instead of squeezing the tiles ([battle_menu.md](battle_menu.md#layout)).
 - Disabled moves and the greyed-out tiles shown while waiting keep their labels.
 - "No label" means no text and no placeholder.
 

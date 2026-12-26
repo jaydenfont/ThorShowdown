@@ -31,7 +31,7 @@ Test: `app/src/e2e/kotlin/.../qa/scenarios/BattleTurnScenario.kt`.
 - Top: as in MovesShown.
 
 ## MoveRefused
-- Bottom: "Turn 1" in the header with the reason in red under it ("[Unavailable choice] Can't move: Gengar's Focus Blast is disabled"). Focus Blast is greyed out and the other three moves are enabled. No spinner and no "Waiting for your opponent…".
+- Bottom: "Turn 1" in the header with the reason in red under it ("[Unavailable choice] Can't move: Gengar's Focus Blast is disabled"). Focus Blast is greyed out and the other three moves are enabled. The tiles keep their effectiveness against Dragapult, the greyed-out one included: Shadow Ball "2× super effective", Sludge Wave "½× not very effective", Focus Blast "0× no effect", and nothing on Nasty Plot. No spinner and no "Waiting for your opponent…".
 - Top: as in MovesShown.
 
 ## PartyOpen

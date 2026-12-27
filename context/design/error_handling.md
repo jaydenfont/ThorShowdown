@@ -368,9 +368,9 @@ Exported: 2026-12-25T19:32:05.754Z
 | What | Limit |
 |---|---|
 | Server text | 2,000 characters |
-| Names in the battle menu (Pokémon, moves, Tera types; #49) | 64 characters on one line, the last one `…`. The longest real one has 27 |
+| Names of the active Pokémon, moves, targets and Tera types while choosing, aiming or waiting, and in the prompts that name the Pokémon to replace (#49) | 64 characters on one line, the last one `…`. The longest bundled move name has 27. Names on the party's cards (also in a forced switch) and in team preview aren't limited |
 | Moves in the battle menu | 24, the most the server's "Max Move Count" rule allows (4 without it); the rest aren't shown |
-| Positions in the battle menu | 3, the most any battle has (triples). With more, no choice is offered, because a turn needs one for each |
+| Positions in the battle menu | 3, the most any battle has (triples). With more, nothing can be chosen, because a turn needs a choice for each: a move request shows no moves, only Party and Forfeit, and a forced switch shows the party without Switch in ([battle_menu.md](battle_menu.md#layout)) |
 | Notices waiting | 10, the same content only once |
 | Banner text, battle error | 96 dp high, then it scrolls (the error also at the height of the battle menu's scroll area, if less) |
 | Diagnostic log | 2 files of 512 KiB |

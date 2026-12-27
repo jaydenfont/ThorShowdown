@@ -22,7 +22,7 @@ data class BattleUiState(
     val title: String?,
     val turn: Int,
     val phase: BattlePhase,
-    /** One per active position, left to right: one in singles, two in doubles; empty with no request. */
+    /** One per active position, left to right: one in singles, two in doubles; empty with no request, or one for more than any battle has. */
     val slots: List<SlotUi>,
     val party: List<PartyMember>,
     val canUndo: Boolean,

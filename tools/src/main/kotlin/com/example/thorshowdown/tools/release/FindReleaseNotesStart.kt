@@ -12,7 +12,7 @@ private val logger: Logger = Logger.getLogger("FindReleaseNotesStart")
 
 /**
  * Adds the tag that the release notes start from to an environment file (`$GITHUB_ENV`), as an empty value when
- * they cover everything. Any failure stops it before the file is changed.
+ * there is none. Any failure stops it before the file is changed.
  */
 fun main(args: Array<String>) {
     require(args.size == ARGUMENT_COUNT) { USAGE }
@@ -20,7 +20,7 @@ fun main(args: Array<String>) {
     val start = PreviousRelease.find(tag, File(publishedTagsFile).readLines())
     logger.info(
         if (start == null) {
-            "No earlier release counts for $tag, so its notes cover the whole history"
+            "No earlier release counts for $tag, so its notes should cover the whole history (GitHub decides)"
         } else {
             "The notes of $tag start from $start"
         },

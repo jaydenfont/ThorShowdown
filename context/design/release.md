@@ -25,8 +25,8 @@ source archives (zip and tar.gz). Nobody builds or uploads release files by hand
 | Checks | The workflow fails unless the tag is `v` + `versionName` (read with `./gradlew :app:printVersionName`) and has one of the forms under Versions. Before building it runs `ktlintCheck` and `test`, like CI. |
 | Pre-releases | A tag with a `-` (`v0.1.0-alpha.1`) is published with `--prerelease`. |
 | Release files | `ThorShowdown-<tag>.apk`, `ThorShowdown-<tag>.apk.sha256` and `THIRD_PARTY.md`. GitHub adds the source zip and tar.gz to every release by itself. |
-| Notes | `--generate-notes --notes-start-tag <previous release>`: GitHub lists the PRs merged since that release. The workflow finds it itself: left to guess, GitHub finds no previous release here (the tags are on release branches that never merge back) and lists every PR since the project began. |
-| Previous release | For a pre-release, the published release of any kind just before it. For a full release, the last full release, so its notes cover all its pre-releases. Order is semver's (`alpha.9` < `alpha.10` < `beta.1` < `rc.1` < full). Newer releases, drafts, tags that aren't versions and tags whose release was never published don't count; the PRs of an unpublished one are listed in the next release. If there is none, the notes cover the whole history and the log says so. If finding it fails, the job stops before anything is built or published. |
+| Notes | `--generate-notes --notes-start-tag <previous release>`: GitHub lists the PRs merged since that release. The workflow finds it itself: left to guess, GitHub found no previous release for alpha.2 and alpha.3 and listed every PR since the project began. Why its guess fails is not known. |
+| Previous release | For a pre-release, the published release of any kind just before it. For a full release, the last full release, so its notes cover all its pre-releases. Order is semver's (`alpha.9` < `alpha.10` < `beta.1` < `rc.1` < full). Newer releases, drafts, tags that aren't versions and tags whose release was never published don't count; the PRs of an unpublished one are listed in the next release. If there is none, the workflow passes no start tag and logs that. GitHub then guesses, and the notes are expected to cover the whole history, as they did when tried for a `v0.1.0` that doesn't exist yet; check them by hand (step 6 of [Cutting a release](#cutting-a-release)). If finding it fails, the job stops before anything is built or published. |
 | Minification | Release builds keep R8 (`optimization.enable`) as before. The libraries' own consumer rules are enough: a signed release build launches, renders and loads the WebView on the emulator with no R8 errors. |
 
 ## Architecture
@@ -145,7 +145,9 @@ gh api --paginate "repos/jaydenfont/ThorShowdown/releases?per_page=100" \
 4. `git tag -a vX -m "Release vX" && git push origin vX`, then check `git rev-parse vX^{commit}` equals
    `git rev-parse origin/release/vX`.
 5. Watch the run (`gh run watch`) and check the files: `gh release view vX --json assets`.
-6. If the run fails after the tag is pushed, leave the tag in place and decide what to do next; don't
+6. For the first full release, read the notes (`gh release view vX --json body`): they should list every PR since
+   the project began. No start tag is passed for it, so GitHub guesses where they start.
+7. If the run fails after the tag is pushed, leave the tag in place and decide what to do next; don't
    move it.
 
 ## Building a signed APK locally

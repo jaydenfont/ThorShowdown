@@ -36,6 +36,17 @@ jobs:
             exit 1
           fi
 
+      # Without a start tag GitHub found no previous release and listed every PR (context/design/release.md).
+      - name: Find where the release notes start
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          published_tags="$RUNNER_TEMP/published-tags.txt"
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '.[] | select(.draft | not) | .tag_name' > "$published_tags"
+          ./gradlew -q :tools:findReleaseNotesStart \
+            "-Ptag=$GITHUB_REF_NAME" "-PpublishedTags=$published_tags" "-PenvFile=$GITHUB_ENV"
+
       - name: Restore the signing key
         env:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
@@ -81,11 +92,16 @@ jobs:
           if [[ "$GITHUB_REF_NAME" == *-* ]]; then
             prerelease_flag=(--prerelease)
           fi
+          notes_start=()
+          if [[ -n "${NOTES_START_TAG?was not set by the step that finds it}" ]]; then
+            notes_start=(--notes-start-tag "$NOTES_START_TAG")
+          fi
           # shellcheck disable=SC2086 # RELEASE_FILES is a space-separated list of file names without spaces.
           gh release create "$GITHUB_REF_NAME" $RELEASE_FILES \
             --verify-tag \
             --title "$APP_NAME $GITHUB_REF_NAME" \
             --generate-notes \
+            "${notes_start[@]}" \
             "${prerelease_flag[@]}"
 
       - name: Remove the signing key

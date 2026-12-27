@@ -106,6 +106,26 @@ tasks.register<JavaExec>("qaReport") {
     argumentProviders.add(CommandLineArgumentProvider { listOf(File(root, runDir.get()).absolutePath) })
 }
 
+/**
+ * Finds the release that a new release's notes start from, for .github/workflows/release.yml (context/design/release.md).
+ * -Ptag=<new tag> -PpublishedTags=<file with one tag per line> -PenvFile=<file to add NOTES_START_TAG to>.
+ */
+tasks.register<JavaExec>("findReleaseNotesStart") {
+    description = "Finds the release that a new release's notes start from. Publishes nothing."
+    group = "tools"
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass.set("com.example.thorshowdown.tools.release.FindReleaseNotesStartKt")
+    val root = rootProject.projectDir
+    val tag = providers.gradleProperty("tag")
+    val publishedTags = providers.gradleProperty("publishedTags")
+    val envFile = providers.gradleProperty("envFile")
+    argumentProviders.add(
+        CommandLineArgumentProvider {
+            listOf(tag.get(), root.resolve(publishedTags.get()).path, root.resolve(envFile.get()).path)
+        },
+    )
+}
+
 dependencies {
     implementation(libs.kotlinx.serialization.json)
 

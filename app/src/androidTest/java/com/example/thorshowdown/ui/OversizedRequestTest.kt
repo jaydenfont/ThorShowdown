@@ -118,16 +118,46 @@ class OversizedRequestTest {
     }
 
     @Test
-    fun BattleScreen_ThousandsOfPositions_OffersNoChoiceButStaysUsable() {
+    fun BattleScreen_TooManyPositionsToChooseFor_OffersNoMovesButPartyAndForfeit() {
         showScreen()
-        listOf("active" to """{"moves":[${move(1, "Tackle")}]}""", "forceSwitch" to "true").forEach { (list, entry) ->
-            show("""{"$list":[${List(THOUSANDS) { entry }.joinToString(",")}],"side":${side(OUR_NAME)},"rqid":3}""")
+        TOO_MANY_POSITIONS.forEach { count ->
+            show(requestFor(count, list = "active", entry = """{"moves":[${move(1, "Tackle")}]}"""))
 
-            compose.onNodeWithTag(TestTags.BATTLE_MENU).assertIsDisplayed()
-            compose.onNodeWithTag(TestTags.move(1)).assertDoesNotExist()
+            assertShown(TestTags.BATTLE_MENU, TestTags.BATTLE_PARTY, TestTags.BATTLE_FORFEIT)
+            assertAbsent(TestTags.move(1), TestTags.BATTLE_SLOT_PROMPT, TestTags.BATTLE_MUST_SWITCH)
+            press(TestTags.BATTLE_PARTY)
+            assertBenchedPokemonCannotSwitchIn()
         }
         assertTrue("$actions", actions.isEmpty())
     }
+
+    @Test
+    fun BattleScreen_TooManyPositionsToSwitchFor_ShowsThePartyWithNothingToSwitchIn() {
+        showScreen()
+        TOO_MANY_POSITIONS.forEach { count ->
+            show(requestFor(count, list = "forceSwitch", entry = "true"))
+
+            assertShown(TestTags.BATTLE_MENU, TestTags.BATTLE_LOG, TestTags.BATTLE_MUST_SWITCH)
+            assertAbsent(TestTags.BATTLE_PARTY, TestTags.BATTLE_FORFEIT, TestTags.BATTLE_PASS, TestTags.move(1))
+            assertBenchedPokemonCannotSwitchIn()
+        }
+        assertTrue("$actions", actions.isEmpty())
+    }
+
+    private fun requestFor(
+        positions: Int,
+        list: String,
+        entry: String,
+    ) = """{"$list":[${List(positions) { entry }.joinToString(",")}],"side":${side(OUR_NAME)},"rqid":3}"""
+
+    private fun assertBenchedPokemonCannotSwitchIn() {
+        press(TestTags.partyMember(BENCHED))
+        assertAbsent(TestTags.switchIn(BENCHED))
+    }
+
+    private fun assertShown(vararg tags: String) = tags.forEach { compose.onNodeWithTag(it).assertIsDisplayed() }
+
+    private fun assertAbsent(vararg tags: String) = tags.forEach { compose.onNodeWithTag(it).assertDoesNotExist() }
 
     private fun forEachOversizedText(check: (String) -> Unit) =
         FONT_SCALES.forEach { scale ->
@@ -190,9 +220,10 @@ class OversizedRequestTest {
         name: String,
         firstCommanding: Boolean = false,
     ): String {
-        val details = """"details":"${name.inJson()}, L50","condition":"100/100","active":true"""
+        val details = """"details":"${name.inJson()}, L50","condition":"100/100""""
         return """{"name":"Alice","id":"p1","pokemon":[""" +
-            """{"ident":"p1: One",$details,"commanding":$firstCommanding},{"ident":"p1: Two",$details}]}"""
+            """{"ident":"p1: One",$details,"active":true,"commanding":$firstCommanding},""" +
+            """{"ident":"p1: Two",$details,"active":true},{"ident":"p1: Three",$details}]}"""
     }
 
     /** A line break can't be sent in a protocol line, but this character breaks one on screen just the same. */
@@ -224,10 +255,16 @@ class OversizedRequestTest {
         /** The most moves the server lets a Pokémon have (`Max Move Count`). */
         const val MOST_MOVES = 24
         const val THOUSANDS = 14_000
+
+        /** The one of our three that isn't on the field. */
+        const val BENCHED = 3
         const val THOUSANDS_OF_MOVES = 4_000
 
         /** Compose can't lay out more than about 262,000 px. */
         const val TALLEST_AREA_PIXELS = 60_000f
+
+        /** Just past the 3 of triples, and thousands. */
+        val TOO_MANY_POSITIONS = listOf(4, THOUSANDS)
         val LEFT_FOE = TargetLoc.foe(2)
         val RIGHT_FOE = TargetLoc.foe(1)
         val TARGETS = listOf(LEFT_FOE, RIGHT_FOE, TargetLoc.ally(2))

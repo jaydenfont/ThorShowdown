@@ -487,6 +487,19 @@ class BattleUiStateTest {
         assertEquals(listOf(FoeEffectiveness(column = 1, Multiplier(1))), slot.moves.single().foes)
     }
 
+    /** Hidden Power's type is read from its name, so the calculator needs it as sent, not as shown on the tile. */
+    @Test
+    fun BattleUiState_HiddenPower_IsShownShortenedButJudgedByTheNameAsSent() {
+        fun hiddenPower(name: String) = labelled(moves = listOf("hiddenpower"), foe = "Tangela", nameOf = { name }).moves.single()
+
+        val asSent = hiddenPower("Hidden Power Fire")
+        val shortened = hiddenPower("Hidden Power\nFire")
+
+        assertEquals(asSent.name, shortened.name)
+        assertEquals(listOf(FoeEffectiveness(column = 1, Multiplier(1))), asSent.foes)
+        assertEquals(emptyList<FoeEffectiveness>(), shortened.foes)
+    }
+
     @Test
     fun BattleUiState_OnlyABaseAbility_IsUsedForOurMoves() {
         val slot = labelled(moves = listOf("hypervoice"), baseAbility = "pixilate")
@@ -552,7 +565,10 @@ class BattleUiStateTest {
         canTerastallize: String? = null,
         canMegaEvo: Boolean = false,
         lines: String = "",
-    ): SlotUi = battle(moves, ours, foe, baseAbility, canTerastallize, canMegaEvo, lines).slots.single()
+        nameOf: (String) -> String = ::bundledName,
+    ): SlotUi = battle(moves, ours, foe, baseAbility, canTerastallize, canMegaEvo, lines, nameOf = nameOf).slots.single()
+
+    private fun bundledName(moveId: String): String = BundledData.moves.getValue(moveId).name
 
     /** A generation 9 battle of [ours] against [foe] with the bundled data, after the extra battle [lines]. */
     private fun battle(
@@ -564,6 +580,7 @@ class BattleUiStateTest {
         canMegaEvo: Boolean = false,
         lines: String = "",
         waitingForOpponent: Boolean = false,
+        nameOf: (String) -> String = ::bundledName,
     ): BattleUiState {
         val sessions = SessionManager(FakeShowdownClient())
         val opening = "|gen|9\n|switch|p1a: $ours|$ours, L50|100/100\n|switch|p2a: $foe|$foe, L50|100/100\n$lines"
@@ -574,7 +591,7 @@ class BattleUiStateTest {
                 active =
                     listOf(
                         ActivePokemon(
-                            moves = moves.map { MoveSlot(BundledData.moves.getValue(it).name, it, pp = 8, maxPp = 8) },
+                            moves = moves.map { MoveSlot(nameOf(it), it, pp = 8, maxPp = 8) },
                             canTerastallize = canTerastallize,
                             canMegaEvo = canMegaEvo,
                         ),

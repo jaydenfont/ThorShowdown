@@ -55,7 +55,7 @@ More commands (live server tests, instrumented tests, regenerating move data) ar
 | `app/` | The Android app: UI, view models, repository and session manager. |
 | `showdown-client/` | Pure-Kotlin library for the Showdown protocol. |
 | `teams/` | Pure-Kotlin library for importing and packing teams. |
-| `tools/` | Build tools run by hand: move data generation and the workflow test runner. |
+| `tools/` | Build tools run by hand (move data generation and the workflow test runner), except `findReleaseNotesStart`, which the release workflow runs. |
 
 ## Architecture
 

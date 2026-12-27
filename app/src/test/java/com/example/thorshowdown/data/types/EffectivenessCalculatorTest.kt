@@ -240,6 +240,7 @@ class EffectivenessCalculatorTest {
         assertEquals(Multiplier(-1), of("terablast", "Gengar", user("Garchomp", ability = "pixilate")))
         assertEquals(NoEffect, of("terablast", "Pidgey", user("Garchomp", ability = "normalize", tera = "Ground")))
         assertEquals(NoEffect, of("revelationdance", "Gengar", user(typing = named("Normal"), ability = "pixilate")))
+        assertEquals(Multiplier(1), of("revelationdance", "Squirtle", user(typing = named("Electric"), ability = "normalize")))
         assertNull(of("weatherball", "Gengar", user(ability = "normalize")))
     }
 
@@ -280,6 +281,11 @@ class EffectivenessCalculatorTest {
     fun EffectivenessCalculator_ThousandArrows_HitsFlyingTypesNeutrally() {
         assertEquals(Multiplier(0), of("thousandarrows", "Charizard"))
         assertEquals(Multiplier(1), of("thousandarrows", "Vulpix"))
+    }
+
+    @Test
+    fun EffectivenessCalculator_ThousandArrowsMadeNormal_IsJudgedLikeAnyNormalMove() {
+        assertEquals(Multiplier(-1), of("thousandarrows", "Skarmory", user(ability = "normalize")))
     }
 
     @Test

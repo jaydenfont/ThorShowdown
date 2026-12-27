@@ -18,6 +18,7 @@ import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
@@ -30,6 +31,7 @@ import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -456,6 +458,10 @@ class GamepadFocusTest {
     fun NewMessage_CancelRefusedWhileFocused_ShowsIt() {
         showBattle(BattleMenuFixtures.doubles(timer = BattleMenuFixtures.runningTimer()).waiting(), LONG_TEXT)
         compose.onNodeWithTag(TestTags.BATTLE_UNDO).requestFocus()
+        // Off its top, or the area would be in the right place without moving.
+        compose.onNodeWithTag(TestTags.BATTLE_SCROLL_AREA).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, SMALL_SCROLL) }
+        compose.waitForIdle()
+        assertTrue(scrollOf(TestTags.BATTLE_SCROLL_AREA) > 0f)
 
         updateBattle { it.copy(error = BattleMenuFixtures.SHORT_ERROR, canUndo = false) }
 
@@ -792,6 +798,7 @@ class GamepadFocusTest {
         const val INNER_TITLE = "Inner dialog"
         const val TAB_PRESSES = 3
         const val USERNAME = "qa-player"
+        const val SMALL_SCROLL = 30f
         const val NOTICE_ID = 7L
         const val SHORT_TEXT = "The server is restarting soon."
 

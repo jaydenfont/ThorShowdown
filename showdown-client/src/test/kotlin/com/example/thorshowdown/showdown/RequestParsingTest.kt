@@ -157,7 +157,6 @@ class RequestParsingTest {
         assertEquals(emptyList<GimmickOption>(), request.active.single().gimmicks)
     }
 
-    /** A move request for one active Pokémon whose entry also has [flags] (JSON members). */
     @Test
     fun ProtocolParser_RequestWithOnlyABaseAbility_KeepsIt() {
         val json =
@@ -174,6 +173,7 @@ class RequestParsingTest {
         assertEquals("", pokemon?.ability)
     }
 
+    /** A move request for one active Pokémon whose entry also has [flags] (JSON members). */
     private fun activeRequest(flags: String): BattleRequest {
         val json = """{"active":[{"moves":[],$flags}],"side":{"name":"Alice","id":"p1","pokemon":[]},"rqid":3}"""
         return (ProtocolParser.parse(">$BATTLE_ROOM\n|request|$json").single() as ShowdownEvent.Request).request

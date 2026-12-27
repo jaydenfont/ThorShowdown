@@ -313,16 +313,15 @@ class BattleScreenLayoutTest {
     @Test
     fun NoticeBanner_AppearsWhileScrolledByTouch_LeavesTheAreaWhereItIs() {
         showScreen()
-        show(doubles(LONG_TEXT, runningTimer()), SHORT_NOTICE)
-        scrollToEnd()
+        show(doubles(LONG_TEXT, runningTimer()), notice = null)
+        scrollBy(TestTags.BATTLE_SCROLL_AREA, scrollRange(TestTags.BATTLE_SCROLL_AREA).maxValue() / 2)
         val before = areaScroll()
         assertTrue(before > 0f)
 
-        update { it.copy(notice = notice(LONG_TEXT)) }
-        assertEquals(before, areaScroll(), ONE_PIXEL)
-
-        update { it.copy(notice = null) }
-        assertEquals(minOf(before, scrollRange(TestTags.BATTLE_SCROLL_AREA).maxValue()), areaScroll(), ONE_PIXEL)
+        listOf("appeared" to SHORT_NOTICE, "grew" to LONG_TEXT, "went away" to null).forEach { (change, text) ->
+            update { it.copy(notice = text?.let(::notice)) }
+            assertEquals("The banner $change", before, areaScroll(), ONE_PIXEL)
+        }
     }
 
     @Test

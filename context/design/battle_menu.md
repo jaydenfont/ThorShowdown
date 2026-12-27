@@ -65,17 +65,25 @@ flowchart TB
 - **The error line** keeps its own scrolling, up to 96 dp or the area's height if that is less, so its last line can be
   read with the D-pad. A swipe past its end moves the area.
 - **A new decision** (turn, phase, slot, or opening and closing the target picker) starts at the top of the area. If a
-  control inside it has D-pad focus, the area stays with that control instead, so focus never goes out of sight.
+  control inside it keeps D-pad focus, the area moves only if it must to keep that control visible.
+- **A new message** in the error line, with no new decision, is shown: by touch, or with focus outside the area, the area
+  goes to its top (after the drag, if a finger is moving it). If a control inside has D-pad focus, the area goes to its top
+  and then down only as far as it takes to show that control whole, so the message may stay out of view when both
+  don't fit. The same text again, or one of its two parts going away, isn't new (`isNewMessage`).
+- **Any other change of height** (an error cleared, the countdown or the banner coming, growing or going) moves the area only
+  as far as needed to keep a focused control visible, and by touch leaves it where it is. "Visible" means whole, or
+  as much as fits when the control is taller than the area.
+- `ScrollAreaPosition` makes these moves, one change after another.
 - The D-pad rules are in [gamepad.md](gamepad.md).
 
 ```kotlin
 /** Fills the height it's given, and scrolls when [content] needs more. */
 @Composable
-private fun ColumnScope.ScrollArea(state: ScrollState, modifier: Modifier, content: @Composable ColumnScope.(areaHeight: Dp) -> Unit) {
-    BoxWithConstraints(modifier.weight(1f)) {
+private fun ColumnScope.ScrollArea(state: ScrollState, position: ScrollAreaPosition, content: @Composable ColumnScope.(areaHeight: Dp) -> Unit) {
+    BoxWithConstraints(Modifier.weight(1f)) {
         val areaHeight = maxHeight
         Column(
-            Modifier.verticalScroll(state).remembersFocusBehindDialogs()
+            Modifier.verticalScroll(state).then(position.content).remembersFocusBehindDialogs()
                 .heightIn(min = areaHeight)  // the space there is, which the weights inside share out
                 .height(IntrinsicSize.Min),  // or what the content needs, if that's more
         ) { content(areaHeight) }
@@ -88,6 +96,7 @@ Intrinsic heights can't be measured through lazy lists or `BoxWithConstraints`, 
 **Known limits:** with the banner and the error both long on a 408 dp screen, the area is 104 dp (76 dp with the
 countdown) and the error can fill it at first, so no tile shows until the player scrolls or dismisses the banner. In that case
 a tile at larger system fonts is taller than the area: touch reaches all of it, the D-pad shows only part.
+With the D-pad a new message can stay out of view; moving up into the header shows it.
 There is no scrollbar or "more below" hint.
 
 ## Architecture
@@ -279,7 +288,7 @@ suspend fun undo(roomId: String)
 | S1b JVM `:showdown-client`: battle lines | each typed line parses; `[from]` source; malformed lines stay `Unparsed` | |
 | S2c JVM: `BattleLog` and `SessionManager` routing | entries per event, turn sections, upkeep ignored, lines go to the right room, transcript replay (`gen9-singles.txt`) | |
 | S3b JVM: `BattleLogUi` | ours vs opposing, exact vs percent HP, `[from]` prefixes dropped, empty turns skipped, no request yet; `LogWords` weather and condition names | wording (string resources) |
-| Instrumented: `BattleScreenLayoutTest` | at 496 × 408 dp: tiles, targets and the waiting menu stay readable with every banner and error length, with the countdown and at font scales 1.3 and 2.0; nothing moves when it fits; a new decision starts at the top; the countdown never gains time | the Thor's own size |
+| Instrumented: `BattleScreenLayoutTest` | at 496 × 408 dp: tiles, targets and the waiting menu stay readable with every banner and error length, with the countdown and at font scales 1.3 and 2.0; nothing moves when it fits; a new decision starts at the top; a new message is shown, an old one moves nothing; the countdown never gains time | the Thor's own size |
 | QA scenario `BattleTurn` (LogOpen checkpoint) | the panel opens, reads well, Back returns to the moves | |
 | S3 JVM: `GameViewModel` actions | `ChooseTurn` (one slot and two) / `UndoChoice` / `Forfeit` reach the current room via the fake client; ignored with no battle; `battle` null when idle | |
 | Manual (Thor over Wi-Fi, or emulator) | a real battle: moves, Tera, party, switch, forced switch, undo, forfeit, leave | |

@@ -180,7 +180,7 @@ under the battle header. The server's text is shown as sent, with its `[Unavaila
 `SessionManager` cuts each to the 2,000 characters `ServerText` allows (`ServerText.limited`). Beyond 96 dp the text
 scrolls by touch and with the D-pad. While choosing, aiming or waiting, the error is the first thing in the battle
 menu's scroll area (#49, [battle_menu.md](battle_menu.md#layout)): it scrolls away with the moves when the screen runs out
-of height, and its limit is the area's height if that is less than 96 dp. On the party, forced-switch, log, team
+of height, a new one scrolls back into view (with the D-pad, only as far as the selected control stays visible), and its limit is the area's height if that is less than 96 dp. On the party, forced-switch, log, team
 preview and finished screens it stays fixed under the header.
 
 ## The banner (`app/ui`)
@@ -383,5 +383,5 @@ Exported: 2026-12-25T19:32:05.754Z
 | Logging | `DiagnosticsPrivacyTest` (a whole session, then a search of the file for every private value), `DiagnosticsTrackerTest`, `FileDiagnosticLogTest`, `CrashRecorderTest`, `ProtocolTraceTest`, `DataStoreTeamStoreTest` |
 | Sharing | `GameViewModelShareLogTest`; the sheet by hand |
 | Buttons | `GamepadFocusTest` (instrumented): the banner, its scrolling, the Share log dialog, a long and a short battle error in the scroll area |
-| Layout | `PresentationBottomScreenTest` (instrumented, on the second display): the menu fits, a very long battle error leaves room for the controls, and the login form and import dialog work with the keyboard open; `BattleScreenLayoutTest` (instrumented): moves and targets stay readable with every banner and error length |
+| Layout | `PresentationBottomScreenTest` (instrumented, on the second display): the menu fits, a very long battle error leaves room for the controls, and the login form and import dialog work with the keyboard open; `BattleScreenLayoutTest` (instrumented): moves and targets stay readable with every banner and error length, and a new error is shown; `ScrollAreaPositionTest`: what counts as new |
 | Workflow | `SearchAndCancel` (`SearchRefused`, `NoticeShown`), `BattleTurn` (`MoveRefused`) |

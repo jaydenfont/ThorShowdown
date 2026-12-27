@@ -233,12 +233,105 @@ class BattleScreenLayoutTest {
     }
 
     @Test
+    fun NewMessage_ScrolledByTouch_ShowsItsFirstLineAtTheTop() {
+        showScreen()
+        menusInEachState.forEach { (name, open) ->
+            listOf(AUTO_TIE_WARNING, LONG_TEXT).forEach { message ->
+                open()
+                scrollToEnd()
+
+                setError(message)
+                assertErrorAtTheTop(name)
+
+                scrollToEnd()
+                setError("$message\n$SHORT_ERROR")
+                assertErrorAtTheTop("$name, refused choice added")
+
+                setError(null)
+                scrollToEnd()
+                setError(message)
+                assertErrorAtTheTop("$name, same text after it was cleared")
+                if (name == PICKER) compose.onNodeWithTag(TestTags.BATTLE_TARGET_PICKER).assertExists()
+            }
+        }
+    }
+
+    @Test
+    fun NewMessage_WarningAddedToARefusedChoice_ShowsIt() {
+        showScreen()
+        menusInEachState.forEach { (name, open) ->
+            open()
+            setError(SHORT_ERROR)
+            scrollToEnd()
+
+            setError("$AUTO_TIE_WARNING\n$SHORT_ERROR")
+
+            assertErrorAtTheTop(name)
+        }
+    }
+
+    @Test
+    fun OldMessage_SentAgainOrPartlyCleared_LeavesTheAreaWhereItIs() {
+        showScreen()
+        menusInEachState.forEach { (name, open) ->
+            open()
+            setError("$AUTO_TIE_WARNING\n$SHORT_ERROR")
+            scrollToEnd()
+            val end = areaScroll()
+            assertTrue(name, end > 0f)
+
+            // A new object with the same text, as the server's next line would make.
+            update { it.copy(battle = it.battle?.copy(title = "again")) }
+            assertEquals(name, end, areaScroll())
+
+            setError(SHORT_ERROR)
+            assertEquals(name, scrollRange(TestTags.BATTLE_SCROLL_AREA).maxValue(), areaScroll())
+        }
+    }
+
+    @Test
+    fun NewMessage_ArrivesDuringADrag_IsShownAfterTheFingerLifts() {
+        showScreen()
+        openMoves()
+        val area = compose.onNodeWithTag(TestTags.BATTLE_SCROLL_AREA)
+        // Fast, so the area would keep sliding once the finger lifts.
+        area.performTouchInput {
+            down(Offset(centerX, bottom - 1f))
+            repeat(DRAG_STEPS) { moveBy(Offset(0f, -height / 4f), DRAG_STEP_MILLIS) }
+        }
+        val dragged = areaScroll()
+        assertTrue(dragged > 0f)
+
+        setError(AUTO_TIE_WARNING)
+        assertTrue("The area was taken from under the finger", areaScroll() >= dragged)
+        area.performTouchInput { up() }
+        compose.waitForIdle()
+
+        assertErrorAtTheTop("after a drag")
+    }
+
+    @Test
+    fun NoticeBanner_AppearsWhileScrolledByTouch_LeavesTheAreaWhereItIs() {
+        showScreen()
+        show(doubles(LONG_TEXT, runningTimer()), SHORT_NOTICE)
+        scrollToEnd()
+        val before = areaScroll()
+        assertTrue(before > 0f)
+
+        update { it.copy(notice = notice(LONG_TEXT)) }
+        assertEquals(before, areaScroll(), ONE_PIXEL)
+
+        update { it.copy(notice = null) }
+        assertEquals(minOf(before, scrollRange(TestTags.BATTLE_SCROLL_AREA).maxValue()), areaScroll(), ONE_PIXEL)
+    }
+
+    @Test
     fun Countdown_PanelsOpenedAndClosed_NeverGainsTime() {
         showScreen()
         show(doubles(timer = runningTimer()))
         compose.mainClock.advanceTimeBy(FIVE_SECONDS_MILLIS)
         var left = secondsLeft()
-        assertEquals((TURN_SECONDS - 5).toFloat(), left.toFloat(), 1f)
+        assertEquals(TURN_SECONDS - 5, left)
 
         val panels =
             listOf(
@@ -270,6 +363,49 @@ class BattleScreenLayoutTest {
         compose.waitForIdle()
         compose.runOnUiThread { screen = BottomUiState(battle = battle, notice = notice?.let { notice(it) }) }
         compose.waitForIdle()
+    }
+
+    /** Changes what's shown in place, as the server's next line would. */
+    private fun update(change: (BottomUiState) -> BottomUiState) {
+        compose.runOnUiThread { screen = change(screen) }
+        compose.waitForIdle()
+    }
+
+    private fun setError(error: String?) = update { it.copy(battle = it.battle?.copy(error = error)) }
+
+    private val menusInEachState = listOf("moves" to ::openMoves, PICKER to ::openPicker, "waiting" to ::openWaiting)
+
+    private fun openMoves() = show(doubles(timer = runningTimer()), LONG_TEXT)
+
+    private fun openPicker() {
+        show(doubles(timer = runningTimer()).copy(turn = ++turn), LONG_TEXT)
+        compose.onNodeWithTag(TestTags.move(AIMED_MOVE)).performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+    }
+
+    private fun openWaiting() = show(doubles(timer = runningTimer()).waiting(), LONG_TEXT)
+
+    private fun scrollToEnd() = scrollBy(TestTags.BATTLE_SCROLL_AREA, scrollRange(TestTags.BATTLE_SCROLL_AREA).run { maxValue() - value() })
+
+    private fun areaScroll(): Float = scrollRange(TestTags.BATTLE_SCROLL_AREA).value()
+
+    private fun assertErrorAtTheTop(case: String) {
+        val firstLine = firstLineOf(TestTags.BATTLE_ERROR)
+        assertEquals(case, boundsOf(TestTags.BATTLE_SCROLL_AREA).top, firstLine.top, ONE_PIXEL)
+        assertInsideArea(case, firstLine)
+    }
+
+    /** Where the error's first line is drawn: its text is the tagged node itself. */
+    private fun firstLineOf(tag: String): Rect {
+        val node = compose.onNodeWithTag(tag).fetchSemanticsNode()
+        val box = node.unclipped()
+        val scrolled =
+            node.config
+                .getOrNull(SemanticsProperties.VerticalScrollAxisRange)
+                ?.value
+                ?.invoke() ?: 0f
+        val layout = node.layout()
+        return Rect(box.left, box.top - scrolled, box.right, box.top - scrolled + layout.getLineBottom(0))
     }
 
     private fun showTargetPicker(timer: BattleTimer?) {
@@ -436,7 +572,10 @@ class BattleScreenLayoutTest {
         const val ONE_PIXEL = 1f
         const val DRAG_MILLIS = 300L
         const val MAX_DRAGS = 30
-        const val FIVE_SECONDS_MILLIS = 5_100L
+        const val DRAG_STEPS = 4
+        const val DRAG_STEP_MILLIS = 16L
+        const val PICKER = "target picker"
+        const val FIVE_SECONDS_MILLIS = 5_000L
         const val SECONDS_PER_MINUTE = 60
         const val COUNTDOWN_WORDS = "this turn"
         val CLOCK = Regex("""(\d+):(\d\d) this turn""")

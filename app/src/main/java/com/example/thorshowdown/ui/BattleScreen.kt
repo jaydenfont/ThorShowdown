@@ -19,8 +19,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -260,16 +258,17 @@ private fun Header(
 @Composable
 private fun ColumnScope.ScrollArea(
     state: ScrollState,
-    modifier: Modifier,
+    position: ScrollAreaPosition,
     content: @Composable ColumnScope.(areaHeight: Dp) -> Unit,
 ) {
-    BoxWithConstraints(modifier.weight(1f)) {
+    BoxWithConstraints(Modifier.weight(1f)) {
         val areaHeight = maxHeight
         Column(
             modifier =
                 Modifier
                     .testTag(TestTags.BATTLE_SCROLL_AREA)
                     .verticalScroll(state)
+                    .then(position.content)
                     .remembersFocusBehindDialogs()
                     // At least the space there is, which the weights inside share out, or what the content needs.
                     .heightIn(min = areaHeight)
@@ -283,7 +282,7 @@ private fun ColumnScope.ScrollArea(
  * The moves of [slot] (the slot being decided, or while waiting the first one, greyed out). In doubles a
  * prompt names whose move it is, Back returns to the previous slot, and a move that needs a target
  * opens the target picker in place of the moves. Everything but the buttons at the bottom is in a [ScrollArea],
- * which starts at its top for each new decision.
+ * whose place is up to [ScrollAreaPosition].
  */
 @Composable
 private fun ColumnScope.ChooseOrWait(
@@ -313,9 +312,8 @@ private fun ColumnScope.ChooseOrWait(
     val aimed = moves.firstOrNull { it.slot == aimingSlot }
     val scope = rememberCoroutineScope()
     val decision = Decision(state.roomId, state.turn, state.phase, slot?.position, aiming = aimed != null)
-    var areaHasFocus by remember { mutableStateOf(false) }
-    LaunchedEffect(decision) { if (!areaHasFocus) scroll.scrollTo(0) }
-    ScrollArea(scroll, Modifier.onFocusChanged { areaHasFocus = it.hasFocus }) { areaHeight ->
+    val position = rememberScrollAreaPosition(scroll, state.error, decision)
+    ScrollArea(scroll, position) { areaHeight ->
         state.error?.let { ErrorText(it, maxHeight = minOf(MAX_ERROR_HEIGHT, areaHeight)) }
         if (state.phase == BattlePhase.Waiting) WaitingStatus(state, onAction)
         if (choosing && state.slots.size > 1) {
@@ -332,7 +330,6 @@ private fun ColumnScope.ChooseOrWait(
                 moves = moves,
                 doubles = state.slots.size > 1,
                 modifier = Modifier.weight(1f),
-                decision = decision,
                 onChoose = { moveSlot ->
                     val move = moves.firstOrNull { it.slot == moveSlot }
                     when {
@@ -355,7 +352,7 @@ private fun ColumnScope.ChooseOrWait(
     }
 }
 
-/** What the player is deciding; when it changes, the [ScrollArea] starts over. */
+/** What the player is deciding; when it changes, the [ScrollArea] starts over, unless a control in it has focus. */
 private data class Decision(
     val roomId: String,
     val turn: Int,
@@ -452,7 +449,6 @@ private fun MoveGrid(
     moves: List<MoveButton>,
     doubles: Boolean,
     modifier: Modifier,
-    decision: Decision,
     onChoose: (slot: Int) -> Unit,
     onDescribe: (slot: Int) -> Unit,
 ) {
@@ -463,7 +459,7 @@ private fun MoveGrid(
                     MoveTile(
                         move = move,
                         doubles = doubles,
-                        modifier = Modifier.weight(1f).fillMaxSize().staysInViewWhenFocused(decision),
+                        modifier = Modifier.weight(1f).fillMaxSize(),
                         onChoose = { onChoose(move.slot) },
                         onDescribe = { onDescribe(move.slot) },
                     )
@@ -471,18 +467,6 @@ private fun MoveGrid(
             }
         }
     }
-}
-
-/**
- * Focus stays on the tile used last when [decision] changes, but what's above it may not: the next slot's
- * prompt has a Back button, for example. So a focused tile scrolls back into view.
- */
-@Composable
-private fun Modifier.staysInViewWhenFocused(decision: Decision): Modifier {
-    val view = remember { BringIntoViewRequester() }
-    var focused by remember { mutableStateOf(false) }
-    LaunchedEffect(decision) { if (focused) view.bringIntoView() }
-    return bringIntoViewRequester(view).onFocusChanged { focused = it.hasFocus }
 }
 
 /** A move button: tap chooses it (when enabled); a long press always shows its description. */

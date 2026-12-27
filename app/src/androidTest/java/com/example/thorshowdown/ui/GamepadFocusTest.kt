@@ -39,6 +39,7 @@ import com.example.thorshowdown.data.NoticeContent
 import com.example.thorshowdown.data.SearchState
 import com.example.thorshowdown.showdown.Gimmick
 import com.example.thorshowdown.ui.BattleMenuFixtures.SmallBottomScreen
+import com.example.thorshowdown.ui.BattleMenuFixtures.waiting
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -63,6 +64,7 @@ class GamepadFocusTest {
     private var innerDialogOpen by mutableStateOf(false)
     private var blocked by mutableStateOf(false)
     private var bottomNotice by mutableStateOf<NoticeUi?>(null)
+    private var smallScreen by mutableStateOf(BottomUiState())
     private val actions = mutableListOf<UserAction>()
     private var screenBacks = 0
     private lateinit var inputModes: InputModeManager
@@ -362,14 +364,126 @@ class GamepadFocusTest {
 
     @Test
     fun TargetPicker_DPadDownIntoBack_ShowsTheGreyedOutTarget() {
-        showBattle(BattleMenuFixtures.doubles(LONG_TEXT, BattleMenuFixtures.runningTimer()), LONG_TEXT)
+        showBattle(BattleMenuFixtures.doubles(BattleMenuFixtures.SHORT_ERROR, BattleMenuFixtures.runningTimer()), LONG_TEXT)
         pressOn(TestTags.move(BattleMenuFixtures.AIMED_MOVE), Key.Enter)
         val ally = TestTags.target(BattleMenuFixtures.FAINTED_ALLY)
         compose.onNodeWithTag(TestTags.target(BattleMenuFixtures.LEFT_FOE)).requestFocus()
+        compose.waitForIdle()
+        compose.onNodeWithTag(ally).assertIsNotDisplayed()
 
         pressUntil(TestTags.BATTLE_TARGET_CANCEL, Key.DirectionDown)
 
         assertWholeInView(ally)
+    }
+
+    @Test
+    fun NewMessage_TileFocused_KeepsItInView() = assertMessagesKeepInView(TestTags.move(BattleMenuFixtures.MOVES)) { it }
+
+    @Test
+    fun NewMessage_TargetFocused_KeepsItInViewAndThePickerOpen() =
+        assertMessagesKeepInView(
+            TestTags.target(BattleMenuFixtures.LEFT_FOE),
+            open = { pressOn(TestTags.move(BattleMenuFixtures.AIMED_MOVE), Key.Enter) },
+        ) { it }
+
+    @Test
+    fun NewMessage_CancelChoiceFocused_KeepsItInView() = assertMessagesKeepInView(TestTags.BATTLE_UNDO) { it.waiting() }
+
+    /** With and without a long banner, and the countdown: a short, then a long warning arrives while [tag] has focus. */
+    private fun assertMessagesKeepInView(
+        tag: String,
+        open: () -> Unit = {},
+        state: (BattleUiState) -> BattleUiState,
+    ) {
+        showBattle(state(BattleMenuFixtures.doubles()), null)
+        open()
+        compose.onNodeWithTag(tag).requestFocus()
+        for (banner in listOf(null, LONG_TEXT)) {
+            for (timer in listOf(null, BattleMenuFixtures.runningTimer())) {
+                for (message in listOf(BattleMenuFixtures.AUTO_TIE_WARNING, LONG_TEXT)) {
+                    val case = "banner ${banner != null}, countdown ${timer != null}, long ${message == LONG_TEXT}"
+                    update { it.copy(battle = it.battle?.copy(error = null, timer = timer), notice = banner?.let(::notice)) }
+
+                    updateBattle { it.copy(error = message) }
+
+                    assertFocusedAndInView(tag, case)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun NewMessage_FitsBesideTheFocusedChip_ShowsBoth() {
+        val chip = TestTags.gimmick(Gimmick.Terastallize)
+        showBattle(BattleMenuFixtures.singles(timer = BattleMenuFixtures.runningTimer()), LONG_TEXT)
+        compose.onNodeWithTag(TestTags.move(BattleMenuFixtures.MOVES)).requestFocus()
+        compose.waitForIdle()
+        compose.onNodeWithTag(chip).requestFocus()
+
+        updateBattle { it.copy(error = BattleMenuFixtures.SHORT_ERROR) }
+
+        assertFocusedAndInView(chip, "short error")
+        assertWholeInView(TestTags.BATTLE_ERROR)
+    }
+
+    @Test
+    fun NewMessage_PartyFocused_IsShownAndPartyKeepsFocus() {
+        showBattle(BattleMenuFixtures.doubles(timer = BattleMenuFixtures.runningTimer()), LONG_TEXT)
+        compose.onNodeWithTag(TestTags.BATTLE_PARTY).requestFocus()
+        compose.waitForIdle()
+        assertTrue(scrollOf(TestTags.BATTLE_SCROLL_AREA) > 0f)
+
+        updateBattle { it.copy(error = BattleMenuFixtures.SHORT_ERROR) }
+
+        assertWholeInView(TestTags.BATTLE_ERROR)
+        assertFocusOnOneOf(TestTags.BATTLE_PARTY)
+    }
+
+    @Test
+    fun NewMessage_LongErrorFocused_ShowsTheNewOneFromItsTop() {
+        showBattle(BattleMenuFixtures.doubles(LONG_TEXT, BattleMenuFixtures.runningTimer()), LONG_TEXT)
+        compose.onNodeWithTag(TestTags.BATTLE_ERROR).requestFocus()
+        pressOnFocused(Key.DirectionDown)
+
+        updateBattle { it.copy(error = "New\n$LONG_TEXT") }
+
+        assertEquals(0f, scrollOf(TestTags.BATTLE_SCROLL_AREA))
+        assertEquals(0f, scrollOf(TestTags.BATTLE_ERROR))
+        assertWholeInView(TestTags.BATTLE_ERROR)
+    }
+
+    @Test
+    fun NewMessage_CancelRefusedWhileFocused_ShowsIt() {
+        showBattle(BattleMenuFixtures.doubles(timer = BattleMenuFixtures.runningTimer()).waiting(), LONG_TEXT)
+        compose.onNodeWithTag(TestTags.BATTLE_UNDO).requestFocus()
+
+        updateBattle { it.copy(error = BattleMenuFixtures.SHORT_ERROR, canUndo = false) }
+
+        assertWholeInView(TestTags.BATTLE_ERROR)
+        assertEquals(0f, scrollOf(TestTags.BATTLE_SCROLL_AREA))
+    }
+
+    @Test
+    fun ScrollArea_HeightChanges_KeepTheFocusedTileInView() {
+        showBattle(BattleMenuFixtures.doubles(), null)
+        listOf(BattleMenuFixtures.MOVES, 1).map(TestTags::move).forEach { tile ->
+            update { BottomUiState(battle = BattleMenuFixtures.doubles()) }
+            compose.onNodeWithTag(tile).requestFocus()
+            compose.waitForIdle()
+
+            update { it.copy(notice = notice(BattleMenuFixtures.SHORT_NOTICE)) }
+            assertFocusedAndInView(tile, "the banner appeared")
+            update { it.copy(notice = notice(LONG_TEXT)) }
+            assertFocusedAndInView(tile, "the banner grew")
+            updateBattle { it.copy(timer = BattleMenuFixtures.runningTimer()) }
+            assertFocusedAndInView(tile, "the countdown appeared")
+            updateBattle { it.copy(error = LONG_TEXT) }
+            assertFocusedAndInView(tile, "a long error came")
+            updateBattle { it.copy(error = null) }
+            assertFocusedAndInView(tile, "the long error was cleared")
+            update { it.copy(notice = null) }
+            assertFocusedAndInView(tile, "the banner was dismissed")
+        }
     }
 
     @Test
@@ -476,13 +590,35 @@ class GamepadFocusTest {
     @OptIn(ExperimentalComposeUiApi::class)
     private fun showBattle(
         battle: BattleUiState,
-        noticeText: String,
+        noticeText: String?,
     ) {
+        smallScreen = BottomUiState(battle = battle, notice = noticeText?.let(::notice))
         compose.setContent {
             inputModes = LocalInputModeManager.current
-            SmallBottomScreen(BottomUiState(battle = battle, notice = notice(noticeText)))
+            SmallBottomScreen(smallScreen)
         }
         useButtons()
+    }
+
+    /** Changes what [showBattle] shows in place, as the server's next line would. */
+    private fun update(change: (BottomUiState) -> BottomUiState) {
+        compose.runOnUiThread { smallScreen = change(smallScreen) }
+        compose.waitForIdle()
+    }
+
+    private fun updateBattle(change: (BattleUiState) -> BattleUiState) = update { it.copy(battle = it.battle?.let(change)) }
+
+    /** [tag] still has focus and shows whole; for a tile that's taller than the area, all its lines do. */
+    private fun assertFocusedAndInView(
+        tag: String,
+        case: String,
+    ) {
+        val control = compose.onNodeWithTag(tag).fetchSemanticsNode()
+        assertTrue("$tag lost focus: $case", control.config[SemanticsProperties.Focused])
+        val area = compose.onNodeWithTag(TestTags.BATTLE_SCROLL_AREA).fetchSemanticsNode()
+        val missing = control.size.height - control.boundsInRoot.height
+        val allowed = if (control.size.height > area.size.height) TILE_EDGE_DP * compose.density.density else 0f
+        assertTrue("$tag misses $missing px: $case", missing <= allowed + ONE_PIXEL)
     }
 
     private fun useButtons() = compose.runOnIdle { inputModes.requestInputMode(InputMode.Keyboard) }
@@ -666,6 +802,9 @@ class GamepadFocusTest {
         /** More than enough to scroll the long error and cross every control of the battle menu. */
         const val MAX_PRESSES = 40
         const val LONG_PRESS_MILLIS = 1_000L
+
+        /** The empty edge above and below a tile's lines, in dp. */
+        const val TILE_EDGE_DP = 4
         const val ONE_PIXEL = 1f
         val TARGETS = listOf(BattleMenuFixtures.LEFT_FOE, BattleMenuFixtures.COMMANDING_FOE).map(TestTags::target)
         val LONG_TEXT = List(40) { "Line $it" }.joinToString("\n")

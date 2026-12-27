@@ -11,8 +11,10 @@ import com.example.thorshowdown.showdown.GimmickOption
 import com.example.thorshowdown.showdown.MoveDisabled
 import com.example.thorshowdown.showdown.PokemonCondition
 import com.example.thorshowdown.showdown.PokemonDetails
+import com.example.thorshowdown.showdown.ServerText
 import com.example.thorshowdown.showdown.SidePokemon
 import com.example.thorshowdown.showdown.TargetLoc
+import java.util.logging.Logger
 
 /** What one active position decides this turn. */
 enum class SlotMode {
@@ -90,7 +92,17 @@ internal fun opponentOf(sideId: String?): String? =
 private const val PLAYER_ONE = "p1"
 private const val PLAYER_TWO = "p2"
 
-/** Builds [SlotUi]s from the session's request, naming targets and judging moves from its field. */
+/** The most positions a side has in any battle (triples). */
+private const val MAX_POSITIONS = 3
+
+/** The most moves the server lets a Pokémon have (its "Max Move Count" rule); without that rule it's 4. */
+private const val MAX_MOVES = 24
+
+/**
+ * Builds [SlotUi]s from the session's request, naming targets and judging moves from its field. The menu lays
+ * out everything in them, so names and lists are limited here (#49); what is sent goes by position and move
+ * number, and effectiveness by the names as sent, so neither depends on what was cut.
+ */
 internal class SlotsBuilder(
     private val session: BattleSession,
     private val phase: BattlePhase,
@@ -99,10 +111,18 @@ internal class SlotsBuilder(
 ) {
     private val request: BattleRequest? = session.request
     private val ourTeam: List<SidePokemon> = request?.side?.pokemon.orEmpty()
-    private val slotCount: Int = request?.let { maxOf(it.active.size, it.forceSwitch.size) } ?: 0
+    private val slotCount: Int = request?.let(::positionsOf) ?: 0
     private val effectiveness = FieldEffectiveness(session, typeData, slotCount)
 
     fun build(): List<SlotUi> = (1..slotCount).map(::slotAt)
+
+    /** None when there are more than any battle has: a turn needs a choice for every one, so none could be sent. */
+    private fun positionsOf(request: BattleRequest): Int {
+        val positions = maxOf(request.active.size, request.forceSwitch.size)
+        if (positions <= MAX_POSITIONS) return positions
+        logger.warning { "Ignoring a request for $positions positions in ${session.roomId}" }
+        return 0
+    }
 
     private fun slotAt(position: Int): SlotUi {
         val active = request?.active?.getOrNull(position - 1)
@@ -120,7 +140,7 @@ internal class SlotsBuilder(
             species = ourSpecies(position).orEmpty(),
             mode = mode,
             moves = moves,
-            gimmicks = gimmicks,
+            gimmicks = gimmicks.map { it.copy(teraType = it.teraType?.let(ServerText::limitedName)) },
             canSwitch = mode == SlotMode.Switch || (mode == SlotMode.Choose && active?.trapped != true),
             commanding = ourCommanding(position),
             movesByGimmick =
@@ -146,11 +166,11 @@ internal class SlotsBuilder(
         choosing: Boolean,
         gimmick: GimmickOption?,
     ): List<MoveButton> =
-        active?.moves.orEmpty().mapIndexed { index, move ->
+        active?.moves.orEmpty().take(MAX_MOVES).mapIndexed { index, move ->
             val info = moveData[move.id]
             MoveButton(
                 slot = index + 1,
-                name = move.move,
+                name = ServerText.limitedName(move.move),
                 pp = move.pp,
                 maxPp = move.maxPp,
                 enabled = choosing && move.disabled == MoveDisabled.Enabled,
@@ -172,7 +192,7 @@ internal class SlotsBuilder(
             val foe = opponentOf(request?.side?.id)?.let { session.field.at(it, target.slot) }
             TargetOption(
                 target = target,
-                species = foe?.species,
+                species = foe?.species?.let(ServerText::limitedName),
                 side = TargetSide.Foe,
                 column = foeColumn(target.slot, slotCount),
                 enabled = foe != null && !foe.fainted,
@@ -190,11 +210,16 @@ internal class SlotsBuilder(
         }
 
     /** Our Pokémon in [position]: the request lists the active ones first, in position order. */
-    private fun ourSpecies(position: Int): String? = ourTeam.getOrNull(position - 1)?.let { PokemonDetails.parse(it.details).species }
+    private fun ourSpecies(position: Int): String? =
+        ourTeam.getOrNull(position - 1)?.let { ServerText.limitedName(PokemonDetails.parse(it.details).species) }
 
     private fun ourFainted(position: Int): Boolean =
         ourTeam.getOrNull(position - 1)?.let { PokemonCondition.parse(it.condition).fainted } == true
 
     /** The request marks our commanding Tatsugiri on its team entry, not its active one. */
     private fun ourCommanding(position: Int): Boolean = ourTeam.getOrNull(position - 1)?.commanding == true
+
+    private companion object {
+        val logger: Logger = Logger.getLogger(SlotsBuilder::class.java.name)
+    }
 }

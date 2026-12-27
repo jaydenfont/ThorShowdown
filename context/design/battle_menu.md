@@ -93,6 +93,12 @@ private fun ColumnScope.ScrollArea(state: ScrollState, position: ScrollAreaPosit
 
 Intrinsic heights can't be measured through lazy lists or `BoxWithConstraints`, so neither may go inside.
 
+**Oversized requests:** Compose can't lay out anything taller or wider than about 262,000 px, and the area takes the
+height of its content. So `SlotsBuilder` limits what the server sent: every name (Pokémon, move, Tera type) goes on one line of at
+most 64 characters (`ServerText.limitedName`), and a slot has at most 24 moves. A request for more than 3 positions gets
+no slots, so nothing can be chosen, only Party, Forfeit and Menu. Choices go by position and move number and effectiveness by the names
+as sent, so neither depends on what was cut. Limits: [error_handling.md](error_handling.md#limits).
+
 **Known limits:** with the banner and the error both long on a 408 dp screen, the area is 104 dp (76 dp with the
 countdown) and the error can fill it at first, so no tile shows until the player scrolls or dismisses the banner. In that case
 a tile at larger system fonts is taller than the area: touch reaches all of it, the D-pad shows only part.

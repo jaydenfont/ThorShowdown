@@ -95,6 +95,8 @@ public object ServerText {
     public fun fromSystemMessage(message: String): String?
     /** [text] as the server sent it, only cut to the same limit. For battle errors. */
     public fun limited(text: String): String
+    /** [name] on one line and at most 64 characters long. For names inside a layout; only for showing. */
+    public fun limitedName(name: String): String
 }
 ```
 
@@ -366,6 +368,9 @@ Exported: 2026-12-25T19:32:05.754Z
 | What | Limit |
 |---|---|
 | Server text | 2,000 characters |
+| Names in the battle menu (Pokémon, moves, Tera types; #49) | 64 characters on one line, the last one `…`. The longest real one has 27 |
+| Moves in the battle menu | 24, the most the server's "Max Move Count" rule allows (4 without it); the rest aren't shown |
+| Positions in the battle menu | 3, the most any battle has (triples). With more, no choice is offered, because a turn needs one for each |
 | Notices waiting | 10, the same content only once |
 | Banner text, battle error | 96 dp high, then it scrolls (the error also at the height of the battle menu's scroll area, if less) |
 | Diagnostic log | 2 files of 512 KiB |
@@ -379,6 +384,7 @@ Exported: 2026-12-25T19:32:05.754Z
 | Protocol library | `ServerTextTest`, `CommandsRedactionTest`, `ProtocolParserTest`, `ShowdownClientTest` |
 | Messages | `NoticeBoardTest`, `ShowdownRepositoryNoticesTest`, `ShowdownRepositorySearchTest`, `GameViewModelNoticeTest` |
 | Refused choices | `SessionManagerTest`, `BattleUiStateTest` |
+| Oversized requests | `ServerTextTest`, `BattleUiStateDoublesTest`, `OversizedRequestTest` (instrumented: raw lines to the laid-out screen) |
 | Storage | `ResettingDataStoreTest`, `LocalDataSourceTest`, `ShowdownRepositoryStorageTest` (real DataStores on damaged files), `StorageNoticeTextTest` (the text of each case), `KeystoreCredentialStoreTest` (instrumented) |
 | Logging | `DiagnosticsPrivacyTest` (a whole session, then a search of the file for every private value), `DiagnosticsTrackerTest`, `FileDiagnosticLogTest`, `CrashRecorderTest`, `ProtocolTraceTest`, `DataStoreTeamStoreTest` |
 | Sharing | `GameViewModelShareLogTest`; the sheet by hand |

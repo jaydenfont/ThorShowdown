@@ -14,6 +14,7 @@ import com.example.thorshowdown.showdown.MoveTarget
 import com.example.thorshowdown.showdown.PokemonCondition
 import com.example.thorshowdown.showdown.PokemonDetails
 import com.example.thorshowdown.showdown.PokemonRef
+import com.example.thorshowdown.showdown.ServerText
 import com.example.thorshowdown.showdown.ShowdownEvent
 import com.example.thorshowdown.showdown.Side
 import com.example.thorshowdown.showdown.SidePokemon
@@ -311,6 +312,58 @@ class BattleUiStateDoublesTest {
         )
     }
 
+    @Test
+    fun BattleUiState_OversizedNames_AreCutButEveryChoiceKeepsItsNumbers() {
+        val state = BattleUiState.from(oversized("A" + "\n".repeat(THOUSANDS) + "B".repeat(THOUSANDS)))
+
+        val cut = "A " + "B".repeat(MAX_NAME_LENGTH - 3) + "…"
+        val slot = state.slots[0]
+        assertEquals(cut, slot.species)
+        assertEquals(cut, slot.gimmicks.single().teraType)
+        assertEquals(listOf(1 to cut, 2 to cut), slot.moves.map { it.slot to it.name })
+        val targets = slot.moves[0].targets
+        assertEquals(listOf(cut, cut, cut), targets.map { it.species })
+        assertEquals(listOf(TargetLoc.foe(1), TargetLoc.foe(2), TargetLoc.ally(2)), targets.map { it.target })
+    }
+
+    @Test
+    fun BattleUiState_MoreMovesThanTheServerAllows_KeepsTheFirstOnesAndTheirNumbers() {
+        val active = gholdengo().copy(moves = List(THOUSANDS) { MoveSlot("Move ${it + 1}", "move$it", target = MoveTarget.Normal) })
+
+        val state = BattleUiState.from(session(moveRequest().copy(active = listOf(active, active))))
+
+        val expected = (1..MAX_MOVES).map { it to "Move $it" }
+        state.slots.forEach { slot -> assertEquals(expected, slot.moves.map { it.slot to it.name }) }
+    }
+
+    @Test
+    fun BattleUiState_MorePositionsThanAnyBattleHas_OffersNoSlots() {
+        fun slots(request: BattleRequest) = BattleUiState.from(session(request)).slots.size
+
+        assertEquals(MAX_POSITIONS, slots(moveRequest().copy(active = List(MAX_POSITIONS) { gholdengo() })))
+        assertEquals(0, slots(moveRequest().copy(active = List(MAX_POSITIONS + 1) { gholdengo() })))
+        assertEquals(0, slots(moveRequest().copy(active = emptyList(), forceSwitch = List(THOUSANDS) { true })))
+    }
+
+    @Test
+    fun BattleUiState_EveryRealMoveName_IsShownWhole() {
+        val names = BundledData.moves.values.map { it.name }
+
+        assertEquals(names, names.map(ServerText::limitedName))
+    }
+
+    /** A doubles request, and a field, where every name is [name]. */
+    private fun oversized(name: String): BattleSession {
+        val request = moveRequest()
+        val moves = List(2) { MoveSlot(name, "unknown", target = MoveTarget.Normal) }
+        return session(
+            request.copy(
+                active = request.active.map { it.copy(moves = moves, canTerastallize = name) },
+                side = side().let { side -> side.copy(pokemon = side.pokemon.map { it.copy(details = "$name, L$LEVEL") }) },
+            ),
+        ).copy(field = BattleField().handle(switched(FOE, "a", name)).handle(switched(FOE, "b", name)))
+    }
+
     private fun session(request: BattleRequest) = BattleSession(ROOM, title = TITLE, request = request, turn = 1, field = field())
 
     private fun field() =
@@ -384,6 +437,12 @@ class BattleUiStateDoublesTest {
         const val FOE = "p2"
         const val RQID = 4
         const val LEVEL = 50
+        const val THOUSANDS = 5_000
+        const val MAX_NAME_LENGTH = 64
+
+        /** The server's own maximums: its "Max Move Count" rule, and triples. */
+        const val MAX_MOVES = 24
+        const val MAX_POSITIONS = 3
         const val FULL_HP = "100/100"
         const val FAINTED = "0 fnt"
         const val GHOLDENGO = "Gholdengo"

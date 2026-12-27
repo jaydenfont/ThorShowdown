@@ -24,10 +24,11 @@ class EffectivenessCalculator(
     ): Effectiveness? {
         if (battle == null || attackingType == null || !isCovered(move, battle.generation)) return null
         val defenders = battle.defending(target) ?: return null
-        val attacker = attackingType.of(move, user) ?: return null
-        val stopped = isStopped(battle, move, user, attacker, defenders)
+        val attackingUser = user.asItAttacks()
+        val attacker = attackingType.of(move, attackingUser) ?: return null
+        val stopped = isStopped(battle, move, attackingUser, attacker, defenders)
         return when {
-            // The new forme may have Scrappy.
+            // The new forme may have Scrappy, whether or not the current one does.
             stopped && attacker == TypeName.FIGHTING && user.changesForme -> null
             stopped -> NoEffect
             move.info.oneHitKo -> OneHitKnockout
@@ -37,6 +38,9 @@ class EffectivenessCalculator(
             else -> Multiplier(defenders.sumOf { exponent(battle, move, attacker, it) })
         }
     }
+
+    /** A new forme's ability replaces the current one before the move is used, so the current one counts for nothing. */
+    private fun MoveUser.asItAttacks(): MoveUser = if (changesForme) copy(ability = NO_ABILITY) else this
 
     private fun isCovered(
         move: UsedMove,
@@ -99,6 +103,8 @@ class EffectivenessCalculator(
         }
 
     private companion object {
+        const val NO_ABILITY = ""
+
         /** Before this, Beat Up is typeless. */
         const val FIRST_WITH_DARK_BEAT_UP = 5
         const val FIRST_WITH_ICE_STOPPING_SHEER_COLD = 7

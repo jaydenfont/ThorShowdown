@@ -356,6 +356,66 @@ class EffectivenessCalculatorTest {
         }
     }
 
+    @Test
+    fun EffectivenessCalculator_NewFormePicked_IgnoresTheAbilityItReplaces() {
+        val abilities =
+            listOf(
+                "aerilate",
+                "pixilate",
+                "refrigerate",
+                "galvanize",
+                "dragonize",
+                "normalize",
+                "liquidvoice",
+                "scrappy",
+                "mindseye",
+            )
+        val moves =
+            listOf(
+                "return",
+                "hypervoice",
+                "guillotine",
+                "focusblast",
+                "shadowball",
+                "bugbuzz",
+                "sheercold",
+                "flyingpress",
+                "terablast",
+                "revelationdance",
+            )
+        for (gimmick in NEW_FORMES) {
+            for (ability in abilities) {
+                for (move in moves) {
+                    for (target in listOf("Gengar", "Dragapult", "Garchomp", "Regice", "Snorlax")) {
+                        val expected = of(move, target, user(ability = "", gimmick = gimmick))
+
+                        assertEquals(
+                            "$gimmick $ability $move $target",
+                            expected,
+                            of(move, target, user(ability = ability, gimmick = gimmick)),
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun EffectivenessCalculator_NewFormePicked_JudgesMovesByTheirOwnType() {
+        NEW_FORMES.forEach { gimmick ->
+            fun with(ability: String) = user("Kangaskhan", ability = ability, gimmick = gimmick)
+
+            assertNull(of("poweruppunch", "Gengar", with("scrappy")))
+            assertNull(of("hammerarm", "Gengar", with("mindseye")))
+            assertNull(of("return", "Garchomp", with("aerilate")))
+            assertEquals(Multiplier(1), of("shadowball", "Dragapult", with("normalize")))
+            assertEquals(Multiplier(-2), of("bugbuzz", "Charizard", with("liquidvoice")))
+            assertNull(of("guillotine", "Gengar", with("scrappy")))
+            assertEquals(OneHitKnockout, of("sheercold", "Garchomp", with("normalize")))
+        }
+        assertEquals(Multiplier(-1), of("poweruppunch", "Gengar", user("Kangaskhan", ability = "scrappy")))
+    }
+
     private fun of(
         id: String,
         target: String,
@@ -404,6 +464,7 @@ class EffectivenessCalculatorTest {
 
     private companion object {
         const val ROOM = "battle-gen9ou-1"
+        val NEW_FORMES = listOf(GimmickOption(Gimmick.MegaEvolve), GimmickOption(Gimmick.UltraBurst))
         val FOE_A = PokemonRef("p2", "a", "Foe")
     }
 }

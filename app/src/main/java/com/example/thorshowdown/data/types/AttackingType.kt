@@ -11,7 +11,7 @@ internal class AttackingType(
     ): String? {
         val own = if (move.info.typeVaries) varying(move, user) else battle.moveType(move.id, move.info.type)
         val type = own?.let { withAbility(it, move, user) }
-        // A Normal move may be retyped by the new forme's ability.
+        // The new forme's ability may retype a Normal move or let it hit Ghost types.
         if (type == TypeName.NORMAL && user.changesForme) return null
         return type?.takeIf(battle::isType)
     }

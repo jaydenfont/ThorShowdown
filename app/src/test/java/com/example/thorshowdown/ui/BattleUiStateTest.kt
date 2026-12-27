@@ -510,6 +510,32 @@ class BattleUiStateTest {
         assertEquals(emptyList<FoeEffectiveness>(), slot.movesWith(Gimmick.MegaEvolve).single().foes)
     }
 
+    /** Its Mega has Parental Bond, so Showdown answers `-immune` where Scrappy alone would hit. */
+    @Test
+    fun BattleUiState_ScrappyKangaskhanMegaPicked_SilencesFightingMovesOnAGhost() {
+        val sessions = SessionManager(FakeShowdownClient())
+        val opening =
+            """
+            >$ROOM
+            |init|battle
+            |gen|7
+            |request|$KANGASKHAN_REQUEST
+            |switch|p1a: Kangaskhan|Kangaskhan, L50|100/100
+            |switch|p2a: Gengar|Gengar, L50|100/100
+            |turn|1
+            """.trimIndent()
+        ProtocolParser.parse(opening).forEach(sessions::handle)
+        val session =
+            sessions.state.value.sessions
+                .getValue(ROOM)
+
+        val slot = BattleUiState.from(session, BundledData.moves, typeData = BundledData.types).slots.single()
+
+        val hits = listOf(FoeEffectiveness(column = 1, Multiplier(-1)))
+        assertEquals(listOf(hits, hits), slot.movesWith(null).map { it.foes })
+        assertEquals(listOf(emptyList<FoeEffectiveness>(), emptyList()), slot.movesWith(Gimmick.MegaEvolve).map { it.foes })
+    }
+
     @Test
     fun BattleUiState_GimmickThatChangesNothing_KeepsTheSameMoves() {
         val slot = labelled(moves = listOf("icebeam"), canTerastallize = "Ice", canMegaEvo = true)
@@ -619,6 +645,13 @@ class BattleUiStateTest {
     private fun transcript(): String = checkNotNull(javaClass.getResource(TRANSCRIPT_PATH)) { "Missing $TRANSCRIPT_PATH" }.readText()
 
     private companion object {
+        val KANGASKHAN_REQUEST =
+            """{"active":[{"moves":[{"move":"Power-Up Punch","id":"poweruppunch","pp":32,"maxpp":32,"target":"normal",""" +
+                """"disabled":false},{"move":"Hammer Arm","id":"hammerarm","pp":16,"maxpp":16,"target":"normal",""" +
+                """"disabled":false}],"canMegaEvo":true}],"side":{"name":"player","id":"p1","pokemon":[""" +
+                """{"ident":"p1: Kangaskhan","details":"Kangaskhan, L50","condition":"100/100","active":true,""" +
+                """"stats":{"atk":1,"def":1,"spa":1,"spd":1,"spe":1},"moves":["poweruppunch","hammerarm"],""" +
+                """"baseAbility":"scrappy","item":"kangaskhanite","pokeball":"pokeball","ability":"scrappy"}]},"rqid":3}"""
         const val ROOM = "battle-gen9randombattle-1"
         const val TITLE = "Alice vs. Bob"
         const val PLAYER = "Alice"

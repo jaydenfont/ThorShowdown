@@ -219,14 +219,22 @@ Tera type is the chip's `teraType`, else `typing.tera`.
 The first two rows don't apply to Tera Blast when Terastallized, Revelation Dance, or moves already
 null. Normalize also skips Hidden Power.
 
-3. Mega Evolution or Ultra Burst picked: a move whose type is now Normal is null, because the new form's ability isn't known; this includes Guillotine and Horn Drill. A Fighting move that would be 0× is null too (the new form may have Scrappy). Both are left to #59.
+3. With Mega Evolve or Ultra Burst picked, the current ability counts for nothing, because the new form's ability replaces it before the move is used. Step 2 and the Scrappy / Mind's Eye exception below are skipped, and the move is judged by its type from step 1:
+
+| Type from step 1 | Label |
+|---|---|
+| Normal, including Guillotine and Horn Drill | null: the new form may retype it (Aerilate, Pixilate and others) or have Scrappy |
+| Fighting, and a target type is immune | null: the new form may have Scrappy (Mega Lopunny), or have lost it (Mega Kangaskhan) |
+| Anything else | as usual, from that type. No Mega or Ultra Burst form in the Showdown data has Normalize or Liquid Voice |
+
+Without a chip, and once the Pokémon has Mega Evolved, the ability in the request counts as before. The null cases are left to #59.
 
 An attacking type that isn't in the generation's chart gives null.
 
 **Multiplier.** A Stellar attack is exponent 1 against a Terastallized target and 0 otherwise. For
 others, sum over the target's types: weak +1, resists −1. Any immune type gives `NoEffect`, except:
 
-- our Scrappy or Mind's Eye ignores Normal and Fighting immunities
+- our Scrappy or Mind's Eye ignores Normal and Fighting immunities (not with Mega Evolve or Ultra Burst picked, step 3)
 - Nihil Light ignores the Dragon immunity
 - an ignored immunity adds 0; the other types still count
 
@@ -234,7 +242,7 @@ Special moves:
 
 - Freeze-Dry: Water counts +1.
 - Flying Press: immunity is checked for its own type only; each of the target's types also adds its weak/resist value against Flying (an immunity there adds 0).
-- Thousand Arrows: a target with the Flying type is exponent 0; otherwise normal.
+- Thousand Arrows: while it is a Ground move, a target with the Flying type is exponent 0; otherwise normal. Retyped by our ability (Normalize), it follows the usual rules for its new type.
 - `fixedDamage` moves: `NoEffect` or null, never a multiplier.
 - `oneHitKo` moves: `NoEffect` or `OneHitKnockout`, never a multiplier, in every generation including 1. Immunity uses the attacking type worked out above, so our Scrappy lets Guillotine hit a Ghost type. Weaknesses and resistances don't matter.
 - Sheer Cold is also `NoEffect` on an Ice type from generation 7, whatever its attacking type became. Before that, an Ice type gives `OneHitKnockout`.
@@ -300,7 +308,7 @@ slot.movesWith(gimmick)  // the tiles to draw with that chip picked
 - A few fan-made formats change species' types without announcing it, so labels there can be wrong.
 - `one-hit knockout` says what the move does if it lands: it is still shown when the target's higher level
   (or, in generation 1, higher Speed) or Sturdy would make it fail.
-- The new form's ability isn't known before Mega Evolving, so Normal moves lose their label under the Mega Evolve chip (#59).
+- The new form's ability isn't known before Mega Evolving, so under the Mega Evolve and Ultra Burst chips Normal moves lose their label, and so do Fighting moves on Ghost types (#59).
 
 ## For the opponent's team (#23)
 
@@ -316,7 +324,7 @@ active positions, so remembering a benched Pokémon's Tera is #23's work.
 - App JVM: `TypeDataTest` (the real bundled file), `BattleFieldTest` (each row of the typing table),
   `SessionManagerTest` (generation and Inverse, also after a rejoin), `EffectivenessCalculatorTest` (against
   the real `types.json` and `moves.json`), `BattleUiStateTest` and `BattleUiStateDoublesTest` (foes, targets,
-  chips), `EffectivenessLabelTest` (wording).
+  chips), `EffectivenessLabelTest` (wording, read from `strings.xml`).
 - QA: labels are checked at the existing checkpoints of `BattleTurn`, `DoublesTurn` and `MegaTurn`
   ([e2e/qa/scenarios](../../e2e/qa/scenarios)).
 - By hand: the note in the long-press details.

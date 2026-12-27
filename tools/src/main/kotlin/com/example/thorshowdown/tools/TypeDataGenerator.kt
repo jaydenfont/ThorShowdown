@@ -105,9 +105,13 @@ object TypeDataGenerator {
             cosmetic.toMap() + own
         }
 
+        private val typesOfMoves: Map<String, String> by lazy {
+            moves.filterValues { TYPE in it }.mapValues { tsString(it.value.getValue(TYPE)) }
+        }
+
         fun speciesTypes(): Map<String, List<String>> = types
 
-        fun moveTypes(): Map<String, String> = moves.filterValues { TYPE in it }.mapValues { tsString(it.value.getValue(TYPE)) }
+        fun moveTypes(): Map<String, String> = typesOfMoves
 
         fun usableChart(): Map<String, Map<String, String>> {
             val usable = chart.values.filterNot { it.future }

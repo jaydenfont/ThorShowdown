@@ -43,7 +43,7 @@ top of Terastallization. Dynamax and Z-Moves also replace the move buttons, so t
 | Screen | Chips, one at a time (the user chose this): "Mega Evolve", "Ultra Burst", "Terastallize (Fire)". Tapping a picked chip clears it, and the pick resets for every slot and turn. Tags: `TestTags.gimmick(Gimmick)`. |
 | Log | One merged line (the user chose this): `MegaEvolved(pokemon, species?, stone)` takes the `|detailschange|` just before it for the same Pokémon, so the log reads "The opposing Charizard Mega Evolved into Charizard-Mega-Y with its Charizardite Y!". Ultra Burst does the same. Without that line just before, the species is left out. |
 | Field | `|detailschange|` already renames the Pokémon on the `BattleField` (#37), so targets show the Mega's name. |
-| Effectiveness | Labels follow the picked chip (#49): `SlotUi.movesByGimmick` holds the moves again for each gimmick that changes a label (Tera Blast under Terastallize; Normal moves lose theirs under Mega Evolve, whose ability isn't known yet), and the screen reads `slot.movesWith(gimmick)`. See [type_effectiveness.md](type_effectiveness.md). |
+| Effectiveness | Labels follow the picked chip (#49): `SlotUi.movesByGimmick` holds the moves again for each gimmick that changes a label (Tera Blast under Terastallize; under Mega Evolve and Ultra Burst, whose new ability isn't known yet, Normal moves lose theirs, and so do Fighting moves on Ghost types), and the screen reads `slot.movesWith(gimmick)`. See [type_effectiveness.md](type_effectiveness.md). |
 | Out of scope | Dynamax and Z-Moves (#43: they swap the move grid for Max or Z moves with their own targets); Primal Reversion (automatic, logged as a form change). |
 
 ## Architecture

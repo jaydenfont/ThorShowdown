@@ -1,15 +1,20 @@
 package com.example.thorshowdown.ui
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -34,15 +39,18 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.thorshowdown.R
 import com.example.thorshowdown.data.BattleResult
@@ -53,12 +61,16 @@ import com.example.thorshowdown.showdown.SlotChoice
 import com.example.thorshowdown.showdown.Status
 import com.example.thorshowdown.showdown.TargetLoc
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.seconds
 
 private val SCREEN_PADDING = 12.dp
 private val ITEM_SPACING = 8.dp
 private val CARD_PADDING = 8.dp
 private val MAX_ERROR_HEIGHT = 96.dp
+
+/** Above and below a move tile's lines, however little height there is. */
+private val TILE_PADDING = 4.dp
 private const val MOVES_PER_ROW = 2
 private const val MOVE_LIST_SEPARATOR = ", "
 private val TICK = 1.seconds
@@ -68,9 +80,29 @@ private const val CLOCK_FORMAT = "%d:%02d"
 private const val DISABLED_ALPHA = 0.6f
 
 /** In doubles, the target column on the player's left. */
-private const val LEFT_COLUMN = 1
+internal const val LEFT_COLUMN = 1
 
-/** Bottom-screen battle menu (#7, functional pass): moves, Tera, party, switching, undo, forfeit. */
+/** What the battle menu shows below its header. */
+private enum class BattlePanel { Log, TeamPreview, Finished, MustSwitch, Party, Moves }
+
+private fun panelOf(
+    state: BattleUiState,
+    showingLog: Boolean,
+    showingParty: Boolean,
+): BattlePanel =
+    when {
+        showingLog -> BattlePanel.Log
+        state.teamPreview != null -> BattlePanel.TeamPreview
+        state.phase == BattlePhase.Finished -> BattlePanel.Finished
+        state.phase == BattlePhase.MustSwitch -> BattlePanel.MustSwitch
+        showingParty -> BattlePanel.Party
+        else -> BattlePanel.Moves
+    }
+
+/**
+ * Bottom-screen battle menu (#7, functional pass): moves, Tera, party, switching, undo, forfeit. The header
+ * and the countdown stay put; the moves scroll under them, with the error, when they don't fit ([ScrollArea]).
+ */
 @Composable
 fun BattleScreen(
     state: BattleUiState,
@@ -101,6 +133,8 @@ fun BattleScreen(
                 next
             }
     }
+    val scroll = rememberScrollState()
+    val scope = rememberCoroutineScope()
     val shownSlot = if (state.phase == BattlePhase.Waiting) state.slots.firstOrNull() else draft.current
 
     DialogHost {
@@ -113,15 +147,18 @@ fun BattleScreen(
                 onStartTimer = { onAction(UserAction.StartTimer) },
                 onShowLog = { showingLog = true },
                 onShowMenu = { onAction(UserAction.OpenMenu) },
+                // Text above the first control can't take focus, so going past it shows it.
+                modifier = Modifier.onFocusEntered { scope.launch { scroll.animateScrollTo(0) } },
             )
             state.timer?.let { TimerCountdown(it, turn = state.turn) }
-            state.error?.let { ErrorText(it) }
-            when {
-                showingLog -> LogPanel(state.log, onBack = { showingLog = false })
-                state.teamPreview != null -> TeamPreviewPanel(state, state.teamPreview, onAction)
-                state.phase == BattlePhase.Finished -> Finished(state, onAction)
-                state.phase == BattlePhase.MustSwitch -> MustSwitch(state, draft, onPick = pick, onBack = { draft = draft.back() })
-                showingParty ->
+            val panel = panelOf(state, showingLog, showingParty)
+            if (panel != BattlePanel.Moves) state.error?.let { ErrorText(it, MAX_ERROR_HEIGHT) }
+            when (panel) {
+                BattlePanel.Log -> LogPanel(state.log, onBack = { showingLog = false })
+                BattlePanel.TeamPreview -> state.teamPreview?.let { TeamPreviewPanel(state, it, onAction) }
+                BattlePanel.Finished -> Finished(state, onAction)
+                BattlePanel.MustSwitch -> MustSwitch(state, draft, onPick = pick, onBack = { draft = draft.back() })
+                BattlePanel.Party ->
                     PartyPanel(
                         // In doubles, name who would be switched out.
                         replacing = draft.current?.species?.takeIf { state.slots.size > 1 },
@@ -130,11 +167,12 @@ fun BattleScreen(
                         onSwitchIn = { slot -> pick(SlotChoice.Switch(slot)) },
                         onBack = { showingParty = false },
                     )
-                else ->
+                BattlePanel.Moves ->
                     ChooseOrWait(
                         state = state,
                         slot = shownSlot,
                         draft = draft,
+                        scroll = scroll,
                         onAction = onAction,
                         onPick = pick,
                         onBack = { draft = draft.back() },
@@ -158,9 +196,12 @@ fun BattleScreen(
     }
 }
 
-/** Scrolls beyond [MAX_ERROR_HEIGHT], by touch and with the D-pad, so long server text can't push the controls off (#11). */
+/** Scrolls beyond [maxHeight], by touch and with the D-pad, so long server text can't push the controls off (#11). */
 @Composable
-private fun ErrorText(text: String) {
+private fun ErrorText(
+    text: String,
+    maxHeight: Dp,
+) {
     // Keyed, so a new error starts at its top.
     key(text) {
         val scroll = rememberScrollState()
@@ -170,7 +211,7 @@ private fun ErrorText(text: String) {
             color = MaterialTheme.colorScheme.error,
             modifier =
                 Modifier
-                    .heightIn(max = MAX_ERROR_HEIGHT)
+                    .heightIn(max = maxHeight)
                     .testTag(TestTags.BATTLE_ERROR)
                     // Text that fits needs no stop on the D-pad's way to the moves.
                     .then(if (scrolls) Modifier.keyScrollable(scroll) else Modifier)
@@ -186,8 +227,9 @@ private fun Header(
     onStartTimer: () -> Unit,
     onShowLog: () -> Unit,
     onShowMenu: () -> Unit,
+    modifier: Modifier,
 ) {
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(
             state.title ?: stringResource(R.string.battle_untitled),
             modifier = Modifier.weight(1f),
@@ -210,15 +252,44 @@ private fun Header(
 }
 
 /**
+ * Fills the height it's given, and scrolls when [content] needs more. The content is measured by its
+ * intrinsic height, so nothing lazy, and no `BoxWithConstraints`, may go inside. [content] gets the area's height.
+ */
+@Composable
+private fun ColumnScope.ScrollArea(
+    state: ScrollState,
+    position: ScrollAreaPosition,
+    content: @Composable ColumnScope.(areaHeight: Dp) -> Unit,
+) {
+    BoxWithConstraints(Modifier.weight(1f)) {
+        val areaHeight = maxHeight
+        Column(
+            modifier =
+                Modifier
+                    .testTag(TestTags.BATTLE_SCROLL_AREA)
+                    .verticalScroll(state)
+                    .then(position.content)
+                    .remembersFocusBehindDialogs()
+                    // At least the space there is, which the weights inside share out, or what the content needs.
+                    .heightIn(min = areaHeight)
+                    .height(IntrinsicSize.Min),
+            verticalArrangement = Arrangement.spacedBy(ITEM_SPACING),
+        ) { content(areaHeight) }
+    }
+}
+
+/**
  * The moves of [slot] (the slot being decided, or while waiting the first one, greyed out). In doubles a
  * prompt names whose move it is, Back returns to the previous slot, and a move that needs a target
- * opens the target picker in place of the moves.
+ * opens the target picker in place of the moves. Everything but the buttons at the bottom is in a [ScrollArea],
+ * whose place is up to [ScrollAreaPosition].
  */
 @Composable
 private fun ColumnScope.ChooseOrWait(
     state: BattleUiState,
     slot: SlotUi?,
     draft: TurnDraft,
+    scroll: ScrollState,
     onAction: (UserAction) -> Unit,
     onPick: (SlotChoice) -> Unit,
     onBack: () -> Unit,
@@ -231,44 +302,87 @@ private fun ColumnScope.ChooseOrWait(
     var aimingSlot by rememberSaveable(state.roomId, state.turn, slot?.position) { mutableStateOf<Int?>(null) }
     val choosing = state.phase == BattlePhase.Choose && slot != null
     val gimmicks = draft.gimmicks.takeIf { choosing }.orEmpty()
+    val usedGimmick = gimmick?.takeIf { picked -> gimmicks.any { it.gimmick == picked } }
+    val moves = slot?.movesWith(usedGimmick).orEmpty()
     val useMove: (MoveButton, TargetLoc?) -> Unit = { move, target ->
         aimingSlot = null
-        onPick(SlotChoice.Move(move.slot, target, gimmick = gimmick?.takeIf { picked -> gimmicks.any { it.gimmick == picked } }))
+        onPick(SlotChoice.Move(move.slot, target, gimmick = usedGimmick))
     }
 
-    val aimed = slot?.moves?.firstOrNull { it.slot == aimingSlot }
-    if (state.phase == BattlePhase.Waiting) WaitingStatus(state, onAction)
-    if (choosing && state.slots.size > 1) {
-        // While aiming, the picker's own Back is the way out, so the slot's Back isn't offered too.
-        val canGoBack = draft.canGoBack && aimed == null
-        SlotHeader(stringResource(R.string.battle_slot_prompt, slot.species), canGoBack, onBack, TestTags.BATTLE_SLOT_PROMPT)
-        // Our commanding Tatsugiri passes on its own; say why it never gets a turn to choose.
-        state.slots.firstOrNull { it.commanding && it.position != slot.position }?.let { commander ->
-            Text(
-                stringResource(R.string.battle_commanding, commander.species, slot.species),
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.testTag(TestTags.BATTLE_COMMANDING),
+    val aimed = moves.firstOrNull { it.slot == aimingSlot }
+    val scope = rememberCoroutineScope()
+    val decision = Decision(state.roomId, state.turn, state.phase, slot?.position, aiming = aimed != null)
+    val position = rememberScrollAreaPosition(scroll, state.error, decision)
+    ScrollArea(scroll, position) { areaHeight ->
+        state.error?.let { ErrorText(it, maxHeight = minOf(MAX_ERROR_HEIGHT, areaHeight)) }
+        if (state.phase == BattlePhase.Waiting) WaitingStatus(state, onAction)
+        if (choosing && state.slots.size > 1) {
+            // While aiming, the picker's own Back is the way out, so the slot's Back isn't offered too.
+            val canGoBack = draft.canGoBack && aimed == null
+            SlotHeader(stringResource(R.string.battle_slot_prompt, slot.species), canGoBack, onBack, TestTags.BATTLE_SLOT_PROMPT)
+            CommandingNote(state.slots, slot)
+        }
+        if (aimed != null) {
+            TargetPicker(aimed, onTarget = { target -> useMove(aimed, target) })
+        } else {
+            GimmickChips(gimmicks, picked = gimmick, onPick = { gimmick = it })
+            MoveGrid(
+                moves = moves,
+                doubles = state.slots.size > 1,
+                modifier = Modifier.weight(1f),
+                onChoose = { moveSlot ->
+                    val move = moves.firstOrNull { it.slot == moveSlot }
+                    when {
+                        move == null -> Unit
+                        move.targets.isEmpty() -> useMove(move, null)
+                        else -> aimingSlot = moveSlot
+                    }
+                },
+                onDescribe = onDescribe,
             )
         }
     }
-    if (aimed != null) {
-        TargetPicker(aimed, onTarget = { target -> useMove(aimed, target) }, onCancel = { aimingSlot = null })
-        return
+    // As in the header: what's below the last control, such as a greyed-out target, shows on the way out.
+    Box(Modifier.onFocusEntered { scope.launch { scroll.animateScrollTo(scroll.maxValue) } }) {
+        if (aimed != null) {
+            BackButton(onBack = { aimingSlot = null }, testTag = TestTags.BATTLE_TARGET_CANCEL)
+        } else {
+            PartyAndForfeit(onShowParty, onForfeit)
+        }
     }
-    GimmickChips(gimmicks, picked = gimmick, onPick = { gimmick = it })
-    MoveGrid(
-        moves = slot?.moves.orEmpty(),
-        modifier = Modifier.weight(1f),
-        onChoose = { moveSlot ->
-            val move = slot?.moves?.firstOrNull { it.slot == moveSlot }
-            when {
-                move == null -> Unit
-                move.targets.isEmpty() -> useMove(move, null)
-                else -> aimingSlot = moveSlot
-            }
-        },
-        onDescribe = onDescribe,
+}
+
+/** What the player is deciding; when it changes, the [ScrollArea] starts over, unless a control in it has focus. */
+private data class Decision(
+    val roomId: String,
+    val turn: Int,
+    val phase: BattlePhase,
+    val position: Int?,
+    val aiming: Boolean,
+)
+
+/** Calls [onEntered] when one of the controls inside takes focus from outside, not when it moves between them. */
+private fun Modifier.onFocusEntered(onEntered: () -> Unit): Modifier = onFocusChanged { if (it.hasFocus) onEntered() }
+
+/** Why our commanding Tatsugiri never gets a turn to choose: it passes on its own while [choosing] decides. */
+@Composable
+private fun CommandingNote(
+    slots: List<SlotUi>,
+    choosing: SlotUi,
+) {
+    val commander = slots.firstOrNull { it.commanding && it.position != choosing.position } ?: return
+    Text(
+        stringResource(R.string.battle_commanding, commander.species, choosing.species),
+        style = MaterialTheme.typography.bodyMedium,
+        modifier = Modifier.testTag(TestTags.BATTLE_COMMANDING),
     )
+}
+
+@Composable
+private fun PartyAndForfeit(
+    onShowParty: () -> Unit,
+    onForfeit: () -> Unit,
+) {
     Row(horizontalArrangement = Arrangement.spacedBy(ITEM_SPACING)) {
         OutlinedButton(onClick = onShowParty, modifier = Modifier.weight(1f).testTag(TestTags.BATTLE_PARTY).focusRing()) {
             Text(stringResource(R.string.battle_party))
@@ -333,6 +447,7 @@ internal fun WaitingStatus(
 @Composable
 private fun MoveGrid(
     moves: List<MoveButton>,
+    doubles: Boolean,
     modifier: Modifier,
     onChoose: (slot: Int) -> Unit,
     onDescribe: (slot: Int) -> Unit,
@@ -343,6 +458,7 @@ private fun MoveGrid(
                 row.forEach { move ->
                     MoveTile(
                         move = move,
+                        doubles = doubles,
                         modifier = Modifier.weight(1f).fillMaxSize(),
                         onChoose = { onChoose(move.slot) },
                         onDescribe = { onDescribe(move.slot) },
@@ -357,6 +473,7 @@ private fun MoveGrid(
 @Composable
 private fun MoveTile(
     move: MoveButton,
+    doubles: Boolean,
     modifier: Modifier,
     onChoose: () -> Unit,
     onDescribe: () -> Unit,
@@ -372,12 +489,17 @@ private fun MoveTile(
                 .focusRing(MaterialTheme.shapes.extraLarge)
                 .combinedClickable(onClick = { if (move.enabled) onChoose() }, onLongClick = onDescribe),
     ) {
-        Column(verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(
+            modifier = Modifier.padding(vertical = TILE_PADDING),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
             Text(move.name, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             move.info?.let { info ->
                 val power = info.basePower.takeIf { it > 0 }?.toString() ?: stringResource(R.string.move_no_value)
                 Text(stringResource(R.string.move_tile_type_power, info.type, power), style = MaterialTheme.typography.bodySmall)
             }
+            FoesEffectivenessText(move.foes, doubles)
             Text(stringResource(R.string.battle_move_pp, move.pp, move.maxPp), style = MaterialTheme.typography.bodySmall)
         }
     }
@@ -398,6 +520,9 @@ private fun BoxScope.MoveInfoDialog(
                     if (info.priority != 0) Text(stringResource(R.string.move_priority, info.priority))
                 }
                 Text(move.info?.description?.takeIf { it.isNotEmpty() } ?: stringResource(R.string.move_no_description))
+                if (move.info?.isStatus == false) {
+                    Text(stringResource(R.string.move_effectiveness_note), style = MaterialTheme.typography.bodySmall)
+                }
                 move.disabledReason?.let { Text(stringResource(R.string.move_disabled, it), color = MaterialTheme.colorScheme.error) }
             }
         },
@@ -465,13 +590,12 @@ private fun SlotHeader(
 
 /**
  * Where to aim [move]: the opponent's side on top, ours below, each laid out left to right as on the
- * field. Empty and fainted positions are greyed out.
+ * field. Empty and fainted positions are greyed out. The way back is drawn apart, below the scrolling part.
  */
 @Composable
 private fun ColumnScope.TargetPicker(
     move: MoveButton,
     onTarget: (TargetLoc) -> Unit,
-    onCancel: () -> Unit,
 ) {
     Text(
         stringResource(R.string.battle_pick_target, move.name),
@@ -497,13 +621,17 @@ private fun ColumnScope.TargetPicker(
                                     .fillMaxSize()
                                     .testTag(TestTags.target(option.target))
                                     .focusRing(),
-                        ) { Text(targetLabel(option)) }
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(targetLabel(option))
+                                EffectivenessText(option.effectiveness)
+                            }
+                        }
                     }
                 }
             }
         }
     }
-    BackButton(onBack = onCancel, testTag = TestTags.BATTLE_TARGET_CANCEL)
 }
 
 /** e.g. "Garchomp (foe, right)"; "Empty" names a position nobody has entered. */

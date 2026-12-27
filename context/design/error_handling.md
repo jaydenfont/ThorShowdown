@@ -95,6 +95,8 @@ public object ServerText {
     public fun fromSystemMessage(message: String): String?
     /** [text] as the server sent it, only cut to the same limit. For battle errors. */
     public fun limited(text: String): String
+    /** [name] on one line and at most 64 characters long. For names inside a layout; only for showing. */
+    public fun limitedName(name: String): String
 }
 ```
 
@@ -178,7 +180,10 @@ waiting. Every battle error is logged at `WARNING` with its text.
 `BattleUiState.error` is `serverWarning` and `lastError`, joined by a line break when both are set, in red
 under the battle header. The server's text is shown as sent, with its `[Unavailable choice]` prefix, except that
 `SessionManager` cuts each to the 2,000 characters `ServerText` allows (`ServerText.limited`). Beyond 96 dp the text
-scrolls by touch and with the D-pad, so it can't push the moves and buttons off the screen.
+scrolls by touch and with the D-pad. While choosing, aiming or waiting, the error is the first thing in the battle
+menu's scroll area (#49, [battle_menu.md](battle_menu.md#layout)): it scrolls away with the moves when the screen runs out
+of height, a new one scrolls back into view (with the D-pad, only as far as the selected control stays visible), and its limit is the area's height if that is less than 96 dp. On the party, forced-switch, log, team
+preview and finished screens it stays fixed under the header.
 
 ## The banner (`app/ui`)
 
@@ -363,8 +368,11 @@ Exported: 2026-12-25T19:32:05.754Z
 | What | Limit |
 |---|---|
 | Server text | 2,000 characters |
+| Names of the active Pokémon, moves, targets and Tera types while choosing, aiming or waiting, and in the prompts that name the Pokémon to replace (#49) | 64 characters on one line, the last one `…`. The longest bundled move name has 27. Names on the party's cards (also in a forced switch) and in team preview aren't limited |
+| Moves in the battle menu | 24, the most the server's "Max Move Count" rule allows (4 without it); the rest aren't shown |
+| Positions in the battle menu | 3, the most any battle has (triples). With more, nothing can be chosen, because a turn needs a choice for each: a move request shows no moves, only Party and Forfeit, and a forced switch shows the party without Switch in ([battle_menu.md](battle_menu.md#layout)) |
 | Notices waiting | 10, the same content only once |
-| Banner text, battle error | 96 dp high, then it scrolls |
+| Banner text, battle error | 96 dp high, then it scrolls (the error also at the height of the battle menu's scroll area, if less) |
 | Diagnostic log | 2 files of 512 KiB |
 | Crash entry | 5 causes, 30 stack frames each |
 | Logcat piece | 1,000 characters |
@@ -376,9 +384,10 @@ Exported: 2026-12-25T19:32:05.754Z
 | Protocol library | `ServerTextTest`, `CommandsRedactionTest`, `ProtocolParserTest`, `ShowdownClientTest` |
 | Messages | `NoticeBoardTest`, `ShowdownRepositoryNoticesTest`, `ShowdownRepositorySearchTest`, `GameViewModelNoticeTest` |
 | Refused choices | `SessionManagerTest`, `BattleUiStateTest` |
+| Oversized requests | `ServerTextTest`, `BattleUiStateDoublesTest`, `OversizedRequestTest` (instrumented: raw lines to the laid-out screen) |
 | Storage | `ResettingDataStoreTest`, `LocalDataSourceTest`, `ShowdownRepositoryStorageTest` (real DataStores on damaged files), `StorageNoticeTextTest` (the text of each case), `KeystoreCredentialStoreTest` (instrumented) |
 | Logging | `DiagnosticsPrivacyTest` (a whole session, then a search of the file for every private value), `DiagnosticsTrackerTest`, `FileDiagnosticLogTest`, `CrashRecorderTest`, `ProtocolTraceTest`, `DataStoreTeamStoreTest` |
 | Sharing | `GameViewModelShareLogTest`; the sheet by hand |
-| Buttons | `GamepadFocusTest` (instrumented): the banner, its scrolling, the Share log dialog |
-| Layout | `PresentationBottomScreenTest` (instrumented, on the second display): the menu fits, a very long battle error leaves room for the controls, and the login form and import dialog work with the keyboard open |
+| Buttons | `GamepadFocusTest` (instrumented): the banner, its scrolling, the Share log dialog, a long and a short battle error in the scroll area |
+| Layout | `PresentationBottomScreenTest` (instrumented, on the second display): the menu fits, a very long battle error leaves room for the controls, and the login form and import dialog work with the keyboard open; `BattleScreenLayoutTest` (instrumented): moves and targets stay readable with every banner and error length, and a new error is shown; `ScrollAreaPositionTest`: what counts as new |
 | Workflow | `SearchAndCancel` (`SearchRefused`, `NoticeShown`), `BattleTurn` (`MoveRefused`) |

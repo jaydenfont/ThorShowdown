@@ -13,6 +13,7 @@ import com.example.thorshowdown.fakes.FakeMoveDex
 import com.example.thorshowdown.fakes.FakePasteFetcher
 import com.example.thorshowdown.fakes.FakeShowdownClient
 import com.example.thorshowdown.fakes.FakeTeamStore
+import com.example.thorshowdown.fakes.FakeTypeDex
 import com.example.thorshowdown.fakes.FakeWebSession
 import com.example.thorshowdown.fakes.MainDispatcherRule
 import com.example.thorshowdown.teams.TeamImporter
@@ -52,7 +53,7 @@ class GameViewModelShareLogTest {
         )
 
     /** Created in the test, once the main dispatcher is in place. */
-    private val viewModel by lazy { GameViewModel(repository, FakeMoveDex(), FakeItemDex(), FakeAbilityDex()) }
+    private val viewModel by lazy { GameViewModel(repository, FakeMoveDex(), FakeItemDex(), FakeAbilityDex(), FakeTypeDex()) }
 
     @After
     fun cancelEventCollection() {

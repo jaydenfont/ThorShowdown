@@ -8,7 +8,8 @@ Kotlin + Jetpack Compose. Modules:
 - `teams/`: pure-Kotlin JVM library for importing and packing teams (export text, PokePaste)
   (see `context/design/team_selection.md`).
 - `tools/`: JVM build tools, run by hand (not part of the app). `generateMoveData` regenerates
-  `app/src/main/assets/data/moves.json` from the Showdown server repo (MIT).
+  `moves.json`, `items.json`, `abilities.json` and `types.json` in `app/src/main/assets/data/` from the
+  Showdown server repo (MIT).
 
 
 ## Context docs (read first)
@@ -49,7 +50,7 @@ Kotlin + Jetpack Compose. Modules:
 - Instrumented tests (Keystore, DataStore; manual, needs the emulator, never in CI). Set
   `ANDROID_SERIAL=emulator-5554` first so they don't run on a plugged-in Thor:
   `.\gradlew.bat :app:connectedDebugAndroidTest`
-- Regenerate bundled move data (manual, needs network): `.\gradlew.bat :tools:generateMoveData`
+- Regenerate bundled move, item, ability and type data (manual, needs network): `.\gradlew.bat :tools:generateMoveData`
 - Workflow tests (manual, emulator only, never in CI): `.\gradlew.bat :tools:qaRun`
   (one scenario: `-Pscenarios=Login`; the Thor itself: `-Pserial=<serial> -PallowDevice=true`, screens awake and no PIN). Runs `e2e/qa/scenarios/*` against a fake server, captures
   both screens, video and logcat, and writes `qa-runs/<timestamp>/report.html`. Re-render after a

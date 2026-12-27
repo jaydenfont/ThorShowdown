@@ -11,6 +11,7 @@ import com.example.thorshowdown.fakes.FakeMoveDex
 import com.example.thorshowdown.fakes.FakePasteFetcher
 import com.example.thorshowdown.fakes.FakeShowdownClient
 import com.example.thorshowdown.fakes.FakeTeamStore
+import com.example.thorshowdown.fakes.FakeTypeDex
 import com.example.thorshowdown.fakes.FakeWebSession
 import com.example.thorshowdown.fakes.MainDispatcherRule
 import com.example.thorshowdown.showdown.RoomType
@@ -220,6 +221,7 @@ class GameViewModelNavigationTest {
             FakeMoveDex(),
             FakeItemDex(),
             FakeAbilityDex(),
+            FakeTypeDex(),
         ).also { it.onAction(UserAction.LogIn(FakeShowdownClient.USERNAME, PASSWORD)) }
 
     private companion object {

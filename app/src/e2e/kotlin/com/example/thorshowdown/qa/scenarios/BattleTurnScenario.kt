@@ -49,6 +49,10 @@ class BattleTurnScenario {
 
             Fixture.TurnOne.pushTo(qa.server)
             qa.battle.assertMovesShown(count = MOVE_COUNT)
+            qa.battle.assertMoveShows(SHADOW_BALL, "2× super effective")
+            qa.battle.assertMoveShows(SLUDGE_WAVE, "½× not very effective")
+            qa.battle.assertMoveShows(FOCUS_BLAST, "0× no effect")
+            qa.battle.assertMoveHasNoEffectiveness(NASTY_PLOT)
             qa.checkpoint(BattleTurnCheckpoint.MovesShown)
 
             qa.battle.chooseMove(1)
@@ -84,6 +88,10 @@ class BattleTurnScenario {
             qa.server.awaitSent(SWITCH_TO_LANDORUS)
             Fixture.TurnTwo.pushTo(qa.server)
             qa.battle.assertMovesShown(count = MOVE_COUNT)
+            qa.battle.assertMoveShows(EARTHQUAKE, "1× neutral")
+            qa.battle.assertMoveShows(U_TURN, "½× not very effective")
+            qa.battle.assertMoveHasNoEffectiveness(STEALTH_ROCK)
+            qa.battle.assertMoveShows(STONE_EDGE, "1× neutral")
             qa.checkpoint(BattleTurnCheckpoint.TurnTwo)
 
             qa.battle.openLog()
@@ -124,6 +132,18 @@ class BattleTurnScenario {
     private companion object {
         const val MOVE_COUNT = 4
         const val TEAM_SIZE = 6
+
+        /** Gengar's moves, against Dragapult. */
+        const val SHADOW_BALL = 1
+        const val SLUDGE_WAVE = 2
+        const val FOCUS_BLAST = 3
+        const val NASTY_PLOT = 4
+
+        /** Landorus-Therian's moves. */
+        const val EARTHQUAKE = 1
+        const val U_TURN = 2
+        const val STEALTH_ROCK = 3
+        const val STONE_EDGE = 4
         const val GENGAR = 1
         const val TEAM_GENGAR_LEADS = "/choose team 1"
         const val LUCARIO = 2
@@ -131,7 +151,6 @@ class BattleTurnScenario {
         /** The server lists the active Pokémon first, so after Lucario came in Landorus is third. */
         const val LANDORUS_AFTER_FAINT = 3
         const val MOVE_1 = "/choose move 1"
-        const val FOCUS_BLAST = 3
         const val MOVE_FOCUS_BLAST = "/choose move 3"
         const val MOVE_REFUSED_REASON = "Gengar's Focus Blast is disabled"
         const val UNDO = "/choose undo"

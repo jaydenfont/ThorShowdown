@@ -163,6 +163,29 @@ private class HostScope(
             .focusGroup()
 }
 
+/**
+ * For a scrolling part of a [DialogHostScope.behindDialogs] layout, whose restorer can't see past the scroll:
+ * a group that remembers its focused control when a dialog takes focus, and gives it back when focus is
+ * requested after the dialog closes. The D-pad leaves and enters by position as usual. Put it inside the scroll.
+ */
+@Composable
+internal fun Modifier.remembersFocusBehindDialogs(): Modifier {
+    val group = remember { FocusRequester() }
+    var leftForDialog by remember { mutableStateOf(false) }
+    return focusRequester(group)
+        .focusProperties {
+            // Only a request (a dialog taking focus, or its host asking for it back) moves in the Enter direction.
+            onExit = {
+                leftForDialog = requestedFocusDirection == FocusDirection.Enter
+                if (leftForDialog) group.saveFocusedChild()
+            }
+            onEnter = {
+                if (leftForDialog && requestedFocusDirection == FocusDirection.Enter) group.restoreFocusedChild()
+                leftForDialog = false
+            }
+        }.focusGroup()
+}
+
 /** Registers this dialog with its host while it's shown; returns whether it's the one on top. */
 @Composable
 private fun rememberOnTop(): Boolean {

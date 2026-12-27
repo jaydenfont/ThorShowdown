@@ -36,13 +36,22 @@ class DoublesTurnScenario {
             Fixture.DoublesTurnOne.pushTo(qa.server)
             qa.battle.assertSlotPrompt(GHOLDENGO)
             qa.battle.assertMovesShown(count = MOVE_COUNT)
+            qa.battle.assertMoveShows(MAKE_IT_RAIN, "Left 1× · Right 1×")
+            qa.battle.assertMoveShows(SHADOW_BALL, "Left 0× · Right 1×")
+            qa.battle.assertMoveHasNoEffectiveness(NASTY_PLOT)
+            qa.battle.assertMoveHasNoEffectiveness(PROTECT)
             qa.checkpoint(DoublesTurnCheckpoint.FirstSlot)
 
             qa.battle.chooseMove(SHADOW_BALL)
             qa.battle.assertTargets(enabled = listOf(GARCHOMP, FARIGIRAF, AMOONGUSS))
+            qa.battle.assertTargetLabel(FARIGIRAF, NO_EFFECT)
+            qa.battle.assertTargetLabel(GARCHOMP, NEUTRAL)
+            qa.battle.assertTargetLabel(AMOONGUSS, NEUTRAL)
             qa.checkpoint(DoublesTurnCheckpoint.TargetPicker)
             qa.battle.chooseTarget(GARCHOMP)
             qa.battle.assertSlotPrompt(AMOONGUSS_NAME)
+            qa.battle.assertMoveShows(POLLEN_PUFF, "Left 2× · Right 1×")
+            listOf(SPORE, RAGE_POWDER, PROTECT).forEach(qa.battle::assertMoveHasNoEffectiveness)
             qa.checkpoint(DoublesTurnCheckpoint.SecondSlot)
 
             qa.battle.openParty()
@@ -62,6 +71,7 @@ class DoublesTurnScenario {
             qa.battle.chooseMove(SPORE)
             qa.battle.assertTargets(enabled = listOf(GARCHOMP, FARIGIRAF, GHOLDENGO_ALLY))
             qa.battle.assertNoSlotBack()
+            listOf(GARCHOMP, FARIGIRAF, GHOLDENGO_ALLY).forEach(qa.battle::assertTargetHasNoEffectiveness)
             qa.checkpoint(DoublesTurnCheckpoint.SecondTargetPicker)
             qa.battle.chooseTarget(FARIGIRAF)
             qa.server.awaitSent(TURN_ONE)
@@ -87,6 +97,9 @@ class DoublesTurnScenario {
             qa.battle.chooseMove(WOOD_HAMMER)
             qa.battle.assertTargets(enabled = listOf(FOE_RIGHT, FOE_LEFT), disabled = listOf(AMOONGUSS))
             qa.battle.assertTargetLabel(FOE_LEFT, GARCHOMP_SWAPPED)
+            qa.battle.assertTargetLabel(FOE_LEFT, NEUTRAL)
+            qa.battle.assertTargetLabel(FOE_RIGHT, NEUTRAL)
+            qa.battle.assertTargetHasNoEffectiveness(AMOONGUSS)
             qa.checkpoint(DoublesTurnCheckpoint.SwappedTargets)
             qa.battle.chooseTarget(FOE_LEFT)
             qa.server.awaitSent(WOOD_HAMMER_LEFT)
@@ -96,6 +109,8 @@ class DoublesTurnScenario {
             qa.battle.chooseMove(WOOD_HAMMER)
             qa.battle.assertTargets(enabled = listOf(FOE_RIGHT, FOE_LEFT), disabled = listOf(AMOONGUSS))
             qa.battle.assertTargetLabel(FOE_RIGHT, TATSUGIRI_COMMANDING)
+            qa.battle.assertTargetLabel(FOE_LEFT, SUPER_EFFECTIVE)
+            qa.battle.assertTargetHasNoEffectiveness(FOE_RIGHT)
             qa.checkpoint(DoublesTurnCheckpoint.CommandingTarget)
             qa.battle.cancelTarget()
             qa.battle.assertSlotPrompt(RILLABOOM_NAME)
@@ -122,7 +137,16 @@ class DoublesTurnScenario {
         const val AMOONGUSS_NAME = "Amoonguss"
         const val MAKE_IT_RAIN = 1
         const val SHADOW_BALL = 2
+        const val NASTY_PLOT = 3
         const val SPORE = 1
+        const val RAGE_POWDER = 2
+        const val POLLEN_PUFF = 3
+
+        /** Gholdengo's and Amoonguss's last move. */
+        const val PROTECT = 4
+        const val NO_EFFECT = "0× no effect"
+        const val NEUTRAL = "1× neutral"
+        const val SUPER_EFFECTIVE = "2× super effective"
         val GARCHOMP = TargetLoc.foe(1)
         val FARIGIRAF = TargetLoc.foe(2)
         val AMOONGUSS = TargetLoc.ally(2)

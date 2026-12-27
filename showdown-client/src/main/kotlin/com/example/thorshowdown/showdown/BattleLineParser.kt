@@ -50,6 +50,9 @@ internal object BattleLineParser {
             Protocol.MessageType.FORME_CHANGE to { room, type, fields -> formeChanged(room, fields, permanent = false) },
             Protocol.MessageType.REPLACE to { room, type, fields -> illusionEnded(room, fields) },
             Protocol.MessageType.ACTIVATE to { room, type, fields -> activated(room, fields) },
+            Protocol.MessageType.START to { room, type, fields -> effectStarted(room, fields) },
+            Protocol.MessageType.END to { room, type, fields -> effectEnded(room, fields) },
+            Protocol.MessageType.TRANSFORM to { room, type, fields -> transformed(room, fields) },
             Protocol.MessageType.FAINT to
                 { room, type, fields -> fields.firstOrNull()?.let { ShowdownEvent.Fainted(room, PokemonRef.parse(it)) } },
         )
@@ -66,8 +69,18 @@ internal object BattleLineParser {
             PokemonDetails.parse(fields[1]),
             PokemonCondition.parse(fields[2]),
             dragged,
+            teraTypeIn(fields[1]),
         )
     }
+
+    /** The type in the details' `tera:TYPE`, sent once a Pokémon has Terastallized. */
+    private fun teraTypeIn(details: String): String? =
+        details
+            .split(DETAILS_SEPARATOR)
+            .map(String::trim)
+            .firstOrNull { it.startsWith(TERA_PREFIX) }
+            ?.removePrefix(TERA_PREFIX)
+            ?.takeIf { it.isNotBlank() }
 
     private fun moveUsed(
         roomId: String,
@@ -182,9 +195,42 @@ internal object BattleLineParser {
         fields: List<String>,
     ): ShowdownEvent.Activated? {
         if (fields.size < ACTIVATE_FIELDS || fields[0].isBlank()) return null
-        val of = tag(fields, OF_TAG)?.takeIf { it.isNotBlank() }?.let(PokemonRef::parse)
-        return ShowdownEvent.Activated(roomId, PokemonRef.parse(fields[0]), fields[1], of)
+        return ShowdownEvent.Activated(roomId, PokemonRef.parse(fields[0]), fields[1], otherPokemon(fields))
     }
+
+    private fun effectStarted(
+        roomId: String,
+        fields: List<String>,
+    ): ShowdownEvent.EffectStarted? {
+        if (!hasLeadingFields(fields, EFFECT_FIELDS)) return null
+        val detail = fields.getOrNull(2)?.takeIf { it.isNotBlank() && !TAG.matches(it) }
+        return ShowdownEvent.EffectStarted(roomId, PokemonRef.parse(fields[0]), fields[1], detail, otherPokemon(fields))
+    }
+
+    private fun effectEnded(
+        roomId: String,
+        fields: List<String>,
+    ): ShowdownEvent.EffectEnded? {
+        if (!hasLeadingFields(fields, EFFECT_FIELDS)) return null
+        return ShowdownEvent.EffectEnded(roomId, PokemonRef.parse(fields[0]), fields[1])
+    }
+
+    private fun transformed(
+        roomId: String,
+        fields: List<String>,
+    ): ShowdownEvent.Transformed? {
+        if (!hasLeadingFields(fields, TRANSFORM_FIELDS)) return null
+        return ShowdownEvent.Transformed(roomId, PokemonRef.parse(fields[0]), PokemonRef.parse(fields[1]))
+    }
+
+    /** Whether the first [count] fields are there, with none blank or a tag. */
+    private fun hasLeadingFields(
+        fields: List<String>,
+        count: Int,
+    ): Boolean = fields.size >= count && fields.take(count).none { it.isBlank() || TAG.matches(it) }
+
+    /** The Pokémon in the `[of]` tag, if any. */
+    private fun otherPokemon(fields: List<String>): PokemonRef? = tag(fields, OF_TAG)?.takeIf { it.isNotBlank() }?.let(PokemonRef::parse)
 
     private fun statusOf(code: String): Status? = Status.entries.firstOrNull { it.code == code }
 
@@ -217,4 +263,8 @@ internal object BattleLineParser {
     private const val SWAP_FIELDS = 2
     private const val FORME_FIELDS = 2
     private const val ACTIVATE_FIELDS = 2
+    private const val EFFECT_FIELDS = 2
+    private const val TRANSFORM_FIELDS = 2
+    private const val DETAILS_SEPARATOR = ","
+    private const val TERA_PREFIX = "tera:"
 }

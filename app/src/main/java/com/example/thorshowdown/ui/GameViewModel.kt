@@ -20,6 +20,8 @@ import com.example.thorshowdown.data.moves.MoveDex
 import com.example.thorshowdown.data.moves.MoveInfo
 import com.example.thorshowdown.data.names.AbilityDex
 import com.example.thorshowdown.data.names.ItemDex
+import com.example.thorshowdown.data.types.TypeData
+import com.example.thorshowdown.data.types.TypeDex
 import com.example.thorshowdown.showdown.SlotChoice
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -168,6 +170,7 @@ private data class DexNames(
     val moves: Map<String, MoveInfo>,
     val items: Map<String, String>,
     val abilities: Map<String, String>,
+    val types: TypeData,
 )
 
 /** What the bottom screen is set to show, besides the repository's state. */
@@ -181,7 +184,8 @@ private fun dexNames(
     moveDex: MoveDex,
     itemDex: ItemDex,
     abilityDex: AbilityDex,
-) = combine(moveDex.moves, itemDex.names, abilityDex.names, ::DexNames)
+    typeDex: TypeDex,
+) = combine(moveDex.moves, itemDex.names, abilityDex.names, typeDex.types, ::DexNames)
 
 /** What shows over or instead of the screens: the login, whether its connection is being got back, and the notices. */
 private data class Account(
@@ -207,6 +211,7 @@ class GameViewModel(
     moveDex: MoveDex,
     itemDex: ItemDex,
     abilityDex: AbilityDex,
+    typeDex: TypeDex,
 ) : ViewModel() {
     /** Set once the user declines the saved login; UI-only, so it lives here and not in the repository. */
     private val useDifferentAccount = MutableStateFlow(false)
@@ -241,7 +246,7 @@ class GameViewModel(
             useDifferentAccount,
             menuInputs(repository),
             repository.sessions,
-            combine(dexNames(moveDex, itemDex, abilityDex), destination, teamImport, ::Look),
+            combine(dexNames(moveDex, itemDex, abilityDex, typeDex), destination, teamImport, ::Look),
         ) { account, declined, menuInputs, sessions, look ->
             val state = account.login
             val login = LoginUiState.from(state, declined)
@@ -265,7 +270,7 @@ class GameViewModel(
             where == Destination.Teams ->
                 BottomUiState(login, teams = TeamsUiState.from(menuInputs.teams, menuInputs.formats, look.teamImport))
             where == null && current != null ->
-                BottomUiState(login, battle = BattleUiState.from(current, dex.moves, dex.items, dex.abilities))
+                BottomUiState(login, battle = BattleUiState.from(current, dex.moves, dex.items, dex.abilities, dex.types))
             else ->
                 BottomUiState(
                     login,
@@ -384,7 +389,7 @@ class GameViewModel(
             viewModelFactory {
                 initializer {
                     val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as ThorShowdownApp
-                    GameViewModel(app.repository, app.moveDex, app.itemDex, app.abilityDex)
+                    GameViewModel(app.repository, app.moveDex, app.itemDex, app.abilityDex, app.typeDex)
                 }
             }
     }

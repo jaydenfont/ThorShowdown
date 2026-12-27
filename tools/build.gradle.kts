@@ -29,11 +29,11 @@ application {
 }
 
 /**
- * Regenerates the app's bundled move, item and ability data from Showdown's published data (needs network).
+ * Regenerates the app's bundled move, type, item and ability data from Showdown's published data (needs network).
  * Run by hand after new moves are released; never part of the build or CI.
  */
 tasks.register<JavaExec>("generateMoveData") {
-    description = "Downloads Showdown's data and writes moves.json, items.json and abilities.json to app/src/main/assets/data."
+    description = "Downloads Showdown's data and writes moves.json, types.json, items.json and abilities.json to app/src/main/assets/data."
     group = "tools"
     classpath = sourceSets.main.get().runtimeClasspath
     mainClass.set(application.mainClass)

@@ -6,6 +6,10 @@ package com.example.thorshowdown.showdown
  */
 public object ServerText {
     private const val MAX_LENGTH = 2_000
+
+    /** More than twice the longest name in the game ("Menacing Moonraze Maelstrom", 27). */
+    private const val MAX_NAME_LENGTH = 64
+    private const val SPACE = ' '
     private const val ELLIPSIS = "…"
     private const val LINE_BREAK = '\n'
 
@@ -52,9 +56,31 @@ public object ServerText {
     }
 
     /** [text] as the server sent it, cut to the length every server text is limited to. For battle errors. */
-    public fun limited(text: String): String {
-        if (text.length <= MAX_LENGTH) return text
-        val kept = text.take(MAX_LENGTH - ELLIPSIS.length)
+    public fun limited(text: String): String = cut(text, MAX_LENGTH)
+
+    /**
+     * [name] on one line and at most 64 characters long, for the name of a Pokémon, move or type inside a
+     * layout. Real names stay as they are. Only for showing: look things up by the name as sent.
+     */
+    public fun limitedName(name: String): String = cut(onOneLine(name), MAX_NAME_LENGTH)
+
+    /** Every run of white space, line breaks and control characters becomes one space, and none at the ends. */
+    private fun onOneLine(text: String): String =
+        buildString {
+            text.forEach { character ->
+                when {
+                    !character.isWhitespace() && !character.isISOControl() -> append(character)
+                    isNotEmpty() && last() != SPACE -> append(SPACE)
+                }
+            }
+        }.trimEnd()
+
+    private fun cut(
+        text: String,
+        maxLength: Int,
+    ): String {
+        if (text.length <= maxLength) return text
+        val kept = text.take(maxLength - ELLIPSIS.length)
         val withoutHalfCharacter = if (kept.last().isHighSurrogate()) kept.dropLast(1) else kept
         return withoutHalfCharacter + ELLIPSIS
     }

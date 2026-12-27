@@ -14,6 +14,7 @@ import com.example.thorshowdown.fakes.FakeShowdownClient
 import com.example.thorshowdown.fakes.FakeShowdownClient.RoomCommand
 import com.example.thorshowdown.fakes.FakeShowdownClient.SearchCommand
 import com.example.thorshowdown.fakes.FakeTeamStore
+import com.example.thorshowdown.fakes.FakeTypeDex
 import com.example.thorshowdown.fakes.FakeWebSession
 import com.example.thorshowdown.fakes.MainDispatcherRule
 import com.example.thorshowdown.showdown.FormatInfo
@@ -178,6 +179,7 @@ class GameViewModelMenuTest {
             FakeMoveDex(),
             FakeItemDex(),
             FakeAbilityDex(),
+            FakeTypeDex(),
         )
 
     private fun loggedInViewModel(): GameViewModel =

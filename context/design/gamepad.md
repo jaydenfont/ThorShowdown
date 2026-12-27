@@ -24,7 +24,8 @@ already do most of the work; the app only fills the gaps that show up without to
 | Predictive back could skip the key listener | `targetSdk` is 37, and from Android 16 an app targeting it gets Back as an `OnBackInvokedCallback`, not a `KEYCODE_BACK` key, unless it opts out. The manifest sets `android:enableOnBackInvokedCallback="false"`, so B stays a key on the bottom screen and reaches `BackKeys`. |
 | Dialogs didn't hold focus | `InlineDialog` takes focus while the buttons are in use and keeps it: the D-pad can't move out (`onExit` cancels any move that isn't a focus request), the scrim isn't focusable (a tap detector, not `clickable`), and if focus lands elsewhere (the first press, a dialog over it closing) the dialog pulls it back. `OpenDialogs` (one per `DialogHost`) says which dialog is on top, so a format picker opened from the team import takes focus and Back over it. |
 | Focus could land behind a dialog | The `DialogHost` is modal for focus: the screen's content sits in `behindDialogs()`, which focus can't enter while any dialog is open. |
-| Closing a dialog lost your place | `behindDialogs()` also remembers the control that had focus (`focusRestorer`), and when the last dialog closes the host asks for focus back, so B on the forfeit dialog leaves focus on Forfeit. On a scrolling screen `behindDialogs()` goes inside `verticalScroll`; around it, the restorer lost the control and focus went to the first one (found in #11). |
+| Closing a dialog lost your place | `behindDialogs()` also remembers the control that had focus (`focusRestorer`), and when the last dialog closes the host asks for focus back, so B on the forfeit dialog leaves focus on Forfeit. On a scrolling screen `behindDialogs()` goes inside `verticalScroll`; around it, the restorer lost the control and focus went to the first one (found in #11). The battle menu can't do that, because its header and footer don't scroll, so its scrolling part adds `remembersFocusBehindDialogs()`: it saves its control when a dialog takes focus and gives it back when focus is requested again. D-pad moves don't trigger it, so Up from Party goes by position. |
+| Part of a scrolling battle menu could be out of reach (#49) | The scroll area ([battle_menu.md](battle_menu.md#layout)) is never a stop itself. Its controls scroll into view when focused, hidden ones before the footer. Text can't take focus, so entering the header scrolls the area to its top (a short error, the prompt) and entering the footer scrolls it to its end (greyed-out targets). A long error is a stop: Up / Down scroll it first, then focus moves on. A focused control stays in view when what's around it changes: the next slot's prompt, a new message, the countdown or the banner. A new message is shown beside it when both fit; otherwise the control wins and the message waits above. If the long error line itself had focus, the new text replaces it and focus is dropped. |
 | The reconnect overlay blocked touch only | While reconnecting, `BlocksInput` drops focus (forced, past the dialog's own guard), stops it entering the screen under the banner (`onEnter` cancels), and turns off every `ScreenBackHandler` below it (`LocalInputBlocked`), so only the banner's Log out can be reached and B does nothing. When it lifts, a dialog that was open takes focus back (the block is one of `holdsFocusWhen`'s keys), since the screen behind it can't. |
 | The notice banner (#11) | It never takes focus by itself, and an open dialog keeps focus when it appears. The D-pad reaches it from the screen below when no dialog is open, scrolls its text (`keyScrollable`), and A presses Dismiss, also while reconnecting. B doesn't dismiss it. |
 | Focus was hard to see | `Modifier.focusRing(shape)`: a 3 dp ring in the theme's primary color while the control has focus, on every button, chip, card and list row. A modifier node draws it, so a focus change redraws without recomposing. |
@@ -53,6 +54,8 @@ flowchart LR
     P -->|"DPAD_*, DPAD_CENTER"| C["Compose focus<br/>BottomScreen"]
     C --> FR["focusRing"]
     C --> BI["BlocksInput<br/>(reconnecting)"]
+    C --> SA["ScrollArea (battle menu)<br/>focused control in view,<br/>remembersFocusBehindDialogs"]
+    SA --> DH
     BI --> DH["DialogHost<br/>behindDialogs: no entry while open,<br/>focus restored on close"]
     DH --> ID["InlineDialog<br/>holds focus (OpenDialogs)"]
     C --> KS["keyScrollable"]
@@ -89,6 +92,28 @@ sequenceDiagram
     IM->>P: DPAD_CENTER
     P->>C: click
     C->>VM: onAction(ChooseTurn)
+```
+
+In a battle menu that is short of height (#49):
+
+```mermaid
+sequenceDiagram
+    actor P as Player (D-pad)
+    participant H as Header
+    participant A as Scroll area
+    participant E as Error line (long)
+    participant T as Tiles
+    participant F as Party / Forfeit
+    P->>H: Down
+    H->>E: focus
+    P->>E: Down (scrolls the error to its end first)
+    E->>T: focus moves to the chip or first tile
+    T->>A: bring me into view
+    P->>T: Down, Down
+    T->>F: focus Party
+    F->>A: scroll to the end
+    P->>F: Up ... up to the header
+    H->>A: scroll to the top
 ```
 
 ## Code
@@ -134,6 +159,10 @@ BlocksInput(blocked = reconnecting != null) { Content(state, onAction) }
   - Back closes only the dialog on top (also over another dialog), runs the screen's Back with nothing
     open, and does nothing while blocked.
   - on the real bottom screen (#11): the notice banner is reached, scrolled and dismissed, and doesn't take focus
-    from an open dialog or close with Back; a long battle error scrolls; the Share log dialog shares, cancels, closes with Back and hands focus back.
+    from an open dialog or close with Back; a long battle error scrolls; the Share log dialog shares, cancels, closes with Back and hands focus back;
+  - on a short battle screen (#49): the D-pad passes the error, chips, tiles or targets and the footer in order, with the
+    focused control in view; a long error is read to its last line first; the header shows a short error and Back a
+    greyed-out target; closing the move details returns to the scrolled tile, and Up from Party still goes by position;
+    a new message, the countdown and the banner leave the focused tile, target or Cancel choice in view.
 - `ForfeitAndLeave` (workflow test): the same on the real app, with key events injected into the bottom
   display (see [workflow_tests.md](workflow_tests.md)); also by hand on the Thor.

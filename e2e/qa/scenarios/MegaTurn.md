@@ -9,11 +9,11 @@ gimmick is offered any more.
 Test: `app/src/e2e/kotlin/.../qa/scenarios/MegaTurnScenario.kt`.
 
 ## MegaPicked
-- Bottom: header with "Turn 1"; the prompt "What will Charizard do?" with no Back; a row of two chips, "Mega Evolve" (picked: filled) and "Terastallize (Fire)" (not picked); Charizard's four move tiles (Heat Wave, Solar Beam, Air Slash, Protect), enabled; Party and Forfeit below. Nothing clipped or overlapping.
+- Bottom: header with "Turn 1"; the prompt "What will Charizard do?" with no Back; a row of two chips, "Mega Evolve" (picked: filled) and "Terastallize (Fire)" (not picked); Charizard's four move tiles (Heat Wave, Solar Beam, Air Slash, Protect), enabled. How they fare against Kingambit (left) and Garchomp (right): Heat Wave "Left 2× · Right ½×", Solar Beam and Air Slash "Left ½× · Right 1×", nothing on Protect; Party and Forfeit below. Nothing clipped or overlapping.
 - Top: the battle WebView for the room. The room is fake, so Showdown may show that it doesn't exist; it must not show Showdown's own move or switch buttons, header, chat or ads.
 
 ## PartnerTeraOnly
-- Bottom: the prompt "What will Metagross do?" with a Back button at its right; one chip, "Terastallize (Steel)", not picked, and no "Mega Evolve" chip (Charizard is Mega Evolving this turn); Metagross's four move tiles (Iron Head, Zen Headbutt, Bullet Punch, Protect).
+- Bottom: the prompt "What will Metagross do?" with a Back button at its right; one chip, "Terastallize (Steel)", not picked, and no "Mega Evolve" chip (Charizard is Mega Evolving this turn); Metagross's four move tiles (Iron Head, Zen Headbutt, Bullet Punch, Protect), with "Left ½× · Right 1×" on Iron Head and Bullet Punch, "Left 0× · Right 1×" on Zen Headbutt and nothing on Protect.
 - Top: as in MegaPicked.
 
 ## MegaLogged

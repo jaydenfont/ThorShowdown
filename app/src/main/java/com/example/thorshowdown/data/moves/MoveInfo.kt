@@ -4,7 +4,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-/** What the app knows about a move, from the bundled Showdown data. [accuracy] is null for moves that never miss. */
+private const val STATUS_CATEGORY = "Status"
+
+/**
+ * What the app knows about a move, from the bundled Showdown data. [accuracy] is null for moves that never miss.
+ * [typeVaries] marks moves that can change their own type and [fixedDamage] those whose damage types don't scale.
+ */
 @Serializable
 data class MoveInfo(
     val name: String,
@@ -14,7 +19,14 @@ data class MoveInfo(
     val accuracy: Int?,
     val priority: Int,
     val description: String,
-)
+    val typeVaries: Boolean = false,
+    val fixedDamage: Boolean = false,
+    val oneHitKo: Boolean = false,
+    val sound: Boolean = false,
+) {
+    /** Whether the move deals no damage itself. */
+    val isStatus: Boolean get() = category == STATUS_CATEGORY
+}
 
 /** Looks up moves by Showdown move ID (e.g. `thunderbolt`). Empty until the data has loaded. */
 interface MoveDex {

@@ -28,12 +28,20 @@ class MegaTurnScenario {
             qa.battle.assertGimmickOffered(Gimmick.MegaEvolve)
             qa.battle.assertGimmickOffered(Gimmick.Terastallize)
             qa.battle.pickGimmick(Gimmick.MegaEvolve)
+            qa.battle.assertMoveShows(HEAT_WAVE, "Left 2× · Right ½×")
+            qa.battle.assertMoveShows(SOLAR_BEAM, HALF_AND_NEUTRAL)
+            qa.battle.assertMoveShows(AIR_SLASH, HALF_AND_NEUTRAL)
+            qa.battle.assertMoveHasNoEffectiveness(PROTECT)
             qa.checkpoint(MegaTurnCheckpoint.MegaPicked)
 
             qa.battle.chooseMove(HEAT_WAVE)
             qa.battle.assertSlotPrompt(METAGROSS)
             qa.battle.assertGimmickOffered(Gimmick.Terastallize)
             qa.battle.assertNoGimmick(Gimmick.MegaEvolve)
+            qa.battle.assertMoveShows(IRON_HEAD, HALF_AND_NEUTRAL)
+            qa.battle.assertMoveShows(ZEN_HEADBUTT, "Left 0× · Right 1×")
+            qa.battle.assertMoveShows(BULLET_PUNCH, HALF_AND_NEUTRAL)
+            qa.battle.assertMoveHasNoEffectiveness(PROTECT)
             qa.checkpoint(MegaTurnCheckpoint.PartnerTeraOnly)
             qa.battle.pickGimmick(Gimmick.Terastallize)
             qa.battle.chooseMove(PROTECT)
@@ -54,10 +62,16 @@ class MegaTurnScenario {
         const val CHARIZARD_MEGA_Y = "Charizard-Mega-Y"
         const val METAGROSS = "Metagross"
         const val HEAT_WAVE = 1
+        const val SOLAR_BEAM = 2
+        const val AIR_SLASH = 3
+        const val IRON_HEAD = 1
+        const val ZEN_HEADBUTT = 2
+        const val BULLET_PUNCH = 3
         const val PROTECT = 4
 
         /** Heat Wave hits both foes and Protect targets itself, so neither needs a target. */
         const val MEGA_AND_TERA = "/choose move 1 mega, move 4 terastallize"
+        const val HALF_AND_NEUTRAL = "Left ½× · Right 1×"
         const val MEGA_LINE = "Charizard Mega Evolved into Charizard-Mega-Y with its Charizardite Y!"
         const val TERA_LINE = "Metagross Terastallized into the Steel type!"
     }

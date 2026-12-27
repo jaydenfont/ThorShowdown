@@ -42,6 +42,9 @@ object TestTags {
     const val TEAM_VIEW_DELETE = "teamView.delete"
     const val TEAM_DELETE_CONFIRM = "teamView.deleteConfirm"
     const val BATTLE_ERROR = "battle.error"
+
+    /** The part of the battle menu that scrolls when it doesn't fit, between the header and the footer. */
+    const val BATTLE_SCROLL_AREA = "battle.scrollArea"
     const val BATTLE_WAITING = "battle.waiting"
     const val BATTLE_UNDO = "battle.undo"
     const val BATTLE_PARTY = "battle.party"

@@ -80,6 +80,38 @@ class MoveDataGeneratorTest {
         assertEquals("", generated.getValue("struggle").description)
     }
 
+    @Test
+    fun MoveDataGenerator_OnModifyType_MarksTypeVaries() {
+        assertEquals(setOf("weatherball"), flagged { it.typeVaries })
+    }
+
+    @Test
+    fun MoveDataGenerator_OwnDamageOrDamageCallback_MarksFixedDamage() {
+        assertEquals(setOf("nightshade", "superfang"), flagged { it.fixedDamage })
+    }
+
+    @Test
+    fun MoveDataGenerator_EitherOhkoValue_MarksOneHitKo() {
+        assertEquals(setOf("fissure", "sheercold"), flagged { it.oneHitKo })
+    }
+
+    @Test
+    fun MoveDataGenerator_SoundFlag_MarksSound() {
+        assertEquals(setOf("hypervoice"), flagged { it.sound })
+    }
+
+    @Test
+    fun MoveDataGenerator_MoveWithoutFlags_WritesNoneOfThem() {
+        val json = MoveDataGenerator.generate(MOVES_TS, MOVES_TEXT_TS)
+
+        assertFalse(json.contains("false"))
+    }
+
+    private fun flagged(flag: (GeneratedMove) -> Boolean): Set<String> =
+        (Json.decodeFromString<Map<String, GeneratedMove>>(MoveDataGenerator.generate(FLAGGED_MOVES_TS, "")))
+            .filterValues(flag)
+            .keys
+
     private fun generate(): Map<String, GeneratedMove> = Json.decodeFromString(MoveDataGenerator.generate(MOVES_TS, MOVES_TEXT_TS))
 
     private companion object {
@@ -137,6 +169,84 @@ class MoveDataGeneratorTest {
             		name: "Struggle",
             		priority: 0,
             		type: "???",
+            	},
+            };
+            """.trimIndent()
+
+        val FLAGGED_MOVES_TS =
+            """
+            export const Moves = {
+            	weatherball: {
+            		accuracy: 100,
+            		basePower: 0,
+            		category: "Special",
+            		name: "weatherball",
+            		priority: 0,
+            		onModifyType(move, pokemon) {
+            			move.type = 'Fire';
+            		},
+            		type: "Normal",
+            	},
+            	nightshade: {
+            		accuracy: 100,
+            		basePower: 0,
+            		category: "Special",
+            		name: "nightshade",
+            		priority: 0,
+            		damage: 'level',
+            		type: "Normal",
+            	},
+            	superfang: {
+            		accuracy: 100,
+            		basePower: 0,
+            		category: "Special",
+            		name: "superfang",
+            		priority: 0,
+            		damageCallback(pokemon, target) {
+            			return 1;
+            		},
+            		type: "Normal",
+            	},
+            	fissure: {
+            		accuracy: 100,
+            		basePower: 0,
+            		category: "Special",
+            		name: "fissure",
+            		priority: 0,
+            		ohko: true,
+            		type: "Normal",
+            	},
+            	sheercold: {
+            		accuracy: 100,
+            		basePower: 0,
+            		category: "Special",
+            		name: "sheercold",
+            		priority: 0,
+            		ohko: 'Ice',
+            		type: "Normal",
+            	},
+            	hypervoice: {
+            		accuracy: 100,
+            		basePower: 0,
+            		category: "Special",
+            		name: "hypervoice",
+            		priority: 0,
+            		flags: { protect: 1, sound: 1, bypasssub: 1 },
+            		type: "Normal",
+            	},
+            	nested: {
+            		accuracy: 100,
+            		basePower: 0,
+            		category: "Special",
+            		name: "nested",
+            		priority: 0,
+            		flags: { protect: 1 },
+            		condition: {
+            			damage: 40,
+            			ohko: true,
+            			onModifyType(move) {},
+            		},
+            		type: "Normal",
             	},
             };
             """.trimIndent()

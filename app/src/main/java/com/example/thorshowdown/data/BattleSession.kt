@@ -34,6 +34,10 @@ data class BattleSession(
     val undo: UndoState = UndoState.None,
     /** The server's latest `|bigerror|`, e.g. that the battle will soon tie; cleared by the next request. */
     val serverWarning: String? = null,
+    /** The generation whose rules the battle uses, from `|gen|`; null until it arrives. */
+    val generation: Int? = null,
+    /** Whether the Inverse rule swaps weaknesses and resistances. */
+    val inverse: Boolean = false,
 ) {
     /** Whether the player has a choice to make right now. */
     val awaitingChoice: Boolean

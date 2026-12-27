@@ -97,5 +97,10 @@ internal object Protocol {
         const val FORME_CHANGE = "-formechange"
         const val REPLACE = "replace"
         const val ACTIVATE = "-activate"
+        const val GENERATION = "gen"
+        const val RULE = "rule"
+        const val START = "-start"
+        const val END = "-end"
+        const val TRANSFORM = "-transform"
     }
 }

@@ -719,6 +719,48 @@ class SessionManagerTest {
     }
 
     @Test
+    fun SessionManager_GenerationLine_IsKeptOnTheSession() {
+        startBattles(BATTLE_1)
+
+        sessions.handle(ShowdownEvent.Generation(BATTLE_1, 9))
+
+        assertEquals(BattleSession(BATTLE_1, generation = 9), session(BATTLE_1))
+    }
+
+    @Test
+    fun SessionManager_InverseRule_MarksTheSessionInverse() {
+        startBattles(BATTLE_1, BATTLE_2)
+
+        sessions.handle(ShowdownEvent.RuleAnnounced(BATTLE_1, INVERSE_RULE))
+        sessions.handle(ShowdownEvent.RuleAnnounced(BATTLE_2, OTHER_RULE))
+
+        assertTrue(session(BATTLE_1).inverse)
+        assertFalse(session(BATTLE_2).inverse)
+    }
+
+    @Test
+    fun SessionManager_AnotherRuleAfterInverse_LeavesItInverse() {
+        startBattles(BATTLE_1)
+        sessions.handle(ShowdownEvent.RuleAnnounced(BATTLE_1, INVERSE_RULE))
+
+        sessions.handle(ShowdownEvent.RuleAnnounced(BATTLE_1, OTHER_RULE))
+
+        assertTrue(session(BATTLE_1).inverse)
+    }
+
+    @Test
+    fun SessionManager_RejoinReplay_RestoresTheGenerationAndInverseRule() {
+        val opening = listOf(ShowdownEvent.Generation(BATTLE_1, 6), ShowdownEvent.RuleAnnounced(BATTLE_1, INVERSE_RULE))
+        startBattles(BATTLE_1)
+        opening.forEach(sessions::handle)
+
+        startBattles(BATTLE_1)
+        opening.forEach(sessions::handle)
+
+        assertEquals(BattleSession(BATTLE_1, generation = 6, inverse = true, rejoins = 1), session(BATTLE_1))
+    }
+
+    @Test
     fun SessionManager_RejoinOfABattleInTheBackground_KeepsTheCurrentRoom() {
         startBattles(BATTLE_1, BATTLE_2)
 
@@ -940,10 +982,6 @@ class SessionManagerTest {
         assertEquals(ServerText.limited(overlong), session(BATTLE_1).lastError)
     }
 
-    private fun session(roomId: String): BattleSession =
-        sessions.state.value.sessions
-            .getValue(roomId)
-
     private fun requestEvent(
         roomId: String,
         rqid: Int,
@@ -964,6 +1002,10 @@ class SessionManagerTest {
             ),
             rawJson = RAW_JSON,
         )
+
+    private fun session(roomId: String): BattleSession =
+        sessions.state.value.sessions
+            .getValue(roomId)
 
     private fun startBattles(vararg roomIds: String) {
         roomIds.forEach { sessions.handle(ShowdownEvent.RoomInit(it, RoomType.BATTLE)) }
@@ -991,6 +1033,8 @@ class SessionManagerTest {
         const val TIMER_OFF_MESSAGE = "Battle timer is now OFF."
         const val ROOM_GONE = "The room does not exist."
         const val MOVE_1_CHOICE = "move 1"
+        const val INVERSE_RULE = "Inverse Mod: Weaknesses become resistances, while resistances and immunities become weaknesses."
+        const val OTHER_RULE = "Species Clause: Limit one of each Pokémon"
         const val UNAVAILABLE_CHOICE = "[Unavailable choice] Can't move: Gengar's Focus Blast is disabled"
         const val CANT_UNDO = "[Invalid choice] Can't undo: A trapping/disabling effect would cause undo to leak information"
         const val TOO_LATE_TO_CANCEL = "[Invalid choice] Sorry, too late to cancel; the next turn has already started"

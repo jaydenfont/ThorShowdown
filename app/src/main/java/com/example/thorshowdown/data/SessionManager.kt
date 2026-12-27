@@ -48,6 +48,9 @@ class SessionManager(
             is ShowdownEvent.PreviewPokemon ->
                 updateSession(event.roomId) { it.copy(preview = it.preview.with(event.side, event.details)) }
             is ShowdownEvent.TeamPreview -> updateSession(event.roomId) { it.copy(preview = it.preview.copy(count = event.count)) }
+            is ShowdownEvent.Generation -> updateSession(event.roomId) { it.copy(generation = event.number) }
+            is ShowdownEvent.RuleAnnounced ->
+                if (event.rule.startsWith(INVERSE_RULE)) updateSession(event.roomId) { it.copy(inverse = true) }
             else -> addToLog(event)
         }
     }
@@ -300,6 +303,7 @@ class SessionManager(
 
     private companion object {
         val logger: Logger = Logger.getLogger(SessionManager::class.java.name)
+        const val INVERSE_RULE = "Inverse Mod"
         const val SEND_FAILED_MESSAGE = "Not connected to Showdown; the command wasn't sent"
     }
 }

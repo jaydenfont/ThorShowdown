@@ -12,6 +12,7 @@ import com.example.thorshowdown.data.local.StorageResets
 import com.example.thorshowdown.data.moves.AssetMoveDex
 import com.example.thorshowdown.data.names.AssetAbilityDex
 import com.example.thorshowdown.data.names.AssetItemDex
+import com.example.thorshowdown.data.types.AssetTypeDex
 import com.example.thorshowdown.showdown.DefaultShowdownClient
 import com.example.thorshowdown.showdown.ShowdownConfig
 import com.example.thorshowdown.teams.TeamImporter
@@ -42,6 +43,9 @@ class ThorShowdownApp : Application() {
     /** Bundled item and ability names, loaded in the background at first use. */
     val itemDex by lazy { AssetItemDex(assets, applicationScope) }
     val abilityDex by lazy { AssetAbilityDex(assets, applicationScope) }
+
+    /** Bundled type charts and species types, loaded in the background at first use. */
+    val typeDex by lazy { AssetTypeDex(assets, applicationScope) }
 
     val repository by lazy {
         val container = graph.container

@@ -103,6 +103,14 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
 }
 
+// Unit tests read these from the source tree, so a change to them alone must run the tests again.
+tasks.withType<Test>().configureEach {
+    inputs
+        .files("src/main/res/values/strings.xml", fileTree("src/main/assets/data"))
+        .withPropertyName("filesReadByTests")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
 /** Prints the app's versionName, so the release workflow can check that the tag matches it. */
 tasks.register("printVersionName") {
     val versionName = requireNotNull(android.defaultConfig.versionName)

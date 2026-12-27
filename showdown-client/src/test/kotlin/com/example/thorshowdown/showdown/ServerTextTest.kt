@@ -149,9 +149,37 @@ class ServerTextTest {
         assertEquals("a".repeat(MAX_LENGTH - 1) + "…", ServerText.limited("a".repeat(MAX_LENGTH + 1)))
     }
 
+    @Test
+    fun ServerText_RealName_IsKeptAsSent() {
+        listOf("Tatsugiri-Droopy", "10,000,000 Volt Thunderbolt", "Farfetch\u2019d-Galar", "Flabébé", "Type: Null", "").forEach { name ->
+            assertEquals(name, ServerText.limitedName(name))
+        }
+    }
+
+    @Test
+    fun ServerText_NameWithLineBreaksOrControlCharacters_IsPutOnOneLine() {
+        assertEquals("Ghol dengo", ServerText.limitedName("\n\nGhol\r\n\u2028\u2029\u0085\u000B\u000C\tdengo\u0000\n"))
+        assertEquals("", ServerText.limitedName("\n".repeat(HUGE_REPEATS)))
+    }
+
+    @Test
+    fun ServerText_LongName_IsCutToTheLimitAndEndsInAnEllipsis() {
+        val exact = "a".repeat(MAX_NAME_LENGTH)
+
+        assertEquals(exact, ServerText.limitedName(exact))
+        assertEquals("a".repeat(MAX_NAME_LENGTH - 1) + "…", ServerText.limitedName(exact + "b"))
+        assertEquals(
+            "a".repeat(MAX_NAME_LENGTH - 2) + "…",
+            ServerText.limitedName(
+                "a".repeat(MAX_NAME_LENGTH - 2) + "\uD83D\uDE00\uD83D\uDE00",
+            ),
+        )
+    }
+
     private companion object {
         const val HUGE_PREFIX_REPEATS = 1_000_000
         const val MAX_LENGTH = 2_000
+        const val MAX_NAME_LENGTH = 64
         const val HUGE_REPEATS = 200_000
         const val LINEAR_TIME_LIMIT_MS = 10_000L
     }

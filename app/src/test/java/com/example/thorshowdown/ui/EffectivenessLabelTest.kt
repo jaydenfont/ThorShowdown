@@ -1,5 +1,6 @@
 package com.example.thorshowdown.ui
 
+import com.example.thorshowdown.R
 import com.example.thorshowdown.data.types.Effectiveness
 import com.example.thorshowdown.data.types.Effectiveness.Multiplier
 import com.example.thorshowdown.data.types.Effectiveness.NoEffect
@@ -51,6 +52,41 @@ class EffectivenessLabelTest {
 
         words.forEach { (effectiveness, word) -> assertEquals(word, EffectivenessWords.of(effectiveness)) }
     }
+
+    /** The words of `strings.xml` itself, as `EffectivenessText` puts them together. */
+    @Test
+    fun EffectivenessLabel_FullText_ReadsAsInTheLabelTable() {
+        val labels =
+            mapOf(
+                Multiplier(4) to "16× extremely effective",
+                Multiplier(3) to "8× extremely effective",
+                Multiplier(2) to "4× extremely effective",
+                Multiplier(1) to "2× super effective",
+                Multiplier(0) to "1× neutral",
+                Multiplier(-1) to "½× not very effective",
+                Multiplier(-2) to "¼× mostly ineffective",
+                Multiplier(-3) to "⅛× mostly ineffective",
+                Multiplier(-4) to "1/16× mostly ineffective",
+                NoEffect to "0× no effect",
+                OneHitKnockout to "one-hit knockout",
+            )
+
+        labels.forEach { (effectiveness, label) ->
+            val text = AppStrings.format(EffectivenessWords.of(effectiveness).label, shortText(effectiveness, shortOneHitKo()))
+
+            assertEquals(label, text)
+        }
+    }
+
+    @Test
+    fun EffectivenessLabel_DoublesText_NamesTheSides() {
+        val left = AppStrings.format(R.string.effectiveness_foe_left, shortText(OneHitKnockout, shortOneHitKo()))
+        val right = AppStrings.format(R.string.effectiveness_foe_right, shortText(NoEffect, shortOneHitKo()))
+
+        assertEquals("Left OHKO · Right 0×", AppStrings.format(R.string.effectiveness_both_foes, left, right))
+    }
+
+    private fun shortOneHitKo() = AppStrings.format(R.string.effectiveness_one_hit_ko_short)
 
     private companion object {
         const val ONE_HIT_KO = "OHKO"
